@@ -1,4 +1,4 @@
-# 老李工作台 · L Workbench
+# 文档工作台 · Doc Workbench
 
 把「试卷排版」「图片切割」「PDF 签章」三个纯前端工具聚合到一个统一入口的轻量工作台。零后端依赖、静态托管即可运行，支持 Docker 一键部署与 GitHub Actions 自动构建镜像。
 
@@ -58,6 +58,8 @@ Doc Workbench 是一个「一个门户 + 多个小工具」的静态 Web 应用�
 │       └── pdf-sign/              # PDF 签章（含 css/js/vendor）
 ├── .github/workflows/
 │   └── docker-publish.yml         # 自动构建并推送镜像
+├── scripts/
+│   └── new-tool.py                # 新增工具脚手架（一键生成+自动注册）
 ├── docs/
 │   └── ADDING_TOOLS.md            # 新增工具完整教程
 ├── .gitignore

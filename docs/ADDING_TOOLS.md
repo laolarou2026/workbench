@@ -54,6 +54,19 @@
 
 ## 三、五步新增一个工具
 
+> 想更快？可用内置脚手架**一条命令**生成目录、页面骨架并自动注册（需 Python 3），见下方「用脚手架一键生成」。也可以按下面五步手动完成。
+
+### 用脚手架一键生成（可选，推荐）
+
+```bash
+python3 scripts/new-tool.py <id> "<名称>" [--tag 标签] [--icon 图标字] [--desc 描述]
+
+# 例：
+python3 scripts/new-tool.py img-compress "图片压缩" --tag 图片 --icon 压 --desc "按质量与尺寸压缩图片并下载"
+```
+
+脚本会自动：创建 `site/tools/<id>/index.html`（深色主题骨架）并在 `site/assets/app.js` 的 `TOOLS` 里注册好；之后你只需编辑页面实现功能。
+
 ### 第 1 步：规划元信息
 想好 `id`、`name`、`tag`、`icon`、`desc`，确认是「单文件工具」还是「多文件工具」（有拆分 css/js 或依赖库就是多文件）。
 
