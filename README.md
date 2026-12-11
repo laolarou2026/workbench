@@ -5,6 +5,7 @@
 ![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)
 ![Backend](https://img.shields.io/badge/Backend-None-success)
 ![License](https://img.shields.io/badge/License-MIT-blue)
+[![Live Demo](https://img.shields.io/badge/GitHub%20Pages-Live%20Demo-2ea44f?logo=github&logoColor=white)](https://你的用户名.github.io/你的仓库名/)
 
 ---
 
@@ -140,6 +141,25 @@ cd site && python3 -m http.server 8080
 - **标签**：分支名、语义化版本（`v1.2.3` → `1.2.3`、`1.2`）、默认分支的 `latest`。
 
 > 首次使用请在仓库设置中确认 Actions 已启用；镜像 Package 默认私有，如需公开拉取请到 Package 设置改为 Public。仓库建议使用**英文小写**名（GHCR 要求镜像名全小写）。
+
+## 部署到 GitHub Pages（在线演示）
+
+仓库内置 `.github/workflows/pages.yml`，会把 `site/` 目录发布为静态站点（仅托管静态资源，**不含登录鉴权**）。
+
+启用步骤：
+
+1. 仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**；
+2. push 到 `main`（或手动在 Actions 里运行 **Deploy to GitHub Pages**）；
+3. 访问地址（项目仓库为子路径）：
+
+   　　`https://<用户名>.github.io/<仓库名>/`
+
+在仓库首页加链接：
+
+- **仓库主页右侧 → About 旁的齿轮 → 勾选 Use your GitHub Pages website**，或手动在 **Website** 填上面的地址（首页简介处会显示可点链接）；
+- **README 顶部**已放一个「Live Demo」徽章，把其中的 `<用户名>/<仓库名>` 换成你的即可。
+
+> 注意：GitHub Pages 只能托管静态页面、**不支持 Nginx Basic Auth**，因此 Pages 版本是**免登录公开**的。需要密码/外网鉴权请继续用 NAS + Docker 部署；或在 Pages 前套 Cloudflare Access。
 
 ## 扩展开发
 
