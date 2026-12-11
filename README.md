@@ -58,6 +58,8 @@ Doc Workbench 是一个「一个门户 + 多个小工具」的静态 Web 应用�
 │       └── pdf-sign/              # PDF 签章（含 css/js/vendor）
 ├── .github/workflows/
 │   └── docker-publish.yml         # 自动构建并推送镜像
+├── docs/
+│   └── ADDING_TOOLS.md            # 新增工具完整教程
 ├── .gitignore
 └── README.md
 ```
@@ -156,6 +158,8 @@ cd site && python3 -m http.server 8080
 ```
 
 保存后首页自动出现新卡片，搜索也会匹配它。工具内部的第三方库请放到自身目录、用相对路径引用（不依赖外网 CDN）。
+
+> 完整图文教程（含可运行示例、多文件/第三方库做法、排错与自检清单）见 [`docs/ADDING_TOOLS.md`](docs/ADDING_TOOLS.md)。
 
 ### 修改主题 / 换肤
 
