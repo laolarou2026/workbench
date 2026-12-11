@@ -2,17 +2,16 @@
 
 把「试卷排版」「图片切割」「PDF 签章」三个纯前端工具聚合到一个统一入口的轻量工作台。零后端依赖、静态托管即可运行，支持 Docker 一键部署与 GitHub Actions 自动构建镜像。
 
-[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)](https://github.com/laolarou2026/workbench/pkgs/container/workbench)
+![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)
 ![Backend](https://img.shields.io/badge/Backend-None-success)
 ![License](https://img.shields.io/badge/License-MIT-blue)
-[![Live Demo](https://img.shields.io/badge/GitHub%20Pages-Live%20Demo-2ea44f?logo=github&logoColor=white)](https://laolarou2026.github.io/workbench/)
+[![Live Demo](https://img.shields.io/badge/GitHub%20Pages-Live%20Demo-2ea44f?logo=github&logoColor=white)](https://你的用户名.github.io/你的仓库名/)
 
 ---
 
 ## 简介
 
 Doc Workbench 是一个「一个门户 + 多个小工具」的静态 Web 应用。首页以卡片形式列出所有工具，点击即可全屏内嵌使用，返回即回到工作台；全部工具共用同一套深色主题。所有处理都在浏览器本地完成，**文件不会上传到服务器**，NAS 只负责托管静态页面，隐私好、开销小。
-做这个东西的初衷是苦于因为给孩子的微信图片作业转换格式、切割图片而每天到处找在线工具，每个需求痛点都要不同的工具，来回切换，甚至有的时候遇到网站404就开始抓瞎，用PS慢慢手搓，用AI还特别慢。所以萌生了自己用AI做一个工具集合的想法。后面有好的工具我也会尽量加进来，但是不保证百分百好用，只能说是凑合吧大家。
 
 ## 功能特性
 

@@ -1,22 +1,100 @@
+/* ===== 文档工作台 · 主题系统（浅色 / 深色 / 自定义色 / 壁纸） ===== */
+:root{
+  --wb-accent:#2563eb;
+  --wb-accent-strong:#1d4ed8;
+  --wb-accent-soft:rgba(37,99,235,.12);
+  --wb-surface:#ffffff;
+  --wb-text:#1b1d21;
+  --wb-border:#e2e8f2;
+  --wb-muted:#78849a;
+}
+html[data-theme="dark"]{
+  --wb-accent:#4f8cff;
+  --wb-accent-strong:#3d78e6;
+  --wb-accent-soft:rgba(79,140,255,.16);
+  --wb-surface:#1a1f2b;
+  --wb-text:#e6e9f0;
+  --wb-border:#2b3444;
+  --wb-muted:#8b94a7;
+}
+
+/* ---- 首页门户：浅色（默认） ---- */
+body.home{
+  --bg:#f2f5fa; --bg-soft:#ffffff; --card:#ffffff; --card-hover:#f4f7fc;
+  --line:#e2e8f2; --text:#17202e; --text-dim:#78849a;
+  --accent:var(--wb-accent); --accent-soft:var(--wb-accent-soft);
+  --radius:16px; --shadow:0 8px 24px rgba(16,24,40,.08);
+  background-color:#f2f5fa;
+  background-image:var(--wb-wallpaper, radial-gradient(1200px 600px at 50% -10%, #e7edf8 0%, transparent 55%));
+  background-size:cover; background-position:center; background-attachment:fixed; background-repeat:no-repeat;
+  color:var(--text);
+}
+/* ---- 首页门户：深色 ---- */
+html[data-theme="dark"] body.home{
+  --bg:#0f1115; --bg-soft:#151922; --card:#1a1f2b; --card-hover:#212837;
+  --line:#262d3b; --text:#e6e9f0; --text-dim:#8b94a7;
+  --accent:var(--wb-accent); --accent-soft:var(--wb-accent-soft);
+  --shadow:0 10px 30px rgba(0,0,0,.35);
+  background-color:#0f1115;
+  background-image:var(--wb-wallpaper, radial-gradient(1200px 600px at 50% -10%, #1b2230 0%, transparent 55%));
+}
+
+/* ---- 主题色跟随（浅色模式；深色由下方深色规则固定） ---- */
+body.theme-img{ --primary:var(--wb-accent); --primary-hover:var(--wb-accent-strong); --primary-soft:var(--wb-accent-soft); }
+body.theme-pdf{ --brand:var(--wb-accent); --brand-soft:var(--wb-accent-soft); }
+body{ transition: background-color .2s ease, color .2s ease; }
+
+/* ---- 外观悬浮面板（theme.js 注入） ---- */
+.wb-appearance{ position:fixed; right:16px; bottom:16px; z-index:99999;
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; }
+.wb-app-btn{ background:var(--wb-accent); color:#fff; border:0; border-radius:999px;
+  padding:9px 16px; font-size:13px; cursor:pointer; box-shadow:0 8px 20px rgba(0,0,0,.25); }
+.wb-app-btn:hover{ filter:brightness(1.05); }
+.wb-app-panel{ position:absolute; right:0; bottom:52px; width:244px; background:var(--wb-surface);
+  color:var(--wb-text); border:1px solid var(--wb-border); border-radius:14px; padding:14px;
+  box-shadow:0 16px 40px rgba(0,0,0,.28); }
+.wb-app-title{ font-size:14px; font-weight:700; margin-bottom:10px; }
+.wb-app-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:10px 0; font-size:13px; }
+.wb-app-seg{ display:flex; border:1px solid var(--wb-border); border-radius:9px; overflow:hidden; }
+.wb-app-seg button{ border:0; background:transparent; color:var(--wb-text); padding:6px 12px; font-size:12.5px; cursor:pointer; }
+.wb-app-seg button.on{ background:var(--wb-accent); color:#fff; }
+.wb-app-colors{ display:flex; flex-wrap:wrap; gap:6px; }
+.wb-app-dot{ width:20px; height:20px; border-radius:50%; border:2px solid transparent; cursor:pointer; padding:0; }
+.wb-app-dot.on{ border-color:var(--wb-text); box-shadow:0 0 0 2px var(--wb-surface) inset; }
+.wb-app-pick{ width:24px; height:20px; padding:0; border:1px solid var(--wb-border); border-radius:6px; background:transparent; cursor:pointer; }
+.wb-app-wall-btns{ display:flex; gap:8px; }
+.wb-app-upload, .wb-app-wall-btns [data-wall="clear"]{ font-size:12.5px; padding:5px 10px; border:1px solid var(--wb-border);
+  border-radius:8px; cursor:pointer; color:var(--wb-text); background:transparent; }
+.wb-app-upload:hover, .wb-app-wall-btns [data-wall="clear"]:hover{ background:var(--wb-accent-soft); }
+
+/* ---- 试卷排版新版元素深色补全（ktabs / kpane） ---- */
+html[data-theme="dark"] .theme-exam .ktabs button{ background:#1a1f2b !important; border-color:#2f394b !important; color:#c7cfdb !important; }
+html[data-theme="dark"] .theme-exam .ktabs button.on{ background:#4f8cff !important; border-color:#4f8cff !important; color:#fff !important; }
+html[data-theme="dark"] .theme-exam .kpane button{ background:#1a1f2b !important; border-color:#2f394b !important; color:#e6e9f0 !important; }
+html[data-theme="dark"] .theme-exam .kpane button:hover{ background:#232b3a !important; border-color:#3d4a66 !important; }
+html[data-theme="dark"] .theme-exam .kpane button:active{ background:#2a3345 !important; }
+
+
+/* ================= 以下为深色覆盖（仅 html[data-theme=dark] 生效） ================= */
 /* ===== 文档工作台 · 统一深色主题 =====
    仅作用于三个工具页（body 带 theme-* 类），与首页门面保持一致。
    原则：只改 UI 外壳，试卷纸(.sheet)、PDF 预览页(.stage)、印章均保持原样。 */
 
-.theme-img,
-.theme-pdf,
-.theme-exam {
+.dark .theme-img,
+.dark .theme-pdf,
+.dark .theme-exam {
   color-scheme: dark;
 }
 
-.theme-img ::selection,
-.theme-pdf ::selection,
-.theme-exam ::selection {
+.dark .theme-img ::selection,
+.dark .theme-pdf ::selection,
+.dark .theme-exam ::selection {
   background: rgba(79, 140, 255, 0.35);
   color: #fff;
 }
 
 /* ================= 图片切割 ================= */
-.theme-img {
+.dark .theme-img {
   --bg: #0f1115;
   --panel: #1a1f2b;
   --line: #262d3b;
@@ -30,68 +108,68 @@
   background: #0f1115 !important;
   color: #e6e9f0 !important;
 }
-.theme-img .topbar {
+.dark .theme-img .topbar {
   background: rgba(21, 25, 34, 0.9) !important;
   border-bottom-color: #262d3b !important;
 }
-.theme-img .dropzone {
+.dark .theme-img .dropzone {
   background: rgba(255, 255, 255, 0.03) !important;
   border-color: #33405a !important;
 }
-.theme-img .dropzone:hover,
-.theme-img .dropzone.drag {
+.dark .theme-img .dropzone:hover,
+.dark .theme-img .dropzone.drag {
   background: rgba(79, 140, 255, 0.12) !important;
   border-color: #4f8cff !important;
 }
-.theme-img .file-item {
+.dark .theme-img .file-item {
   background: #212837 !important;
 }
-.theme-img .file-item:hover {
+.dark .theme-img .file-item:hover {
   border-color: #3d4a66 !important;
 }
-.theme-img .file-item.active {
+.dark .theme-img .file-item.active {
   background: rgba(79, 140, 255, 0.15) !important;
 }
-.theme-img .file-item img {
+.dark .theme-img .file-item img {
   background: #11151e !important;
 }
-.theme-img .file-item .del:hover {
+.dark .theme-img .file-item .del:hover {
   background: rgba(239, 91, 107, 0.15) !important;
 }
-.theme-img .num {
+.dark .theme-img .num {
   background: #11151e !important;
 }
-.theme-img .btn.secondary {
+.dark .theme-img .btn.secondary {
   background: #212837 !important;
   border-color: #262d3b !important;
   color: #e6e9f0 !important;
 }
-.theme-img .btn.secondary:hover {
+.dark .theme-img .btn.secondary:hover {
   background: #2a3345 !important;
   border-color: #3d4a66 !important;
 }
-.theme-img .progress {
+.dark .theme-img .progress {
   background: #11151e !important;
 }
-.theme-img .progress-bar {
+.dark .theme-img .progress-bar {
   background: rgba(79, 140, 255, 0.25) !important;
 }
-.theme-img .canvas-wrap {
+.dark .theme-img .canvas-wrap {
   background-color: #0b0e14 !important;
   background-image: linear-gradient(45deg, #12161f 25%, transparent 25%, transparent 75%, #12161f 75%),
     linear-gradient(45deg, #12161f 25%, transparent 25%, transparent 75%, #12161f 75%) !important;
   background-size: 20px 20px !important;
   background-position: 0 0, 10px 10px !important;
 }
-.theme-img .toast {
+.dark .theme-img .toast {
   background: #212837 !important;
 }
 
 /* ================= PDF 签章 ================= */
-html:has(.theme-pdf) {
+html.dark:has(.theme-pdf) {
   background: #0f1115 !important;
 }
-.theme-pdf {
+.dark .theme-pdf {
   --brand: #4f8cff;
   --brand-2: #7a5cff;
   --brand-soft: rgba(79, 140, 255, 0.15);
@@ -109,208 +187,208 @@ html:has(.theme-pdf) {
     radial-gradient(900px 500px at 100% 0%, #1a1a2e 0%, transparent 50%), #0f1115 !important;
   color: #e6e9f0 !important;
 }
-.theme-pdf .topbar {
+.dark .theme-pdf .topbar {
   background: rgba(21, 25, 34, 0.82) !important;
 }
-.theme-pdf .privacy-badge {
+.dark .theme-pdf .privacy-badge {
   background: #1a1f2b !important;
 }
-.theme-pdf .card,
-.theme-pdf .preview-card {
+.dark .theme-pdf .card,
+.dark .theme-pdf .preview-card {
   background: #1a1f2b !important;
 }
-.theme-pdf .brand-mark {
+.dark .theme-pdf .brand-mark {
   box-shadow: 0 6px 16px rgba(79, 140, 255, 0.32) !important;
 }
-.theme-pdf .dropzone {
+.dark .theme-pdf .dropzone {
   background: rgba(255, 255, 255, 0.03) !important;
   border-color: #33405a !important;
 }
-.theme-pdf .dropzone:hover,
-.theme-pdf .dropzone:focus-visible,
-.theme-pdf .dropzone.dragover {
+.dark .theme-pdf .dropzone:hover,
+.dark .theme-pdf .dropzone:focus-visible,
+.dark .theme-pdf .dropzone.dragover {
   background: rgba(79, 140, 255, 0.12) !important;
   border-color: #4f8cff !important;
   box-shadow: inset 0 0 0 3px rgba(79, 140, 255, 0.1) !important;
 }
-.theme-pdf .dz-icon,
-.theme-pdf .seal-thumb,
-.theme-pdf .dz-file {
+.dark .theme-pdf .dz-icon,
+.dark .theme-pdf .seal-thumb,
+.dark .theme-pdf .dz-file {
   background: #212837 !important;
   border-color: #262d3b !important;
 }
-.theme-pdf .dz-file {
+.dark .theme-pdf .dz-file {
   border-color: #2f394b !important;
 }
-.theme-pdf .mode-tabs,
-.theme-pdf .segmented {
+.dark .theme-pdf .mode-tabs,
+.dark .theme-pdf .segmented {
   background: #11151e !important;
 }
-.theme-pdf .mode-tab.is-active,
-.theme-pdf .seg.is-active {
+.dark .theme-pdf .mode-tab.is-active,
+.dark .theme-pdf .seg.is-active {
   background: #212837 !important;
 }
-.theme-pdf .pos-grid button {
+.dark .theme-pdf .pos-grid button {
   background: #11151e !important;
 }
-.theme-pdf .pos-grid button::after {
+.dark .theme-pdf .pos-grid button::after {
   background: #4a5570 !important;
 }
-.theme-pdf .pos-grid button:hover,
-.theme-pdf .pos-grid button.is-active {
+.dark .theme-pdf .pos-grid button:hover,
+.dark .theme-pdf .pos-grid button.is-active {
   background: rgba(79, 140, 255, 0.15) !important;
 }
-.theme-pdf .switch {
+.dark .theme-pdf .switch {
   background: #33405a !important;
 }
-.theme-pdf .switch::after {
+.dark .theme-pdf .switch::after {
   background: #e6e9f0 !important;
 }
-.theme-pdf input[type="range"] {
+.dark .theme-pdf input[type="range"] {
   background: linear-gradient(90deg, #4f8cff 0%, #4f8cff 50%, #2b3444 50%, #2b3444 100%) !important;
 }
-.theme-pdf input[type="range"]::-webkit-slider-thumb {
+.dark .theme-pdf input[type="range"]::-webkit-slider-thumb {
   background: #e6e9f0 !important;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5) !important;
 }
-.theme-pdf input[type="range"]::-moz-range-thumb {
+.dark .theme-pdf input[type="range"]::-moz-range-thumb {
   background: #e6e9f0 !important;
 }
-.theme-pdf .range-field input,
-.theme-pdf input[type="number"] {
+.dark .theme-pdf .range-field input,
+.dark .theme-pdf input[type="number"] {
   background: #11151e !important;
 }
-.theme-pdf input[type="number"]:focus {
+.dark .theme-pdf input[type="number"]:focus {
   background: #0d1017 !important;
   box-shadow: 0 0 0 3px rgba(79, 140, 255, 0.2) !important;
 }
-.theme-pdf .btn-primary {
+.dark .theme-pdf .btn-primary {
   background: linear-gradient(135deg, #4f8cff, #7a5cff) !important;
   box-shadow: 0 10px 24px rgba(79, 140, 255, 0.32) !important;
 }
-.theme-pdf .btn-primary:hover:not(:disabled) {
+.dark .theme-pdf .btn-primary:hover:not(:disabled) {
   box-shadow: 0 14px 30px rgba(79, 140, 255, 0.42) !important;
 }
-.theme-pdf .status.ok {
+.dark .theme-pdf .status.ok {
   color: #34d399 !important;
 }
-.theme-pdf .preview-toolbar {
+.dark .theme-pdf .preview-toolbar {
   background: #1a1f2b !important;
 }
-.theme-pdf .icon-btn {
+.dark .theme-pdf .icon-btn {
   background: #212837 !important;
 }
-.theme-pdf .preview-stage-wrap {
+.dark .theme-pdf .preview-stage-wrap {
   background: repeating-linear-gradient(45deg, #0c0f16 0 10px, #0a0d13 10px 20px) !important;
 }
-.theme-pdf .empty-art {
+.dark .theme-pdf .empty-art {
   color: #3a4557 !important;
 }
-.theme-pdf .stage-loading {
+.dark .theme-pdf .stage-loading {
   background: rgba(15, 17, 21, 0.72) !important;
 }
-.theme-pdf .spinner {
+.dark .theme-pdf .spinner {
   border-color: #2b3444 !important;
   border-top-color: #4f8cff !important;
 }
-.theme-pdf .preview-foot {
+.dark .theme-pdf .preview-foot {
   background: #151922 !important;
 }
 
 /* ================= 试卷排版（仅屏幕；打印保持白纸黑字） ================= */
 @media screen {
-  .theme-exam {
+  .dark .theme-exam {
     background: #0f1115 !important;
     color: #e6e9f0 !important;
   }
-  .theme-exam .panel {
+  .dark .theme-exam .panel {
     background: #151922 !important;
     border-right-color: #262d3b !important;
   }
-  .theme-exam .top {
+  .dark .theme-exam .top {
     border-bottom-color: #262d3b !important;
   }
-  .theme-exam .opts {
+  .dark .theme-exam .opts {
     border-bottom-color: #262d3b !important;
   }
-  .theme-exam .opt {
+  .dark .theme-exam .opt {
     color: #8b94a7 !important;
   }
-  .theme-exam .opt b {
+  .dark .theme-exam .opt b {
     color: #e6e9f0 !important;
   }
-  .theme-exam .opt input[type="range"] {
+  .dark .theme-exam .opt input[type="range"] {
     accent-color: #4f8cff !important;
   }
-  .theme-exam .btn {
+  .dark .theme-exam .btn {
     background: #1a1f2b !important;
     border-color: #2f394b !important;
     color: #e6e9f0 !important;
   }
-  .theme-exam .btn:hover {
+  .dark .theme-exam .btn:hover {
     background: #232b3a !important;
     border-color: #3d4a66 !important;
   }
-  .theme-exam .btn.primary {
+  .dark .theme-exam .btn.primary {
     background: #4f8cff !important;
     border-color: #4f8cff !important;
     color: #fff !important;
   }
-  .theme-exam .btn.primary:hover {
+  .dark .theme-exam .btn.primary:hover {
     background: #3d78e6 !important;
   }
-  .theme-exam .btn.ghost {
+  .dark .theme-exam .btn.ghost {
     color: #8b94a7 !important;
   }
-  .theme-exam .pykeys button,
-  .theme-exam .geokeys button {
+  .dark .theme-exam .pykeys button,
+  .dark .theme-exam .geokeys button {
     background: #1a1f2b !important;
     border-color: #2f394b !important;
     color: #e6e9f0 !important;
   }
-  .theme-exam .pykeys button:hover,
-  .theme-exam .geokeys button:hover {
+  .dark .theme-exam .pykeys button:hover,
+  .dark .theme-exam .geokeys button:hover {
     background: #232b3a !important;
     border-color: #3d4a66 !important;
   }
-  .theme-exam .pykeys button:active,
-  .theme-exam .geokeys button:active {
+  .dark .theme-exam .pykeys button:active,
+  .dark .theme-exam .geokeys button:active {
     background: #2a3345 !important;
   }
-  .theme-exam #src {
+  .dark .theme-exam #src {
     background: #11151e !important;
     color: #cdd5e3 !important;
   }
-  .theme-exam #src:focus {
+  .dark .theme-exam #src:focus {
     background: #0d1017 !important;
   }
-  .theme-exam .bottom {
+  .dark .theme-exam .bottom {
     border-top-color: #262d3b !important;
   }
-  .theme-exam select {
+  .dark .theme-exam select {
     background: #1a1f2b !important;
     border-color: #2f394b !important;
     color: #e6e9f0 !important;
   }
-  .theme-exam .status {
+  .dark .theme-exam .status {
     color: #8b94a7 !important;
   }
-  .theme-exam .help {
+  .dark .theme-exam .help {
     color: #8b94a7 !important;
   }
-  .theme-exam .help summary {
+  .dark .theme-exam .help summary {
     color: #4f8cff !important;
   }
-  .theme-exam .help div {
+  .dark .theme-exam .help div {
     background: #11151e !important;
     border-color: #262d3b !important;
     color: #a7afc0 !important;
   }
-  .theme-exam .help code {
+  .dark .theme-exam .help code {
     background: #1f2735 !important;
     color: #cbd3e1 !important;
   }
-  .theme-exam .stage {
+  .dark .theme-exam .stage {
     background: #0b0e14 !important;
   }
 }
