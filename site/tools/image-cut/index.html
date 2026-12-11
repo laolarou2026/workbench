@@ -232,6 +232,8 @@ let seq = 1;
 let toastTimer = 0;
 let previewToken = 0;
 let drawTimer = 0;
+let view = null;
+let cropDrag = null;
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const clampInt = (v, a, b) => clamp(Math.floor(Number(v) || a), a, b);
@@ -444,6 +446,7 @@ function paint(bmp, img, cw, ch) {
   const cy = oy + cr.y * fit;
   const cwd = cr.w * fit;
   const chd = cr.h * fit;
+  view = { img, ox, oy, fit, cx, cy, cwd, chd };
   ctx.fillStyle = 'rgba(10,17,33,.55)';
   ctx.fillRect(0, 0, cw, Math.max(0, cy));
   ctx.fillRect(0, cy + chd, cw, Math.max(0, ch - cy - chd));
@@ -474,15 +477,19 @@ function paint(bmp, img, cw, ch) {
     ctx.stroke();
   }
   ctx.setLineDash([]);
-  if (img.s.sym) {
-    ctx.strokeStyle = 'rgba(37,99,235,.8)';
-    const mx = Math.round(cx + cwd / 2) + 0.5;
-    ctx.beginPath();
-    ctx.moveTo(mx, cy);
-    ctx.lineTo(mx, cy + chd);
-    ctx.stroke();
-  }
+  ctx.strokeStyle = 'rgba(37,99,235,.8)';
+  const mx = Math.round(cx + cwd / 2) + 0.5;
+  const my = Math.round(cy + chd / 2) + 0.5;
+  ctx.beginPath();
+  ctx.moveTo(mx, cy);
+  ctx.lineTo(mx, cy + chd);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx, my);
+  ctx.lineTo(cx + cwd, my);
+  ctx.stroke();
   ctx.restore();
+  drawCropHandles(ctx, cx, cy, cwd, chd);
 }
 
 async function renderPreview() {
@@ -990,6 +997,128 @@ els.sensRange.addEventListener('input', onSensChange);
 els.redetectBtn.addEventListener('click', redetect);
 els.applyAllBtn.addEventListener('click', applyToAll);
 els.exportBtn.addEventListener('click', exportAll);
+
+/* ---------- 画布上拖拽裁切（类似 PS） ---------- */
+const HANDLE = 5;
+const HIT = 12;
+
+function drawCropHandles(ctx, cx, cy, cwd, chd) {
+  const pts = [
+    [cx, cy], [cx + cwd, cy], [cx, cy + chd], [cx + cwd, cy + chd],
+    [cx + cwd / 2, cy], [cx + cwd / 2, cy + chd], [cx, cy + chd / 2], [cx + cwd, cy + chd / 2]
+  ];
+  ctx.save();
+  ctx.lineWidth = 1;
+  for (const p of pts) {
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = '#2563eb';
+    ctx.beginPath();
+    ctx.rect(Math.round(p[0]) - HANDLE + 0.5, Math.round(p[1]) - HANDLE + 0.5, HANDLE * 2, HANDLE * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function hitHandle(mx, my) {
+  if (!view) return null;
+  const cx = view.cx, cy = view.cy, rx = cx + view.cwd, by = cy + view.chd;
+  const mxC = cx + view.cwd / 2, myC = cy + view.chd / 2;
+  const pts = {
+    tl: [cx, cy], tr: [rx, cy], bl: [cx, by], br: [rx, by],
+    t: [mxC, cy], b: [mxC, by], l: [cx, myC], r: [rx, myC]
+  };
+  let best = null, bestD = HIT;
+  for (const k in pts) {
+    const d = Math.hypot(mx - pts[k][0], my - pts[k][1]);
+    if (d < bestD) { bestD = d; best = k; }
+  }
+  if (best) return best;
+  const tol = 8;
+  if (my > cy - tol && my < cy + tol && mx > cx && mx < rx) return 't';
+  if (my > by - tol && my < by + tol && mx > cx && mx < rx) return 'b';
+  if (mx > cx - tol && mx < cx + tol && my > cy && my < by) return 'l';
+  if (mx > rx - tol && mx < rx + tol && my > cy && my < by) return 'r';
+  return null;
+}
+
+function cursorFor(h) {
+  if (!h) return 'default';
+  if (h === 'l' || h === 'r') return 'ew-resize';
+  if (h === 't' || h === 'b') return 'ns-resize';
+  if (h === 'tl' || h === 'br') return 'nwse-resize';
+  return 'nesw-resize';
+}
+
+function applyCropDrag(mx, my) {
+  const img = cropDrag.img;
+  const ox = view.ox, oy = view.oy, fit = view.fit;
+  const W = img.w, H = img.h;
+  const minX = 2 / W, minY = 2 / H;
+  const h = cropDrag.handle;
+  const doL = h.indexOf('l') >= 0, doR = h.indexOf('r') >= 0;
+  const doT = h.indexOf('t') >= 0, doB = h.indexOf('b') >= 0;
+  if (doL || doR) {
+    const px = (mx - ox) / fit;
+    if (doL) {
+      let v = clamp(px / W, 0, 0.45);
+      v = Math.min(v, 1 - img.s.right - minX);
+      img.s.left = Math.max(0, v);
+    } else {
+      let v = clamp(1 - px / W, 0, 0.45);
+      v = Math.min(v, 1 - img.s.left - minX);
+      img.s.right = Math.max(0, v);
+    }
+    if (img.s.sym) {
+      const both = clamp(doL ? img.s.left : img.s.right, 0, 0.49);
+      img.s.left = both;
+      img.s.right = both;
+    }
+  }
+  if (doT || doB) {
+    const py = (my - oy) / fit;
+    if (doT) {
+      let v = clamp(py / H, 0, 0.45);
+      v = Math.min(v, 1 - img.s.bottom - minY);
+      img.s.top = Math.max(0, v);
+    } else {
+      let v = clamp(1 - py / H, 0, 0.45);
+      v = Math.min(v, 1 - img.s.top - minY);
+      img.s.bottom = Math.max(0, v);
+    }
+  }
+  img.s.mode = 'manual';
+  img.s.auto = false;
+  els.modeSelect.value = 'manual';
+  SIDES.forEach((k) => setSlider(k, img.s[k]));
+  updateCropInfo(img);
+  schedulePreview();
+}
+
+els.preview.style.touchAction = 'none';
+els.preview.addEventListener('pointerdown', (e) => {
+  const img = activeImage();
+  if (!img || state.exporting) return;
+  const h = hitHandle(e.offsetX, e.offsetY);
+  if (!h) return;
+  cropDrag = { img, handle: h };
+  els.preview.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+els.preview.addEventListener('pointermove', (e) => {
+  if (cropDrag) { applyCropDrag(e.offsetX, e.offsetY); return; }
+  const img = activeImage();
+  els.preview.style.cursor = img ? cursorFor(hitHandle(e.offsetX, e.offsetY)) : 'default';
+});
+function endCropDrag(e) {
+  if (!cropDrag) return;
+  cropDrag = null;
+  try { els.preview.releasePointerCapture(e.pointerId); } catch (err) { void err; }
+  syncControls();
+}
+els.preview.addEventListener('pointerup', endCropDrag);
+els.preview.addEventListener('pointercancel', endCropDrag);
+els.preview.addEventListener('pointerleave', () => { if (!cropDrag) els.preview.style.cursor = 'default'; });
 
 let dragDepth = 0;
 window.addEventListener('dragenter', (e) => {
