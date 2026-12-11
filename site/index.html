@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>文档工作台</title>
+  <meta name="description" content="试卷排版、图片切割、PDF 签章一体化工作台" />
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">W</span>
+      <div class="brand-text">
+        <h1>文档工作台</h1>
+        <p>试卷排版 · 图片切割 · PDF 签章</p>
+      </div>
+    </div>
+    <div class="search-wrap">
+      <input id="search" type="search" placeholder="搜索工具…" autocomplete="off" />
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="grid" id="grid" aria-label="工具列表"></section>
+    <p class="empty" id="empty" hidden>没有匹配的工具</p>
+  </main>
+
+  <div class="overlay" id="overlay" aria-hidden="true">
+    <div class="overlay-bar">
+      <button class="back-btn" id="backBtn" type="button">
+        <span class="arrow">←</span> 返回工作台
+      </button>
+      <span class="overlay-title" id="overlayTitle"></span>
+      <a class="newtab" id="newTab" href="#" target="_blank" rel="noopener">新窗口打开 ↗</a>
+    </div>
+    <iframe id="frame" title="工具内容"></iframe>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>图片分割工具</title>
+<link rel="icon" href="data:,">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --bg:#f2f5fa;
+  --panel:#ffffff;
+  --line:#e2e8f2;
+  --text:#17202e;
+  --muted:#78849a;
+  --primary:#2563eb;
+  --primary-hover:#1d4ed8;
+  --primary-soft:#eaf0ff;
+  --radius:14px;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.06);
+}
+html,body{height:100%}
+body{
+  margin:0;height:100vh;display:flex;flex-direction:column;overflow:hidden;
+  background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+  font-size:13px;-webkit-font-smoothing:antialiased;
+}
+.topbar{
+  flex:0 0 56px;height:56px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 18px;background:rgba(255,255,255,.88);border-bottom:1px solid var(--line);
+  backdrop-filter:blur(10px);
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px}
+.brand .logo{width:30px;height:30px;border-radius:9px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center}
+.brand small{font-weight:400;color:var(--muted);font-size:12px;margin-left:4px}
+.top-actions{display:flex;align-items:center;gap:10px}
+.top-actions .tip{font-size:12px;color:var(--muted)}
+.layout{flex:1;min-height:0;display:grid;grid-template-columns:300px minmax(0,1fr) 326px;gap:12px;padding:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.files{padding:12px}
+.dropzone{
+  flex:0 0 auto;border:1.5px dashed #c9d3e4;border-radius:12px;padding:18px 12px;
+  text-align:center;color:var(--muted);cursor:pointer;transition:border-color .15s,background .15s,color .15s;
+  background:#fafcff;
+}
+.dropzone:hover,.dropzone.drag{border-color:var(--primary);background:var(--primary-soft);color:var(--primary)}
+.dropzone strong{display:block;color:var(--text);font-size:13px;margin-bottom:4px}
+.dropzone.drag strong{color:var(--primary)}
+.dropzone span{font-size:11.5px}
+.list-head{display:flex;align-items:center;justify-content:space-between;margin:16px 2px 0;color:var(--muted);font-size:12px}
+.list-head b{color:var(--text);font-weight:600}
+.file-list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-top:9px;padding-right:2px}
+.file-item{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:#fff;transition:border-color .12s,background .12s}
+.file-item:hover{border-color:#c8d5ea}
+.file-item.active{border-color:var(--primary);background:var(--primary-soft);box-shadow:inset 0 0 0 1px var(--primary)}
+.file-item img{width:42px;height:42px;object-fit:cover;border-radius:7px;border:1px solid var(--line);background:#f4f6fa;flex:0 0 auto}
+.file-item .meta{min-width:0;flex:1}
+.file-item .fname{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-item .fsub{font-size:11px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+.file-item .del{width:22px;height:22px;border:none;background:transparent;color:var(--muted);border-radius:6px;cursor:pointer;font-size:16px;line-height:1;flex:0 0 auto}
+.file-item .del:hover{background:#fdecec;color:var(--danger)}
+.empty-list{padding:22px 8px;text-align:center;color:var(--muted);font-size:12px;border:1px dashed var(--line);border-radius:10px}
+.preview-head{flex:0 0 auto;padding:10px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:12px;color:var(--muted)}
+.preview-head .name{color:var(--text);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%}
+.preview-head .info{font-variant-numeric:tabular-nums;white-space:nowrap}
+.canvas-wrap{
+  flex:1;min-height:0;position:relative;overflow:hidden;
+  background-color:#e9edf5;
+  background-image:linear-gradient(45deg,#e2e7f0 25%,transparent 25%,transparent 75%,#e2e7f0 75%),linear-gradient(45deg,#e2e7f0 25%,transparent 25%,transparent 75%,#e2e7f0 75%);
+  background-size:20px 20px;background-position:0 0,10px 10px;
+}
+.canvas-wrap canvas{position:absolute;left:0;top:0;display:block}
+.empty-hint{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px;pointer-events:none}
+.settings{overflow:auto;padding:14px;display:flex;flex-direction:column;gap:16px}
+.group{display:flex;flex-direction:column;gap:10px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.group:last-child{border-bottom:none;padding-bottom:0}
+.group-title{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.05em}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field{display:flex;flex-direction:column;gap:6px;font-size:11.5px;color:var(--muted)}
+.num{width:100%;height:34px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font:inherit;color:var(--text);background:#fbfcfe;outline:none;transition:.15s}
+.num:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.slider-row{display:grid;grid-template-columns:30px 1fr 60px;align-items:center;gap:8px;font-size:11.5px;color:var(--muted)}
+.slider-row output{font-variant-numeric:tabular-nums;text-align:right;color:var(--text);font-size:11px}
+input[type=range]{width:100%;height:18px;accent-color:var(--primary);cursor:pointer}
+input[type=range]:disabled{opacity:.45;cursor:not-allowed}
+.check{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text);cursor:pointer;user-select:none}
+.check input{accent-color:var(--primary);width:15px;height:15px;margin:0}
+.btn{appearance:none;border:1px solid transparent;border-radius:9px;height:36px;padding:0 14px;font:inherit;font-weight:500;cursor:pointer;transition:.15s;white-space:nowrap}
+.btn.primary{background:var(--primary);color:#fff}
+.btn.primary:hover{background:var(--primary-hover)}
+.btn.secondary{background:#fff;border-color:var(--line);color:var(--text)}
+.btn.secondary:hover{border-color:#c3d2ea;background:#f7faff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.link{background:none;border:none;color:var(--primary);font:inherit;cursor:pointer;padding:0;font-size:11.5px}
+.link:disabled{color:var(--muted);cursor:not-allowed}
+.hint{font-size:11.5px;line-height:1.6;color:var(--muted)}
+.hint b{color:var(--text);font-weight:500}
+.progress{position:relative;height:36px;border-radius:9px;background:#eef2f8;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:11.5px;color:var(--muted)}
+.progress-bar{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--primary-soft);transition:width .12s}
+.progress span{position:relative;color:var(--text)}
+.hidden{display:none!important}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,12px);background:#16213a;color:#fff;padding:9px 16px;border-radius:9px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:80vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:1080px){
+  body{height:auto;overflow:auto}
+  .layout{grid-template-columns:1fr;height:auto}
+  .files{max-height:420px}
+  .canvas-wrap{min-height:380px}
+  .preview-head .name{max-width:60%}
+}
+</style>
+<link rel="stylesheet" href="../../assets/theme.css">
+</head>
+<body class="theme-img">
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+        <rect x="3" y="3" width="18" height="18" rx="2.5"/>
+        <path d="M3 12h18M12 3v18"/>
+      </svg>
+    </div>
+    图片分割工具
+    <small>拖入图片，自动去边，按行列裁切</small>
+  </div>
+  <div class="top-actions">
+    <span class="tip" id="count">0 张</span>
+    <button class="btn secondary" id="clearBtn" type="button">清空</button>
+  </div>
+</header>
+<main class="layout">
+  <section class="panel files">
+    <div class="dropzone" id="dropzone">
+      <strong>拖入图片到这里</strong>
+      <span>或点击选择文件，支持 JPG / PNG / WebP / BMP</span>
+      <input type="file" id="fileInput" accept="image/*" multiple hidden>
+    </div>
+    <div class="list-head"><span>图片列表 <b id="countList">0</b></span></div>
+    <div class="file-list" id="fileList"></div>
+  </section>
+  <section class="panel preview-panel">
+    <div class="preview-head">
+      <span class="name" id="previewName">未选择图片</span>
+      <span class="info" id="cropInfo"></span>
+    </div>
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="preview"></canvas>
+      <div class="empty-hint" id="emptyHint">拖入图片开始</div>
+    </div>
+  </section>
+  <aside class="panel settings">
+    <div class="group">
+      <div class="group-title">行列分割</div>
+      <div class="row2">
+        <label class="field">行数<input class="num" id="rowsInput" type="number" min="1" max="20" step="1" value="1"></label>
+        <label class="field">列数<input class="num" id="colsInput" type="number" min="1" max="20" step="1" value="2"></label>
+      </div>
+      <div class="hint">按裁切后的内容区域等分，空白不会被算进切片。</div>
+    </div>
+    <div class="group">
+      <div class="group-title"><span>裁切边距</span><button class="link" id="redetectBtn" type="button">重新检测</button></div>
+      <label class="field">裁切方式
+        <select class="num" id="modeSelect">
+          <option value="seal">只去掉左侧密封线（保留原有留白）</option>
+          <option value="trim">裁掉四周白边（多留一点边）</option>
+          <option value="manual">手动调整</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="symInput" checked>左右对称，保证中线落在正中</label>
+      <div class="slider-row"><span>左</span><input type="range" id="leftRange" min="0" max="45" step="0.1" value="0"><output id="leftOut">—</output></div>
+      <div class="slider-row"><span>右</span><input type="range" id="rightRange" min="0" max="45" step="0.1" value="0"><output id="rightOut">—</output></div>
+      <div class="slider-row"><span>上</span><input type="range" id="topRange" min="0" max="45" step="0.1" value="0"><output id="topOut">—</output></div>
+      <div class="slider-row"><span>下</span><input type="range" id="bottomRange" min="0" max="45" step="0.1" value="0"><output id="bottomOut">—</output></div>
+      <div class="slider-row"><span>阈值</span><input type="range" id="sensRange" min="0.1" max="3" step="0.1" value="0.6"><output id="sensOut">0.6%</output></div>
+      <div class="hint">默认只裁掉左侧密封线，并在右侧等量裁切，使中线仍在正中，上下和右侧原有留白全部保留。想裁掉多余白边时切到"裁掉四周白边"。勾选对称时左右边距联动。</div>
+    </div>
+    <div class="group">
+      <button class="btn secondary" id="applyAllBtn" type="button">应用到全部图片</button>
+      <button class="btn primary" id="exportBtn" type="button">导出全部 ZIP</button>
+      <div class="progress hidden" id="progress">
+        <div class="progress-bar" id="progressBar"></div>
+        <span id="progressText"></span>
+      </div>
+    </div>
+  </aside>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const els = {
+  fileInput: $('fileInput'),
+  dropzone: $('dropzone'),
+  fileList: $('fileList'),
+  count: $('count'),
+  countList: $('countList'),
+  clearBtn: $('clearBtn'),
+  previewName: $('previewName'),
+  cropInfo: $('cropInfo'),
+  canvasWrap: $('canvasWrap'),
+  preview: $('preview'),
+  emptyHint: $('emptyHint'),
+  rowsInput: $('rowsInput'),
+  colsInput: $('colsInput'),
+  symInput: $('symInput'),
+  leftRange: $('leftRange'),
+  rightRange: $('rightRange'),
+  topRange: $('topRange'),
+  bottomRange: $('bottomRange'),
+  leftOut: $('leftOut'),
+  rightOut: $('rightOut'),
+  topOut: $('topOut'),
+  bottomOut: $('bottomOut'),
+  sensRange: $('sensRange'),
+  sensOut: $('sensOut'),
+  modeSelect: $('modeSelect'),
+  redetectBtn: $('redetectBtn'),
+  applyAllBtn: $('applyAllBtn'),
+  exportBtn: $('exportBtn'),
+  progress: $('progress'),
+  progressBar: $('progressBar'),
+  progressText: $('progressText'),
+  toast: $('toast')
+};
+
+const SIDES = ['left', 'right', 'top', 'bottom'];
+const state = { images: [], activeId: null, sens: 0.006, exporting: false };
+const cache = new Map();
+const CACHE_MAX = 2;
+let seq = 1;
+let toastTimer = 0;
+let previewToken = 0;
+let drawTimer = 0;
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const clampInt = (v, a, b) => clamp(Math.floor(Number(v) || a), a, b);
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+function toast(msg) {
+  els.toast.textContent = msg;
+  els.toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2400);
+}
+
+function clearCache() {
+  for (const bmp of cache.values()) bmp.close();
+  cache.clear();
+}
+
+function activeImage() {
+  return state.images.find((i) => i.id === state.activeId) || null;
+}
+
+function cacheSet(id, bmp) {
+  if (cache.has(id)) {
+    const old = cache.get(id);
+    cache.delete(id);
+    old.close();
+  }
+  cache.set(id, bmp);
+  while (cache.size > CACHE_MAX) {
+    const first = cache.entries().next().value;
+    cache.delete(first[0]);
+    first[1].close();
+  }
+}
+
+async function getBitmap(img) {
+  if (cache.has(img.id)) {
+    const bmp = cache.get(img.id);
+    cache.delete(img.id);
+    cache.set(img.id, bmp);
+    return bmp;
+  }
+  const bmp = await createImageBitmap(img.file);
+  cacheSet(img.id, bmp);
+  return bmp;
+}
+
+function makeAnalysisCanvas(bmp) {
+  const maxW = 520;
+  const scale = Math.min(1, maxW / bmp.width);
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(bmp.width * scale));
+  c.height = Math.max(1, Math.round(bmp.height * scale));
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(bmp, 0, 0, c.width, c.height);
+  return c;
+}
+
+function makeThumb(cv, maxW) {
+  const scale = Math.min(1, maxW / cv.width);
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(cv.width * scale));
+  c.height = Math.max(1, Math.round(cv.height * scale));
+  c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.72);
+}
+
+function spanOf(proj, thr, narrowRatio, gapRatio, skipNarrow) {
+  const n = proj.length;
+  const segs = [];
+  let s = -1;
+  for (let i = 0; i < n; i++) {
+    const on = proj[i] >= thr;
+    if (on && s < 0) s = i;
+    else if (!on && s >= 0) { segs.push({ s, e: i - 1, max: 0 }); s = -1; }
+  }
+  if (s >= 0) segs.push({ s, e: n - 1, max: 0 });
+  if (!segs.length) return { start: 0, end: n - 1, skippedLeftEnd: -1 };
+  for (const seg of segs) {
+    let mx = 0;
+    for (let i = seg.s; i <= seg.e; i++) if (proj[i] > mx) mx = proj[i];
+    seg.max = mx;
+  }
+  const narrow = narrowRatio * n;
+  const gapMin = gapRatio * n;
+  let a = 0;
+  let b = segs.length - 1;
+  while (a < b) {
+    const cur = segs[a];
+    const nx = segs[a + 1];
+    const wd = cur.e - cur.s + 1;
+    const gap = nx.s - cur.e - 1;
+    const darkEdge = cur.max > 0.85 && wd < n * 0.02;
+    if (darkEdge || (skipNarrow && wd < narrow && gap > gapMin && gap > wd)) { a++; continue; }
+    break;
+  }
+  while (b > a) {
+    const cur = segs[b];
+    const pv = segs[b - 1];
+    const wd = cur.e - cur.s + 1;
+    const gap = cur.s - pv.e - 1;
+    const darkEdge = cur.max > 0.85 && wd < n * 0.02;
+    if (darkEdge || (skipNarrow && wd < narrow && gap > gapMin && gap > wd)) { b--; continue; }
+    break;
+  }
+  return { start: segs[a].s, end: segs[b].e, skippedLeftEnd: a > 0 ? segs[a - 1].e : -1 };
+}
+
+function detect(img) {
+  const cv = img.canvas;
+  const w = cv.width;
+  const h = cv.height;
+  const data = cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+  const col = new Float32Array(w);
+  const row = new Float32Array(h);
+  for (let y = 0; y < h; y++) {
+    const off = y * w * 4;
+    for (let x = 0; x < w; x++) {
+      const i = off + x * 4;
+      if (data[i + 3] > 20) {
+        const lum = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+        if (lum < 210) { col[x]++; row[y]++; }
+      }
+    }
+  }
+  for (let x = 0; x < w; x++) col[x] /= h;
+  for (let y = 0; y < h; y++) row[y] /= w;
+  const xb = spanOf(col, state.sens, 0.08, 0.015, true);
+  const yb = spanOf(row, state.sens, 0.05, 0.01, false);
+  return {
+    left: xb.start / w,
+    right: 1 - (xb.end + 1) / w,
+    top: yb.start / h,
+    bottom: 1 - (yb.end + 1) / h,
+    sealLeft: xb.skippedLeftEnd >= 0 ? (xb.skippedLeftEnd + 1) / w : 0
+  };
+}
+
+function applyDetect(img, d) {
+  const s = img.s;
+  if (s.mode === 'trim') {
+    const padX = 0.03;
+    const padY = 0.02;
+    s.left = clamp(d.left - padX, 0, 0.45);
+    s.right = clamp(d.right - padX, 0, 0.45);
+    s.top = clamp(d.top - padY, 0, 0.45);
+    s.bottom = clamp(d.bottom - padY, 0, 0.45);
+    if (s.sym) {
+      const m = Math.min(s.left, s.right);
+      s.left = m;
+      s.right = m;
+    }
+  } else {
+    const m = clamp(d.sealLeft, 0, 0.3);
+    s.left = m;
+    s.right = m;
+    s.top = 0;
+    s.bottom = 0;
+  }
+  s.auto = true;
+}
+
+function cropRect(img) {
+  const W = img.w;
+  const H = img.h;
+  let l = Math.round(clamp(img.s.left, 0, 0.45) * W);
+  let r = Math.round(clamp(img.s.right, 0, 0.45) * W);
+  let t = Math.round(clamp(img.s.top, 0, 0.45) * H);
+  let b = Math.round(clamp(img.s.bottom, 0, 0.45) * H);
+  if (l + r > W - 2) {
+    const ex = (l + r - (W - 2)) / 2;
+    l = Math.max(0, Math.round(l - ex));
+    r = Math.max(0, Math.round(r - ex));
+  }
+  if (t + b > H - 2) {
+    const ex = (t + b - (H - 2)) / 2;
+    t = Math.max(0, Math.round(t - ex));
+    b = Math.max(0, Math.round(b - ex));
+  }
+  return { x: l, y: t, w: Math.max(1, W - l - r), h: Math.max(1, H - t - b) };
+}
+
+function slicePositions(start, size, n) {
+  const out = [];
+  for (let i = 0; i <= n; i++) out.push(start + Math.round((size * i) / n));
+  return out;
+}
+
+function paint(bmp, img, cw, ch) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const canvas = els.preview;
+  canvas.width = Math.round(cw * dpr);
+  canvas.height = Math.round(ch * dpr);
+  canvas.style.width = cw + 'px';
+  canvas.style.height = ch + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cw, ch);
+  const pad = 22;
+  const fit = Math.min((cw - pad * 2) / img.w, (ch - pad * 2) / img.h);
+  const dw = img.w * fit;
+  const dh = img.h * fit;
+  const ox = (cw - dw) / 2;
+  const oy = (ch - dh) / 2;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bmp, ox, oy, dw, dh);
+  const cr = cropRect(img);
+  const cx = ox + cr.x * fit;
+  const cy = oy + cr.y * fit;
+  const cwd = cr.w * fit;
+  const chd = cr.h * fit;
+  ctx.fillStyle = 'rgba(10,17,33,.55)';
+  ctx.fillRect(0, 0, cw, Math.max(0, cy));
+  ctx.fillRect(0, cy + chd, cw, Math.max(0, ch - cy - chd));
+  ctx.fillRect(0, cy, Math.max(0, cx), chd);
+  ctx.fillRect(cx + cwd, cy, Math.max(0, cw - cx - cwd), chd);
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(cx + 0.75, cy + 0.75, Math.max(0, cwd - 1.5), Math.max(0, chd - 1.5));
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(cx, cy, cwd, chd);
+  ctx.clip();
+  ctx.setLineDash([5, 4]);
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(255,255,255,.92)';
+  for (let c = 1; c < img.s.cols; c++) {
+    const x = Math.round(cx + (cwd * c) / img.s.cols) + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(x, cy);
+    ctx.lineTo(x, cy + chd);
+    ctx.stroke();
+  }
+  for (let r = 1; r < img.s.rows; r++) {
+    const y = Math.round(cy + (chd * r) / img.s.rows) + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(cx, y);
+    ctx.lineTo(cx + cwd, y);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  if (img.s.sym) {
+    ctx.strokeStyle = 'rgba(37,99,235,.8)';
+    const mx = Math.round(cx + cwd / 2) + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(mx, cy);
+    ctx.lineTo(mx, cy + chd);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+async function renderPreview() {
+  const token = ++previewToken;
+  const img = activeImage();
+  const wrap = els.canvasWrap;
+  const cw = Math.max(1, Math.floor(wrap.clientWidth));
+  const ch = Math.max(1, Math.floor(wrap.clientHeight));
+  if (!img) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const canvas = els.preview;
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+    canvas.style.width = cw + 'px';
+    canvas.style.height = ch + 'px';
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cw, ch);
+    els.emptyHint.classList.remove('hidden');
+    return;
+  }
+  els.emptyHint.classList.add('hidden');
+  let bmp;
+  try {
+    bmp = await getBitmap(img);
+  } catch (err) {
+    console.warn(err);
+    toast('图片读取失败');
+    return;
+  }
+  if (token !== previewToken) return;
+  paint(bmp, img, cw, ch);
+}
+
+function schedulePreview() {
+  if (drawTimer) return;
+  drawTimer = requestAnimationFrame(() => {
+    drawTimer = 0;
+    renderPreview();
+  });
+}
+
+function renderList() {
+  els.fileList.textContent = '';
+  els.count.textContent = state.images.length + ' 张';
+  els.countList.textContent = state.images.length;
+  if (!state.images.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-list';
+    empty.textContent = '还没有图片，把文件拖到上方区域';
+    els.fileList.append(empty);
+    return;
+  }
+  for (const img of state.images) {
+    const item = document.createElement('div');
+    item.className = 'file-item' + (img.id === state.activeId ? ' active' : '');
+    item.dataset.id = img.id;
+    const thumb = document.createElement('img');
+    thumb.src = img.thumb;
+    thumb.alt = '';
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const fname = document.createElement('div');
+    fname.className = 'fname';
+    fname.textContent = img.name;
+    fname.title = img.name;
+    const fsub = document.createElement('div');
+    fsub.className = 'fsub';
+    fsub.textContent = img.w + '×' + img.h + ' · ' + img.s.rows + '行' + img.s.cols + '列';
+    meta.append(fname, fsub);
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'del';
+    del.title = '移除';
+    del.dataset.del = img.id;
+    del.textContent = '×';
+    item.append(thumb, meta, del);
+    els.fileList.append(item);
+  }
+}
+
+function updateListMeta() {
+  for (const item of els.fileList.children) {
+    const img = state.images.find((i) => i.id === item.dataset.id);
+    if (!img) continue;
+    const sub = item.querySelector('.fsub');
+    if (sub) sub.textContent = img.w + '×' + img.h + ' · ' + img.s.rows + '行' + img.s.cols + '列';
+  }
+}
+
+function setSlider(k, ratio) {
+  const img = activeImage();
+  if (!img) return;
+  els[k + 'Range'].value = (ratio * 100).toFixed(1);
+  const dim = k === 'left' || k === 'right' ? img.w : img.h;
+  els[k + 'Out'].textContent = Math.round(ratio * dim) + 'px';
+}
+
+function updateCropInfo(img) {
+  const cr = cropRect(img);
+  const cw = Math.floor(cr.w / img.s.cols);
+  const chh = Math.floor(cr.h / img.s.rows);
+  els.cropInfo.textContent = '裁切 ' + cr.w + '×' + cr.h + ' · ' + img.s.rows + ' 行 × ' + img.s.cols + ' 列 · 每格 ' + cw + '×' + chh;
+}
+
+function syncControls() {
+  const img = activeImage();
+  const off = !img || state.exporting;
+  [els.rowsInput, els.colsInput, els.modeSelect, els.symInput, els.leftRange, els.rightRange, els.topRange, els.bottomRange].forEach((el) => { el.disabled = off; });
+  els.redetectBtn.disabled = off || (img && img.s.mode === 'manual');
+  els.applyAllBtn.disabled = off;
+  els.exportBtn.disabled = off || state.images.length === 0;
+  els.clearBtn.disabled = state.exporting || state.images.length === 0;
+  els.sensRange.disabled = state.exporting;
+  if (!img) {
+    els.rowsInput.value = 1;
+    els.colsInput.value = 2;
+    els.modeSelect.value = 'seal';
+    els.symInput.checked = true;
+    SIDES.forEach((k) => {
+      els[k + 'Range'].value = 0;
+      els[k + 'Out'].textContent = '—';
+    });
+    els.rightRange.disabled = true;
+    els.previewName.textContent = '未选择图片';
+    els.cropInfo.textContent = '';
+    return;
+  }
+  els.previewName.textContent = img.name;
+  els.rowsInput.value = img.s.rows;
+  els.colsInput.value = img.s.cols;
+  els.modeSelect.value = img.s.mode;
+  els.symInput.checked = img.s.sym;
+  SIDES.forEach((k) => setSlider(k, img.s[k]));
+  els.rightRange.disabled = off || img.s.sym;
+  updateCropInfo(img);
+}
+
+async function addFiles(fileList) {
+  if (state.exporting) { toast('正在导出，请稍后再导入'); return; }
+  const files = Array.from(fileList || []).filter((f) => f.type.startsWith('image/'));
+  if (!files.length) { toast('请选择图片文件'); return; }
+  let added = 0;
+  for (const file of files) {
+    try {
+      const bmp = await createImageBitmap(file);
+      const w = bmp.width;
+      const h = bmp.height;
+      if (!w || !h) { bmp.close(); throw new Error('size'); }
+      if (w > 16384 || h > 16384) { bmp.close(); throw new Error('too large'); }
+      const cv = makeAnalysisCanvas(bmp);
+      bmp.close();
+      const img = {
+        id: 'img' + seq++,
+        file,
+        name: file.name,
+        w,
+        h,
+        canvas: cv,
+        thumb: makeThumb(cv, 160),
+        s: { mode: 'seal', rows: 1, cols: 2, left: 0, right: 0, top: 0, bottom: 0, sym: true, auto: true }
+      };
+      applyDetect(img, detect(img));
+      state.images.push(img);
+      if (!state.activeId) state.activeId = img.id;
+      added++;
+      renderList();
+      await tick();
+    } catch (err) {
+      console.warn(err);
+      toast('无法读取：' + file.name);
+    }
+  }
+  els.fileInput.value = '';
+  if (added) {
+    toast('已导入 ' + added + ' 张图片');
+    syncControls();
+    schedulePreview();
+  }
+}
+
+function onMargin(k) {
+  const img = activeImage();
+  if (!img) return;
+  const ratio = Number(els[k + 'Range'].value) / 100;
+  img.s[k] = ratio;
+  if (img.s.sym && (k === 'left' || k === 'right')) {
+    const other = k === 'left' ? 'right' : 'left';
+    img.s[other] = ratio;
+    els[other + 'Range'].value = els[k + 'Range'].value;
+  }
+  img.s.auto = false;
+  SIDES.forEach((side) => setSlider(side, img.s[side]));
+  updateCropInfo(img);
+  schedulePreview();
+}
+
+function onSymChange() {
+  const img = activeImage();
+  if (!img) return;
+  img.s.sym = els.symInput.checked;
+  if (img.s.sym) {
+    const m = Math.min(img.s.left, img.s.right);
+    img.s.left = m;
+    img.s.right = m;
+  }
+  syncControls();
+  schedulePreview();
+}
+
+function onModeChange() {
+  const img = activeImage();
+  if (!img) return;
+  img.s.mode = els.modeSelect.value;
+  if (img.s.mode !== 'manual') applyDetect(img, detect(img));
+  syncControls();
+  schedulePreview();
+}
+
+function onGridChange() {
+  const img = activeImage();
+  if (!img) return;
+  const rows = clampInt(els.rowsInput.value, 1, 20);
+  const cols = clampInt(els.colsInput.value, 1, 20);
+  img.s.rows = rows;
+  img.s.cols = cols;
+  els.rowsInput.value = rows;
+  els.colsInput.value = cols;
+  updateListMeta();
+  updateCropInfo(img);
+  schedulePreview();
+}
+
+function redetect() {
+  const img = activeImage();
+  if (!img) return;
+  applyDetect(img, detect(img));
+  syncControls();
+  schedulePreview();
+  toast('已按当前阈值重新检测');
+}
+
+function applyToAll() {
+  const img = activeImage();
+  if (!img) return;
+  for (const it of state.images) {
+    if (it === img) continue;
+    it.s.rows = img.s.rows;
+    it.s.cols = img.s.cols;
+    it.s.left = img.s.left;
+    it.s.right = img.s.right;
+    it.s.top = img.s.top;
+    it.s.bottom = img.s.bottom;
+    it.s.sym = img.s.sym;
+    it.s.mode = img.s.mode;
+    it.s.auto = false;
+  }
+  img.s.auto = false;
+  updateListMeta();
+  toast('已把当前设置应用到全部图片');
+}
+
+function clearAll() {
+  if (state.exporting) return;
+  state.images = [];
+  state.activeId = null;
+  clearCache();
+  renderList();
+  syncControls();
+  renderPreview();
+}
+
+let sensTimer = 0;
+function onSensChange() {
+  state.sens = Number(els.sensRange.value) / 100;
+  els.sensOut.textContent = (state.sens * 100).toFixed(1) + '%';
+  clearTimeout(sensTimer);
+  sensTimer = setTimeout(() => {
+    for (const img of state.images) {
+      if (img.s.auto) applyDetect(img, detect(img));
+    }
+    syncControls();
+    schedulePreview();
+  }, 160);
+}
+
+function sanitize(name) {
+  return name.replace(/[\\/:*?"<>|]/g, '_').slice(0, 80) || 'image';
+}
+
+function stamp() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes());
+}
+
+function sliceBlob(bmp, sx, sy, sw, sh) {
+  const c = document.createElement('canvas');
+  c.width = sw;
+  c.height = sh;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, sw, sh);
+  return new Promise((res, rej) => {
+    c.toBlob((blob) => (blob ? res(blob) : rej(new Error('生成 PNG 失败'))), 'image/png');
+  });
+}
+
+let crcTable = null;
+function crc32(data) {
+  if (!crcTable) {
+    crcTable = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      crcTable[i] = c >>> 0;
+    }
+  }
+  let crc = 0xffffffff;
+  for (let i = 0; i < data.length; i++) crc = crcTable[(crc ^ data[i]) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function buildZip(entries) {
+  const now = new Date();
+  const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+  const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  const chunks = [];
+  const central = [];
+  let offset = 0;
+  const enc = new TextEncoder();
+  for (const e of entries) {
+    const name = enc.encode(e.name);
+    const crc = crc32(e.data);
+    const size = e.data.length;
+    const lh = new Uint8Array(30 + name.length);
+    const lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint16(10, dosTime, true);
+    lv.setUint16(12, dosDate, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, size, true);
+    lv.setUint32(22, size, true);
+    lv.setUint16(26, name.length, true);
+    lv.setUint16(28, 0, true);
+    lh.set(name, 30);
+    const ch = new Uint8Array(46 + name.length);
+    const cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, dosTime, true);
+    cv.setUint16(14, dosDate, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, size, true);
+    cv.setUint32(24, size, true);
+    cv.setUint16(28, name.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    ch.set(name, 46);
+    chunks.push(lh, e.data);
+    central.push(ch);
+    offset += lh.length + size;
+  }
+  let centralSize = 0;
+  for (const c of central) centralSize += c.length;
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, entries.length, true);
+  ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, centralSize, true);
+  ev.setUint32(16, offset, true);
+  return new Blob([...chunks, ...central, eocd], { type: 'application/zip' });
+}
+
+function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+function setProgress(done, total) {
+  els.progressBar.style.width = (total ? (done / total) * 100 : 0) + '%';
+  els.progressText.textContent = '正在导出 ' + done + ' / ' + total;
+}
+
+async function exportAll() {
+  if (state.exporting || !state.images.length) return;
+  for (const img of state.images) {
+    const cr = cropRect(img);
+    if (cr.w < img.s.cols || cr.h < img.s.rows) {
+      toast('裁切区域太小，无法分成 ' + img.s.rows + '×' + img.s.cols);
+      return;
+    }
+  }
+  state.exporting = true;
+  syncControls();
+  els.progressBar.style.width = '0%';
+  els.progressText.textContent = '准备中';
+  els.progress.classList.remove('hidden');
+  const total = state.images.reduce((sum, i) => sum + i.s.rows * i.s.cols, 0);
+  let done = 0;
+  const entries = [];
+  const used = new Set();
+  try {
+    clearCache();
+    for (const img of state.images) {
+      const bmp = await createImageBitmap(img.file);
+      const cr = cropRect(img);
+      const xs = slicePositions(cr.x, cr.w, img.s.cols);
+      const ys = slicePositions(cr.y, cr.h, img.s.rows);
+      const base = sanitize(img.name.replace(/\.[^./\\]+$/, ''));
+      for (let r = 0; r < img.s.rows; r++) {
+        for (let c = 0; c < img.s.cols; c++) {
+          const sx = xs[c];
+          const sy = ys[r];
+          const sw = xs[c + 1] - sx;
+          const sh = ys[r + 1] - sy;
+          if (sw >= 1 && sh >= 1) {
+            const blob = await sliceBlob(bmp, sx, sy, sw, sh);
+            let name = base + '_r' + (r + 1) + 'c' + (c + 1) + '.png';
+            let k = 2;
+            while (used.has(name)) name = base + '_r' + (r + 1) + 'c' + (c + 1) + '_' + k++ + '.png';
+            used.add(name);
+            entries.push({ name, data: new Uint8Array(await blob.arrayBuffer()) });
+          }
+          done++;
+          setProgress(done, total);
+          if (done % 4 === 0) await tick();
+        }
+      }
+      bmp.close();
+      await tick();
+    }
+    if (!entries.length) throw new Error('没有可导出的内容');
+    downloadBlob(buildZip(entries), '切片_' + stamp() + '.zip');
+    toast('已导出 ' + entries.length + ' 张切片');
+  } catch (err) {
+    console.warn(err);
+    toast('导出失败：' + (err.message || '未知错误'));
+  } finally {
+    state.exporting = false;
+    els.progress.classList.add('hidden');
+    syncControls();
+    renderPreview();
+  }
+}
+
+function pickImage(id) {
+  if (state.activeId === id) return;
+  state.activeId = id;
+  renderList();
+  syncControls();
+  schedulePreview();
+}
+
+function removeImage(id) {
+  const idx = state.images.findIndex((i) => i.id === id);
+  if (idx < 0) return;
+  const cached = cache.get(id);
+  if (cached) { cached.close(); cache.delete(id); }
+  state.images.splice(idx, 1);
+  if (state.activeId === id) {
+    const next = state.images[Math.min(idx, state.images.length - 1)];
+    state.activeId = next ? next.id : null;
+  }
+  renderList();
+  syncControls();
+  renderPreview();
+}
+
+els.fileInput.addEventListener('change', (e) => addFiles(e.target.files));
+els.dropzone.addEventListener('click', () => els.fileInput.click());
+els.clearBtn.addEventListener('click', clearAll);
+els.fileList.addEventListener('click', (e) => {
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    e.stopPropagation();
+    removeImage(del.dataset.del);
+    return;
+  }
+  const item = e.target.closest('.file-item');
+  if (item) pickImage(item.dataset.id);
+});
+SIDES.forEach((k) => els[k + 'Range'].addEventListener('input', () => onMargin(k)));
+els.modeSelect.addEventListener('change', onModeChange);
+els.symInput.addEventListener('change', onSymChange);
+els.rowsInput.addEventListener('change', onGridChange);
+els.colsInput.addEventListener('change', onGridChange);
+els.sensRange.addEventListener('input', onSensChange);
+els.redetectBtn.addEventListener('click', redetect);
+els.applyAllBtn.addEventListener('click', applyToAll);
+els.exportBtn.addEventListener('click', exportAll);
+
+let dragDepth = 0;
+window.addEventListener('dragenter', (e) => {
+  e.preventDefault();
+  dragDepth++;
+  els.dropzone.classList.add('drag');
+});
+window.addEventListener('dragover', (e) => e.preventDefault());
+window.addEventListener('dragleave', (e) => {
+  e.preventDefault();
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (!dragDepth) els.dropzone.classList.remove('drag');
+});
+window.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dragDepth = 0;
+  els.dropzone.classList.remove('drag');
+  if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+});
+
+new ResizeObserver(() => schedulePreview()).observe(els.canvasWrap);
+
+els.sensRange.value = (state.sens * 100).toFixed(1);
+els.sensOut.textContent = (state.sens * 100).toFixed(1) + '%';
+renderList();
+syncControls();
+renderPreview();
+</script>
+</body>
+</html>

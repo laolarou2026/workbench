@@ -1,0 +1,316 @@
+/* ===== 文档工作台 · 统一深色主题 =====
+   仅作用于三个工具页（body 带 theme-* 类），与首页门面保持一致。
+   原则：只改 UI 外壳，试卷纸(.sheet)、PDF 预览页(.stage)、印章均保持原样。 */
+
+.theme-img,
+.theme-pdf,
+.theme-exam {
+  color-scheme: dark;
+}
+
+.theme-img ::selection,
+.theme-pdf ::selection,
+.theme-exam ::selection {
+  background: rgba(79, 140, 255, 0.35);
+  color: #fff;
+}
+
+/* ================= 图片切割 ================= */
+.theme-img {
+  --bg: #0f1115;
+  --panel: #1a1f2b;
+  --line: #262d3b;
+  --text: #e6e9f0;
+  --muted: #8b94a7;
+  --primary: #4f8cff;
+  --primary-hover: #3d78e6;
+  --primary-soft: rgba(79, 140, 255, 0.15);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --danger: #ef5b6b;
+  background: #0f1115 !important;
+  color: #e6e9f0 !important;
+}
+.theme-img .topbar {
+  background: rgba(21, 25, 34, 0.9) !important;
+  border-bottom-color: #262d3b !important;
+}
+.theme-img .dropzone {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border-color: #33405a !important;
+}
+.theme-img .dropzone:hover,
+.theme-img .dropzone.drag {
+  background: rgba(79, 140, 255, 0.12) !important;
+  border-color: #4f8cff !important;
+}
+.theme-img .file-item {
+  background: #212837 !important;
+}
+.theme-img .file-item:hover {
+  border-color: #3d4a66 !important;
+}
+.theme-img .file-item.active {
+  background: rgba(79, 140, 255, 0.15) !important;
+}
+.theme-img .file-item img {
+  background: #11151e !important;
+}
+.theme-img .file-item .del:hover {
+  background: rgba(239, 91, 107, 0.15) !important;
+}
+.theme-img .num {
+  background: #11151e !important;
+}
+.theme-img .btn.secondary {
+  background: #212837 !important;
+  border-color: #262d3b !important;
+  color: #e6e9f0 !important;
+}
+.theme-img .btn.secondary:hover {
+  background: #2a3345 !important;
+  border-color: #3d4a66 !important;
+}
+.theme-img .progress {
+  background: #11151e !important;
+}
+.theme-img .progress-bar {
+  background: rgba(79, 140, 255, 0.25) !important;
+}
+.theme-img .canvas-wrap {
+  background-color: #0b0e14 !important;
+  background-image: linear-gradient(45deg, #12161f 25%, transparent 25%, transparent 75%, #12161f 75%),
+    linear-gradient(45deg, #12161f 25%, transparent 25%, transparent 75%, #12161f 75%) !important;
+  background-size: 20px 20px !important;
+  background-position: 0 0, 10px 10px !important;
+}
+.theme-img .toast {
+  background: #212837 !important;
+}
+
+/* ================= PDF 签章 ================= */
+html:has(.theme-pdf) {
+  background: #0f1115 !important;
+}
+.theme-pdf {
+  --brand: #4f8cff;
+  --brand-2: #7a5cff;
+  --brand-soft: rgba(79, 140, 255, 0.15);
+  --ink: #e6e9f0;
+  --ink-2: #a7afc0;
+  --ink-3: #8b94a7;
+  --line: #262d3b;
+  --bg: #0f1115;
+  --card: #1a1f2b;
+  --danger: #ef5b6b;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.5);
+  background: radial-gradient(1200px 600px at 10% -10%, #182234 0%, transparent 55%),
+    radial-gradient(900px 500px at 100% 0%, #1a1a2e 0%, transparent 50%), #0f1115 !important;
+  color: #e6e9f0 !important;
+}
+.theme-pdf .topbar {
+  background: rgba(21, 25, 34, 0.82) !important;
+}
+.theme-pdf .privacy-badge {
+  background: #1a1f2b !important;
+}
+.theme-pdf .card,
+.theme-pdf .preview-card {
+  background: #1a1f2b !important;
+}
+.theme-pdf .brand-mark {
+  box-shadow: 0 6px 16px rgba(79, 140, 255, 0.32) !important;
+}
+.theme-pdf .dropzone {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border-color: #33405a !important;
+}
+.theme-pdf .dropzone:hover,
+.theme-pdf .dropzone:focus-visible,
+.theme-pdf .dropzone.dragover {
+  background: rgba(79, 140, 255, 0.12) !important;
+  border-color: #4f8cff !important;
+  box-shadow: inset 0 0 0 3px rgba(79, 140, 255, 0.1) !important;
+}
+.theme-pdf .dz-icon,
+.theme-pdf .seal-thumb,
+.theme-pdf .dz-file {
+  background: #212837 !important;
+  border-color: #262d3b !important;
+}
+.theme-pdf .dz-file {
+  border-color: #2f394b !important;
+}
+.theme-pdf .mode-tabs,
+.theme-pdf .segmented {
+  background: #11151e !important;
+}
+.theme-pdf .mode-tab.is-active,
+.theme-pdf .seg.is-active {
+  background: #212837 !important;
+}
+.theme-pdf .pos-grid button {
+  background: #11151e !important;
+}
+.theme-pdf .pos-grid button::after {
+  background: #4a5570 !important;
+}
+.theme-pdf .pos-grid button:hover,
+.theme-pdf .pos-grid button.is-active {
+  background: rgba(79, 140, 255, 0.15) !important;
+}
+.theme-pdf .switch {
+  background: #33405a !important;
+}
+.theme-pdf .switch::after {
+  background: #e6e9f0 !important;
+}
+.theme-pdf input[type="range"] {
+  background: linear-gradient(90deg, #4f8cff 0%, #4f8cff 50%, #2b3444 50%, #2b3444 100%) !important;
+}
+.theme-pdf input[type="range"]::-webkit-slider-thumb {
+  background: #e6e9f0 !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5) !important;
+}
+.theme-pdf input[type="range"]::-moz-range-thumb {
+  background: #e6e9f0 !important;
+}
+.theme-pdf .range-field input,
+.theme-pdf input[type="number"] {
+  background: #11151e !important;
+}
+.theme-pdf input[type="number"]:focus {
+  background: #0d1017 !important;
+  box-shadow: 0 0 0 3px rgba(79, 140, 255, 0.2) !important;
+}
+.theme-pdf .btn-primary {
+  background: linear-gradient(135deg, #4f8cff, #7a5cff) !important;
+  box-shadow: 0 10px 24px rgba(79, 140, 255, 0.32) !important;
+}
+.theme-pdf .btn-primary:hover:not(:disabled) {
+  box-shadow: 0 14px 30px rgba(79, 140, 255, 0.42) !important;
+}
+.theme-pdf .status.ok {
+  color: #34d399 !important;
+}
+.theme-pdf .preview-toolbar {
+  background: #1a1f2b !important;
+}
+.theme-pdf .icon-btn {
+  background: #212837 !important;
+}
+.theme-pdf .preview-stage-wrap {
+  background: repeating-linear-gradient(45deg, #0c0f16 0 10px, #0a0d13 10px 20px) !important;
+}
+.theme-pdf .empty-art {
+  color: #3a4557 !important;
+}
+.theme-pdf .stage-loading {
+  background: rgba(15, 17, 21, 0.72) !important;
+}
+.theme-pdf .spinner {
+  border-color: #2b3444 !important;
+  border-top-color: #4f8cff !important;
+}
+.theme-pdf .preview-foot {
+  background: #151922 !important;
+}
+
+/* ================= 试卷排版（仅屏幕；打印保持白纸黑字） ================= */
+@media screen {
+  .theme-exam {
+    background: #0f1115 !important;
+    color: #e6e9f0 !important;
+  }
+  .theme-exam .panel {
+    background: #151922 !important;
+    border-right-color: #262d3b !important;
+  }
+  .theme-exam .top {
+    border-bottom-color: #262d3b !important;
+  }
+  .theme-exam .opts {
+    border-bottom-color: #262d3b !important;
+  }
+  .theme-exam .opt {
+    color: #8b94a7 !important;
+  }
+  .theme-exam .opt b {
+    color: #e6e9f0 !important;
+  }
+  .theme-exam .opt input[type="range"] {
+    accent-color: #4f8cff !important;
+  }
+  .theme-exam .btn {
+    background: #1a1f2b !important;
+    border-color: #2f394b !important;
+    color: #e6e9f0 !important;
+  }
+  .theme-exam .btn:hover {
+    background: #232b3a !important;
+    border-color: #3d4a66 !important;
+  }
+  .theme-exam .btn.primary {
+    background: #4f8cff !important;
+    border-color: #4f8cff !important;
+    color: #fff !important;
+  }
+  .theme-exam .btn.primary:hover {
+    background: #3d78e6 !important;
+  }
+  .theme-exam .btn.ghost {
+    color: #8b94a7 !important;
+  }
+  .theme-exam .pykeys button,
+  .theme-exam .geokeys button {
+    background: #1a1f2b !important;
+    border-color: #2f394b !important;
+    color: #e6e9f0 !important;
+  }
+  .theme-exam .pykeys button:hover,
+  .theme-exam .geokeys button:hover {
+    background: #232b3a !important;
+    border-color: #3d4a66 !important;
+  }
+  .theme-exam .pykeys button:active,
+  .theme-exam .geokeys button:active {
+    background: #2a3345 !important;
+  }
+  .theme-exam #src {
+    background: #11151e !important;
+    color: #cdd5e3 !important;
+  }
+  .theme-exam #src:focus {
+    background: #0d1017 !important;
+  }
+  .theme-exam .bottom {
+    border-top-color: #262d3b !important;
+  }
+  .theme-exam select {
+    background: #1a1f2b !important;
+    border-color: #2f394b !important;
+    color: #e6e9f0 !important;
+  }
+  .theme-exam .status {
+    color: #8b94a7 !important;
+  }
+  .theme-exam .help {
+    color: #8b94a7 !important;
+  }
+  .theme-exam .help summary {
+    color: #4f8cff !important;
+  }
+  .theme-exam .help div {
+    background: #11151e !important;
+    border-color: #262d3b !important;
+    color: #a7afc0 !important;
+  }
+  .theme-exam .help code {
+    background: #1f2735 !important;
+    color: #cbd3e1 !important;
+  }
+  .theme-exam .stage {
+    background: #0b0e14 !important;
+  }
+}

@@ -1,0 +1,11 @@
+services:
+  doc-workbench:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: doc-workbench:local
+    container_name: doc-workbench
+    restart: unless-stopped
+    ports:
+      # 左侧为 NAS 上对外端口：改成你的 12315 就是 - "12315:80"
+      - "8080:80"

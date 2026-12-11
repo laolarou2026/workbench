@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PDF 盖章 · 骑缝章工具（本地处理）</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234f8cff'/%3E%3Ccircle cx='16' cy='14' r='6' fill='none' stroke='white' stroke-width='2'/%3E%3Cpath d='M11 25h10' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./css/style.css" />
+<link rel="stylesheet" href="../../assets/theme.css" />
+</head>
+<body class="theme-pdf">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+          <rect x="4" y="4" width="24" height="24" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M10 22c1-4 3-7 6-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="20.5" cy="12.5" r="3" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <strong>PDF 盖章工具</strong>
+        <span>盖章 · 骑缝章 · 全程本地处理</span>
+      </div>
+    </div>
+    <div class="privacy-badge">
+      <span class="dot"></span>
+      文件不上传，仅在浏览器内处理
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- ============ 左侧控制面板 ============ -->
+    <aside class="panel">
+      <section class="card">
+        <h2 class="card-title">1. 添加文件</h2>
+
+        <div class="dropzone" id="pdfDrop" tabindex="0" role="button" aria-label="上传PDF">
+          <input type="file" id="pdfInput" accept="application/pdf,.pdf" hidden />
+          <div class="dz-icon">
+            <svg viewBox="0 0 24 24" width="26" height="26"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M14 3v5h5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 14h6M9 17h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="dz-text">
+            <strong>添加 PDF 文件</strong>
+            <span>拖拽到这里，或点击选择</span>
+          </div>
+          <div class="dz-file" id="pdfInfo" hidden></div>
+        </div>
+
+        <div class="dropzone seal-zone" id="sealDrop" tabindex="0" role="button" aria-label="上传印章图片">
+          <input type="file" id="sealInput" accept="image/*" hidden />
+          <div class="seal-thumb" id="sealThumb" hidden><img id="sealPreviewImg" alt="印章预览" /></div>
+          <div class="seal-thumb placeholder" id="sealThumbPlaceholder">
+            <svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 7v10M8 9v6M16 9v6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          </div>
+          <div class="dz-text">
+            <strong>添加印章图片</strong>
+            <span>推荐透明底 PNG，点击或拖入</span>
+          </div>
+          <div class="dz-file" id="sealInfo" hidden></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">2. 盖章模式</h2>
+        <div class="mode-tabs" role="tablist">
+          <button class="mode-tab is-active" data-mode="riding" role="tab" aria-selected="true">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M8 3v18M16 3v18M12 7v10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            骑缝章
+          </button>
+          <button class="mode-tab" data-mode="stamp" role="tab" aria-selected="false">
+            <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="10" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 21h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            普通盖章
+          </button>
+        </div>
+
+        <!-- 基础参数（通用） -->
+        <div class="param">
+          <div class="param-head"><label for="sealWidth">印章宽度</label><span class="val" id="sealWidthVal">35 mm</span></div>
+          <input type="range" id="sealWidth" min="8" max="90" step="1" value="35" />
+        </div>
+        <div class="param">
+          <div class="param-head"><label for="opacity">透明度</label><span class="val" id="opacityVal">90%</span></div>
+          <input type="range" id="opacity" min="0.1" max="1" step="0.01" value="0.9" />
+        </div>
+        <div class="param">
+          <div class="param-head"><label for="rotation">旋转角度</label><span class="val" id="rotationVal">0°</span></div>
+          <input type="range" id="rotation" min="-60" max="60" step="1" value="0" />
+        </div>
+
+        <!-- 骑缝章专属 -->
+        <div class="mode-panel" id="ridingParams">
+          <div class="param">
+            <div class="param-head"><label>装订边</label></div>
+            <div class="segmented" data-group="binding">
+              <button class="seg is-active" data-bind="right">右侧</button>
+              <button class="seg" data-bind="left">左侧</button>
+            </div>
+          </div>
+          <div class="param">
+            <div class="param-head"><label>垂直位置</label></div>
+            <div class="segmented" data-group="vert">
+              <button class="seg" data-vert="top">顶部</button>
+              <button class="seg is-active" data-vert="center">居中</button>
+              <button class="seg" data-vert="bottom">底部</button>
+            </div>
+          </div>
+          <div class="param">
+            <div class="param-head"><label for="vertOffset">垂直偏移</label><span class="val" id="vertOffsetVal">0 mm</span></div>
+            <input type="range" id="vertOffset" min="-120" max="120" step="1" value="0" />
+          </div>
+          <div class="param">
+            <div class="param-head"><label for="rideOffset">骑缝偏移</label><span class="val" id="rideOffsetVal">0 mm</span></div>
+            <input type="range" id="rideOffset" min="-40" max="40" step="0.5" value="0" />
+            <p class="hint">正值向页面外侧，负值向页面内侧</p>
+          </div>
+        </div>
+
+        <!-- 普通盖章专属 -->
+        <div class="mode-panel" id="stampParams" hidden>
+          <div class="param">
+            <div class="param-head"><label>快速定位</label><span class="val muted">也可在预览区拖动</span></div>
+            <div class="pos-grid" id="posGrid">
+              <button data-x="0.15" data-y="0.15" title="左上"></button>
+              <button data-x="0.5" data-y="0.15" title="中上"></button>
+              <button data-x="0.85" data-y="0.15" title="右上"></button>
+              <button data-x="0.15" data-y="0.5" title="左中"></button>
+              <button data-x="0.5" data-y="0.5" title="居中"></button>
+              <button data-x="0.85" data-y="0.5" title="右中"></button>
+              <button data-x="0.15" data-y="0.85" title="左下"></button>
+              <button data-x="0.5" data-y="0.85" title="中下"></button>
+              <button data-x="0.8" data-y="0.82" class="is-active" title="右下（签署位）"></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">3. 盖章范围</h2>
+        <label class="switch-row">
+          <input type="checkbox" id="allPages" checked />
+          <span class="switch"></span>
+          <span>签全部页</span>
+        </label>
+        <div class="range-row" id="rangeWrap" hidden>
+          <div class="range-field">
+            <label for="startPage">起始页</label>
+            <input type="number" id="startPage" min="1" value="1" />
+          </div>
+          <span class="range-sep">—</span>
+          <div class="range-field">
+            <label for="endPage">结束页</label>
+            <input type="number" id="endPage" min="1" value="1" />
+          </div>
+        </div>
+        <p class="hint" id="rangeHint">共 0 页</p>
+      </section>
+
+      <div class="actions">
+        <button class="btn-primary" id="generateBtn" disabled>
+          <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          生成并下载 PDF
+        </button>
+        <p class="status" id="statusMsg" role="status"></p>
+      </div>
+    </aside>
+
+    <!-- ============ 右侧预览 ============ -->
+    <section class="preview-card">
+      <div class="preview-toolbar">
+        <div class="page-nav">
+          <button id="prevPage" class="icon-btn" title="上一页" disabled>
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <span class="page-label" id="pageLabel">— / —</span>
+          <button id="nextPage" class="icon-btn" title="下一页" disabled>
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <div class="mode-chip" id="modeChip">骑缝章预览</div>
+      </div>
+
+      <div class="preview-stage-wrap" id="previewWrap">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-art">
+            <svg viewBox="0 0 64 64" width="60" height="60"><rect x="12" y="8" width="34" height="44" rx="3" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".5"/><path d="M20 20h18M20 27h18M20 34h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".5"/><circle cx="46" cy="44" r="11" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M46 37v14M40 40v8M52 40v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+          <p>添加 PDF 和印章后，这里会实时预览盖章效果</p>
+        </div>
+        <div class="stage" id="stage" hidden>
+          <canvas id="pdfCanvas"></canvas>
+          <div class="seal-layer" id="sealEl" hidden>
+            <img id="sealImgEl" alt="印章" />
+          </div>
+        </div>
+        <div class="stage-loading" id="stageLoading" hidden><span class="spinner"></span> 渲染中…</div>
+      </div>
+
+      <div class="preview-foot">
+        <span>提示：骑缝章会按页码顺序把一枚印章切分到各页同一侧边缘，翻页时图案连续。本工具仅添加可见印章图像，不等同于具有法律效力的数字签名。</span>
+      </div>
+    </section>
+  </main>
+
+  <script src="./vendor/pdf-lib.min.js"></script>
+  <script src="./vendor/pdf.min.js"></script>
+  <!-- 用普通脚本在主线程加载 worker 导出，避开受管预览环境下 Worker/import 加载失败 -->
+  <script src="./vendor/pdf.worker.min.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
