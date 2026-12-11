@@ -2,7 +2,7 @@
 
 把「试卷排版」「图片切割」「PDF 签章」三个纯前端工具聚合到一个统一入口的轻量工作台。零后端依赖、静态托管即可运行，支持 Docker 一键部署与 GitHub Actions 自动构建镜像。
 
-![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)
+[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)](https://github.com/laolarou2026/workbench/pkgs/container/workbench)
 ![Backend](https://img.shields.io/badge/Backend-None-success)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 [![Live Demo](https://img.shields.io/badge/GitHub%20Pages-Live%20Demo-2ea44f?logo=github&logoColor=white)](https://laolarou2026.github.io/workbench/)
