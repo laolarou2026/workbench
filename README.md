@@ -1,135 +1,141 @@
-# 文档工作台
+文档工作台 · Doc Workbench
+把「试卷排版」「图片切割」「PDF 签章」三个纯前端工具聚合到一个统一入口的轻量工作台。零后端依赖、静态托管即可运行，支持 Docker 一键部署与 GitHub Actions 自动构建镜像。
 
-把「试卷排版」「图片切割」「PDF 签章」三个网页工具聚合到一个统一入口，运行在 NAS 上，局域网或外网用浏览器访问。
+Docker Backend License
 
-## 目录结构
+简介
+Doc Workbench 是一个「一个门户 + 多个小工具」的静态 Web 应用。首页以卡片形式列出所有工具，点击即可全屏内嵌使用，返回即回到工作台；全部工具共用同一套深色主题。所有处理都在浏览器本地完成，文件不会上传到服务器，NAS 只负责托管静态页面，隐私好、开销小。
 
-```
+功能特性
+一体化门户：卡片式工具入口、关键词搜索、全屏内嵌打开、ESC/返回键回到主页、URL 深链（#工具id）。
+三大内置工具：试卷排版、图片切割、PDF 签章（见下表）。
+统一深色主题：所有工具共享 site/assets/theme.css，改一处即全局生效。
+纯前端 · 隐私安全：Canvas / pdf.js / pdf-lib 均在本地处理，文件不出浏览器。
+响应式布局：桌面、平板、手机自适应。
+零后端 · 极简部署：任意静态服务器 / Nginx / Docker 均可运行。
+自动化 CI/CD：推代码即自动构建并推送镜像到 GitHub Container Registry（GHCR）。
+内置工具
+工具	说明	入口
+试卷排版	按模板排版 A4 试卷，调整字号、行距、题距，导出可打印文档	site/tools/exam/
+图片切割	批量裁切、按尺寸或网格分割图片，一键导出	site/tools/image-cut/
+PDF 签章	为 PDF 加盖签名/印章，可调位置、大小，支持批量	site/tools/pdf-sign/
+技术栈
+前端：原生 HTML / CSS / JavaScript（无框架、无构建步骤）
+PDF：内置 pdf.js（渲染预览）与 pdf-lib（写入签章），随项目本地打包，离线可用
+托管：Nginx（静态资源、gzip、缓存）
+部署：Docker / Docker Compose
+CI：GitHub Actions → GHCR（ghcr.io）
+项目结构
 .
-├── Dockerfile                # 把站点直接打进镜像（推荐部署方式）
-├── docker-compose.yml        # 部署入口
-├── nginx/default.conf        # Nginx 站点配置
-└── site/                     # 站点根目录
-    ├── index.html            # 工作台首页（工具卡片 + 内嵌打开）
-    ├── assets/
-    │   ├── app.js            # 工具注册、搜索、内嵌路由
-    │   ├── style.css         # 首页样式
-    │   └── theme.css         # 三个工具共用的深色主题
-    └── tools/
-        ├── exam/             # 试卷排版（已接入，单文件 index.html）
-        ├── image-cut/        # 图片切割（已接入，单文件 index.html）
-        └── pdf-sign/         # PDF 签章（已接入，含 css/js/vendor）
-```
+├── Dockerfile                     # 构建镜像（站点与配置打包进镜像）
+├── docker-compose.yml             # 一键部署
+├── nginx/
+│   └── default.conf               # Nginx 站点配置（gzip / 缓存 / 大文件上限）
+├── site/                          # 站点根目录（静态资源）
+│   ├── index.html                 # 工作台首页
+│   └── assets/
+│       ├── app.js                 # 工具注册表、搜索、内嵌路由
+│       ├── style.css              # 首页样式
+│       └── theme.css              # 三个工具共用的深色主题
+│   └── tools/
+│       ├── exam/                  # 试卷排版
+│       ├── image-cut/             # 图片切割
+│       └── pdf-sign/              # PDF 签章（含 css/js/vendor）
+├── .github/workflows/
+│   └── docker-publish.yml         # 自动构建并推送镜像
+├── .gitignore
+└── README.md
+快速开始
+方式一：Docker Compose（推荐）
+git clone https://github.com/你的用户名/你的仓库名.git
+cd 你的仓库名
 
-## 三个工具已接入并验证
-
-三个工具均通过浏览器冒烟测试，视觉已统一为深色主题（试卷白纸、PDF 预览白页保持不变）。三者都是**纯浏览器端处理**，文件不会上传到服务器：
-
-- 试卷排版 → `site/tools/exam/index.html`（单文件，内联 CSS/JS）
-- 图片切割 → `site/tools/image-cut/index.html`（单文件，内联 CSS/JS）
-- PDF 签章 → `site/tools/pdf-sign/`（index.html + css/js + 自带 pdf.js / pdf-lib 本地库，无需联网）
-
-> 三个工具与门户同源，首页「内嵌打开」可全屏显示，不会触发 X-Frame-Options 限制。
-> 替换或升级某个工具时，覆盖对应目录文件、保持入口为 `index.html` 即可；PDF 工具的资源引用为 `./css`、`./js`、`./vendor` 相对路径，整目录拷贝即可。
-
-## 本地预览（不装 Docker 也行）
-
-```bash
-cd site && python3 -m http.server 8080
-```
-
-浏览器打开 `http://localhost:8080`。
-
-
-## 在飞牛 NAS 上部署（推荐：镜像内置）
-
-飞牛 OS 基于 Debian，自带 Docker 与 Compose。
-
-1. 把整个项目目录上传到 NAS，例如 `/vol1/1000/doc-workbench`（飞牛「文件」应用上传，或 `scp`）。
-2. SSH 登录 NAS，进入该目录；若要对外用 12315，先把 `docker-compose.yml` 的 `ports` 改成 `- "12315:80"`：
-
-   ```bash
-   cd /vol1/1000/doc-workbench
-   docker compose up -d --build
-   ```
-
-3. 浏览器访问：`http://<NAS局域网IP>:12315`。
-
-> **为什么用 `--build`**：`Dockerfile` 会把 `site/` 和 `nginx/default.conf` 直接复制进镜像，不再依赖宿主机相对挂载路径。这样在 NAS / 图形界面里不会出现「挂了个空目录 → 403」的问题，同时在构建时自动 `chmod`，避免权限 403。
->
-> 用飞牛「Docker」图形界面：新建 Compose 项目，**项目目录选到含 `Dockerfile` 和 `docker-compose.yml` 的这一层**（即解压后的根目录），再启动即可。
-
-**更新工具内容后**：重新构建并重启
-
-```bash
+# 如需要，先改 docker-compose.yml 里的端口映射（默认 8080:80）
 docker compose up -d --build
-```
 
-## 403 Forbidden 排查
+# 浏览器访问
+# http://<主机IP>:8080
+更新代码后重新构建即可：docker compose up -d --build。
 
-`403 Forbidden` 表示 Nginx 起来了，但站点目录里没有可读的 `index.html`，几乎都是「挂载路径不对（空目录）」或「权限不够」。按顺序排查：
+方式二：使用预构建镜像（GHCR）
+无需本地构建，直接拉取 CI 产出的镜像：
 
-```bash
-# 1. 容器里到底有没有站点文件（应看到 index.html、assets、tools）
-docker exec doc-workbench ls -la /usr/share/nginx/html
+docker pull ghcr.io/你的用户名/你的仓库名:latest
 
-# 2. 看容器日志
-docker logs --tail 50 doc-workbench
+docker run -d --name doc-workbench \
+  -p 8080:80 --restart unless-stopped \
+  ghcr.io/你的用户名/你的仓库名:latest
+或在 docker-compose.yml 中直接用镜像：
 
-# 3. 确认端口映射（应显示 0.0.0.0:12315->80/tcp）
-docker compose ps
-```
+services:
+  doc-workbench:
+    image: ghcr.io/你的用户名/你的仓库名:latest
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+若镜像包为私有，需先 docker login ghcr.io -u 你的用户名（密码用 Personal Access Token）；公开分享时可在该 Package 的 Settings 里把可见性设为 Public。
 
-- 若第 1 步目录为空，说明挂载/构建路径不对：用本 README 的镜像内置版重新 `docker compose up -d --build` 即可根除。
-- 若仍使用旧版「相对挂载」方式，必须**在含 `docker-compose.yml` 的目录里**执行 `docker compose`，否则 `./site` 会指到别处；也可改用绝对路径挂载。
-- 若是权限问题（挂载版）：`chmod -R a+rX ./site` 后 `docker compose restart`。镜像内置版已在 Dockerfile 里 `chmod -R a+rX`，无需处理。
+方式三：本地静态托管
+不需要 Docker，任意静态服务器即可：
 
-## 外网访问（两种常见方案）
+# 方式 A：Python 内置服务器
+cd site && python3 -m http.server 8080
 
-你既需要局域网、也需要出门能用。下面示例把应用端口记为 `12315`，按你实际映射替换。
+# 方式 B：用 Nginx 将 root 指向 site 目录
+#   root /path/to/site;  index index.html;
+浏览器打开 http://localhost:8080。
 
-### 方案 A：有公网 IP —— DDNS + 端口转发 + HTTPS
+配置说明
+配置项	位置	说明
+端口映射	docker-compose.yml → ports	左侧为对外端口，如 "12315:80"
+Gzip / 缓存 / 上传上限	nginx/default.conf	默认开启 gzip、静态缓存，client_max_body_size 100m
+主题配色	site/assets/theme.css	改 CSS 变量即可整体换肤
+工具清单	site/assets/app.js → TOOLS	首页卡片与搜索数据源
+自动构建镜像（GitHub Actions → GHCR）
+仓库已内置 .github/workflows/docker-publish.yml：
 
-1. 在飞牛「远程访问 / 网络」里开启 DDNS，或使用飞牛自带的域名服务。
-2. 路由器上把外网端口转发到 NAS 的 `12315`（建议只转发 HTTPS 端口，见下）。
-3. 用飞牛自带的证书申请（支持阿里云/腾讯云 DNS）或反向代理（如 Nginx Proxy Manager / Lucky）配置 HTTPS，把 `https://你的域名` 反代到 `http://NAS_IP:12315`。
+触发：推送到任意分支、打 v* 标签、或在 Actions 页手动 Run。
+动作：检出代码 → 构建根目录 Dockerfile → 推送到 ghcr.io/<用户名>/<仓库名>。
+标签：分支名、语义化版本（v1.2.3 → 1.2.3、1.2）、默认分支的 latest。
+首次使用请在仓库设置中确认 Actions 已启用；镜像 Package 默认私有，如需公开拉取请到 Package 设置改为 Public。仓库建议使用英文小写名（GHCR 要求镜像名全小写）。
 
-### 方案 B：无公网 IP —— Cloudflare Tunnel（免费、免端口、自动 HTTPS，推荐）
+扩展开发
+新增一个工具
+新建目录并放入页面，例如 site/tools/pdf-merge/index.html；
+在 site/assets/app.js 的 TOOLS 数组追加一项：
+{
+  id: "pdf-merge",
+  name: "PDF 合并",
+  tag: "PDF",
+  icon: "合",                       // 卡片图标：单个汉字
+  desc: "把多个 PDF 合并成一个文件。",
+  path: "tools/pdf-merge/index.html"
+}
+保存后首页自动出现新卡片，搜索也会匹配它。工具内部的第三方库请放到自身目录、用相对路径引用（不依赖外网 CDN）。
 
-1. 域名托管到 Cloudflare。
-2. 在 NAS 上用 Docker 跑 `cloudflared`，创建 Tunnel 指向 `http://NAS_IP:12315`（或与本项目同网络时用 `http://doc-workbench:80`）。
-3. Cloudflare 自动签发证书，分配 `https://doc.你的域名`。
-4. 配合 Cloudflare Access 加一道登录校验，公网暴露更安全。
+修改主题 / 换肤
+所有颜色集中在 site/assets/theme.css 的 CSS 变量里，改一处三个工具同步生效。
 
-> 纯静态站点本身没有后端，被访问的风险较低；但涉及上传身份证/公章类敏感文件时，务必在入口加鉴权（Cloudflare Access、飞牛应用访问控制，或后续加一个带密码的 Nginx）。
+增加访问控制（可选）
+默认无登录。如需给公网访问加一层保护，可用 Nginx Basic Auth：
 
-## 安全与后续
+# nginx/default.conf 的 server 段内
+auth_basic "Doc Workbench";
+auth_basic_user_file /etc/nginx/.htpasswd;
+生成密码文件：openssl passwd -apr1 '你的密码' > .htpasswd，并在 Dockerfile 中 COPY 该文件；然后 docker compose up -d --build。
 
-- 三个工具**均为纯浏览器端处理**（Canvas / pdf-lib），文件不会上传到 NAS，隐私最好，NAS 只做静态托管，性能压力极小。
-- 若某个工具以后需要后端（如大 PDF 合并、服务端盖章），再单独加一个后端容器，并在 `nginx/default.conf` 里加 `location /api/` 反代；对外网务必加账号鉴权。
-- 主题色集中在 `site/assets/theme.css`，改一处即三个工具同步生效。
+Basic Auth 凭据经 HTTP 明文传输，公网使用时请务必配合 HTTPS（Cloudflare Tunnel / 反向代理证书），否则建议改用 VPN 访问。
 
-## 上传到自己的 GitHub 仓库
+接入自定义后端（可选）
+若以后需要服务端处理（如大文件合并、服务端盖章），可另起一个后端容器，在 nginx/default.conf 增加 location /api/ 反向代理；对外网务必加鉴权。
 
-> `.gitignore` 已忽略 `doc-workbench.zip`（构建产物，不入库）。
+常见问题
+访问返回 403：Nginx 起来了但读不到 index.html，多为挂载目录为空或权限不足。用本题提供的 Dockerfile（把站点打进镜像）可避免空目录问题；权限问题可对宿主机站点目录执行 chmod -R a+rX。
+拉取 GHCR 镜像报 denied：包仍是私有，去 Package 设置改为 Public，或先 docker login ghcr.io。
+CI 报 Node 20 弃用警告：仅为警告，不影响构建；升级到 actions/checkout@v5 与 docker/*-action 新版即可消除。
+CI 报 mismatched algorithm: client SHA1; server sha256：仓库是 SHA-256 对象格式，Actions 暂不支持，请改用 SHA-1 格式仓库。
+隐私与安全
+所有工具均为纯浏览器端处理，输入的文件不会离开你的设备、不会上传到服务器；服务器仅托管静态页面，无数据库、无日志留存业务数据。请自行做好访问控制与传输加密。
 
-首次上传：
-
-```bash
-git init
-git add .
-git commit -m "init: 文档工作台"
-git branch -M main
-git remote add origin https://github.com/你的用户名/仓库名.git
-git push -u origin main
-```
-
-后续更新：
-
-```bash
-git add .
-git commit -m "update: 说明改了什么"
-git push
-```
-
-> GitHub 已不支持用账号密码推送。HTTPS 方式需在 GitHub「Settings → Developer settings → Personal access tokens」生成 Token，推送时用它当密码；或配置 SSH Key 后用 `git@github.com:用户名/仓库名.git`。
+许可证
+MIT License（如需，可在仓库中添加 LICENSE 文件）。
