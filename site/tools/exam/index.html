@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>试卷排版工具 · A4</title>
-<link rel="icon" href="data:,">
 <style>
 :root{
   --fs: 15px;
@@ -37,16 +36,17 @@ body{font-family:var(--font);background:#e9ebef;color:#1b1d21;}
 .opt input[type=range]{flex:1;accent-color:#1f6feb;height:16px;}
 .opt b{width:34px;text-align:right;color:#26292e;font-weight:600;font-variant-numeric:tabular-nums;}
 
-.pykeys{display:flex;flex-wrap:wrap;gap:6px 8px;padding:0 16px 10px;flex:none;}
-.pykeys .grp{display:flex;gap:2px;}
-.pykeys button{width:24px;height:24px;padding:0;border:1px solid #d5d9df;background:#fff;border-radius:5px;font-family:"Arial","Helvetica Neue",sans-serif;font-size:12px;line-height:1;color:#26292e;cursor:pointer;display:flex;align-items:center;justify-content:center;}
-.pykeys button:hover{background:#eef4fc;border-color:#a9c1e3;}
-.pykeys button:active{background:#dceafb;}
-
-.geokeys{display:flex;flex-wrap:wrap;gap:6px 8px;padding:0 16px 10px;flex:none;}
-.geokeys button{height:24px;padding:0 8px;border:1px solid #d5d9df;background:#fff;border-radius:5px;font-family:var(--font-head);font-size:12px;line-height:1;color:#26292e;cursor:pointer;}
-.geokeys button:hover{background:#eef4fc;border-color:#a9c1e3;}
-.geokeys button:active{background:#dceafb;}
+.keys{flex:none;padding:0 16px 10px;}
+.ktabs{display:flex;gap:4px;margin-bottom:6px;}
+.ktabs button{flex:1;height:24px;border:1px solid #d5d9df;background:#fff;border-radius:5px;font-family:var(--font-head);font-size:12px;color:#5c6371;cursor:pointer;}
+.ktabs button.on{background:#1f6feb;border-color:#1f6feb;color:#fff;}
+.kpane{display:flex;flex-wrap:wrap;gap:6px 6px;min-height:54px;align-content:flex-start;}
+.kpane[hidden]{display:none;}
+.kpane .grp{display:flex;gap:2px;}
+.kpane button{height:24px;min-width:24px;padding:0 6px;border:1px solid #d5d9df;background:#fff;border-radius:5px;font-family:var(--font-head);font-size:12px;line-height:1;color:#26292e;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.kpane button:hover{background:#eef4fc;border-color:#a9c1e3;}
+.kpane button:active{background:#dceafb;}
+.kpane button.py{width:24px;padding:0;font-family:"Arial","Helvetica Neue",sans-serif;}
 .geo{display:inline-block;vertical-align:middle;margin:1px 4px;max-width:100%;}
 .incirc{display:inline-block;vertical-align:-0.18em;margin:0 4px;}
 
@@ -81,7 +81,7 @@ select{flex:1;min-width:0;font-family:var(--font-head);font-size:13px;padding:7p
 .b-q{break-inside:avoid;}
 .q-row{display:flex;align-items:flex-start;gap:6px;}
 .q-num{flex:none;min-width:2.2em;font-variant-numeric:tabular-nums;}
-.q-text{flex:1;min-width:0;display:flow-root;}
+.q-text{flex:1;min-width:0;display:flow-root;white-space:pre-wrap;}
 .q-score{flex:none;color:#6b7280;font-size:calc(var(--fs) - 2px);padding-left:8px;white-space:nowrap;}
 .q-cont{padding-left:calc(2.2em + 6px);white-space:pre-wrap;display:flow-root;}
 .q-opts{display:grid;gap:2px 14px;padding-left:calc(2.2em + 6px);margin-top:3px;}
@@ -124,9 +124,8 @@ select{flex:1;min-width:0;font-family:var(--font-head);font-size:13px;padding:7p
   .stage{padding:16px;}
 }
 </style>
-<link rel="stylesheet" href="../../assets/theme.css">
 </head>
-<body class="theme-exam">
+<body>
 <div class="app">
   <aside class="panel">
     <div class="top">
@@ -142,8 +141,18 @@ select{flex:1;min-width:0;font-family:var(--font-head);font-size:13px;padding:7p
       <div class="opt"><span>注音</span><input id="pyw" type="range" min="4" max="9" step="0.2" value="5.4"><b id="pywv">5.4</b></div>
     </div>
 
-    <div class="pykeys" id="pykeys"></div>
-    <div class="geokeys" id="geokeys"></div>
+    <div class="keys">
+      <div class="ktabs" id="ktabs">
+        <button type="button" class="on" data-tab="py">拼音</button>
+        <button type="button" data-tab="sym">符号</button>
+        <button type="button" data-tab="geo">图形</button>
+        <button type="button" data-tab="img">图片</button>
+      </div>
+      <div class="kpane" id="pane-py"></div>
+      <div class="kpane" id="pane-sym" hidden></div>
+      <div class="kpane" id="pane-geo" hidden></div>
+      <div class="kpane" id="pane-img" hidden></div>
+    </div>
 
     <textarea id="src" spellcheck="false"></textarea>
 
@@ -160,23 +169,23 @@ select{flex:1;min-width:0;font-family:var(--font-head);font-size:13px;padding:7p
     <details class="help">
       <summary>格式说明（点击展开）</summary>
       <div>
-        <code>title:</code> 试卷标题，留空则不显示<br>
-        <code>info:</code> 信息行，默认“姓名 班级 分数”<br>
-        <code>一、</code> 开头 → 大题标题<br>
-        <code>1.</code> / <code>1、</code> 开头 → 小题（自动编号对齐）<br>
-        <code>A.</code> ~ <code>D.</code> 开头 → 选项（自动分栏对齐）<br>
-        其他行 → 接在上一题后面，空格会保留（可用来排竖式）<br>
-        题尾写 <code>（3分）</code> → 自动靠右显示分值<br>
-        <code>[空4]</code> → 在题目下方留 4 行答题空间（<code>[空]</code> 默认 3 行，最多 20 行）<br>
-        单独一行写 <code>[空4]</code> 也可以，位置更灵活<br>
-        <code>[线2]</code> → 题目下方留 2 条下划线答题区（<code>[线]</code> 默认 1 条，最多 8 条）<br>
-        连线题每行写 <code>左边 || 右边</code>，连续多行自动排成左右两列<br>
-        <code>[三角] [正方] [长方] [圆] [线段] [箭头]</code> → 图形；写成 <code>[三角 80x60]</code> 可调宽高<br>
-        <code>[圈]</code> → 比大小用的填空圆圈，默认 22px，可写 <code>[圈 30]</code> 调大<br>
-        <code>![图](地址)</code> → 图片，默认跟文字同一行<br>
-        <code>{w=45%,a=right}</code> → 紧跟图片后写：宽度 45%、靠右；a 可选 left / center / inline<br>
-        <code>zǎo chén（　　）</code> → 自动排成“拼音在上、括号在下”；也可显式写 <code>[拼 zǎo chén]</code><br>
-        括号宽度用左侧“注音”滑块调（4~9 字宽），写字空间不够就调大<br>
+        <b>基本格式</b><br>
+        <code>title:</code> 试卷标题；<code>info:</code> 姓名/班级/分数行<br>
+        <code>一、</code> 大题；<code>1.</code> 小题；<code>A.</code> 选项；题尾 <code>（3分）</code> 自动靠右显示分值<br>
+        <b>答题区</b><br>
+        <code>[空4]</code> 留 4 行空白；<code>[线2]</code> 留 2 条下划线<br>
+        <code>左边 || 右边</code> 连线题，连续多行自动排成左右两列<br>
+        <b>换行与空格</b><br>
+        回车换行：下一行作为续行，自动缩进对齐<br>
+        空格键原样保留，可用多个空格排竖式、对齐左右算式；符号页的“换行”“空格”按钮效果相同<br>
+        <b>拼音</b><br>
+        <code>zǎo chén（　　）</code> 自动拼音在上、括号在下；也可写 <code>[拼 zǎo chén]</code><br>
+        括号宽度用“注音”滑块调（4~9 字宽）<br>
+        <b>图片</b><br>
+        <code>![图](地址)</code> 插图；紧跟 <code>{w=45%,a=right}</code>，w 为宽度（可用 % 或 px），a 为对齐（left/center/right/inline）<br>
+        图片页按钮：“插图”自动生成代码，只需改地址；“变大/变小”调光标前最近的图片（每次 10%）；“左对齐/居中/右对齐”改对齐方式<br>
+        <b>图形</b><br>
+        <code>[三角] [正方] [长方] [圆] [线段] [箭头]</code>，写 <code>[三角 80x60]</code> 可调宽高；<code>[圈]</code> 是比大小用的填空圆圈<br>
         内容自动保存，打印时边距选“无”、取消“页眉页脚”。
       </div>
     </details>
@@ -815,6 +824,15 @@ const PYKEYS = [
   ['ǖ', 'ǘ', 'ǚ', 'ǜ', 'ü']
 ];
 
+let flashTimer = null;
+function flash(msg){
+  statusEl.textContent = msg;
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => {
+    statusEl.textContent = '共 ' + preview.querySelectorAll('.sheet').length + ' 页';
+  }, 1800);
+}
+
 function insertChar(ch){
   if (document.activeElement !== srcEl){
     srcEl.focus();
@@ -829,44 +847,128 @@ function insertChar(ch){
   srcEl.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
+function addKeyButton(box, label, title, action, cls){
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = label;
+  if (cls) b.className = cls;
+  b.title = title;
+  b.addEventListener('mousedown', e => e.preventDefault());
+  b.addEventListener('click', action);
+  box.appendChild(b);
+  return b;
+}
+
 function initPykeys(){
-  const box = $('#pykeys');
+  const box = $('#pane-py');
   PYKEYS.forEach(group => {
     const g = document.createElement('div');
     g.className = 'grp';
-    group.forEach(ch => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = ch;
-      b.title = '插入 ' + ch;
-      b.addEventListener('mousedown', e => e.preventDefault());
-      b.addEventListener('click', () => insertChar(ch));
-      g.appendChild(b);
-    });
+    group.forEach(ch => addKeyButton(g, ch, '插入 ' + ch, () => insertChar(ch), 'py'));
     box.appendChild(g);
   });
+}
+
+const SYMS = [
+  ['×', '乘号'], ['÷', '除号'], ['=', '等号'], ['≈', '约等号'], ['≠', '不等号'], ['±', '正负号'],
+  ['<', '小于'], ['>', '大于'], ['≤', '小于等于'], ['≥', '大于等于'],
+  ['（　　）', '填空括号'], ['____', '下划线'], ['　', '全角空格']
+];
+
+function initSymkeys(){
+  const box = $('#pane-sym');
+  SYMS.forEach(([ch, name]) => addKeyButton(box, ch, name + '（插入 ' + ch + '）', () => insertChar(ch)));
+  addKeyButton(box, '换行', '插入换行，光标跳到下一行', () => insertChar('\n'));
+  addKeyButton(box, '空格', '插入一个全角空格', () => insertChar('　'));
 }
 
 const GEOS = ['三角', '正方', '长方', '圆', '线段', '箭头'];
 
 function initGeokeys(){
-  const box = $('#geokeys');
-  GEOS.forEach(name => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = name;
-    b.title = '插入 [' + name + ']，可写成 [' + name + ' 80x60] 调整大小';
-    b.addEventListener('mousedown', e => e.preventDefault());
-    b.addEventListener('click', () => insertChar('[' + name + ']'));
-    box.appendChild(b);
+  const box = $('#pane-geo');
+  GEOS.forEach(name => addKeyButton(box, name, '插入 [' + name + ']，可写 [' + name + ' 80x60] 调大小', () => insertChar('[' + name + ']')));
+  addKeyButton(box, '填圈', '插入 [圈]，可写 [圈 30] 调大小', () => insertChar('[圈]'));
+}
+
+function parseImgCfg(s){
+  const o = {};
+  String(s || '').split(/[,;，；]/).forEach(p => {
+    const i = p.indexOf('=');
+    if (i < 0) return;
+    o[p.slice(0, i).trim().toLowerCase()] = p.slice(i + 1).trim();
   });
-  const c = document.createElement('button');
-  c.type = 'button';
-  c.textContent = '填圈';
-  c.title = '插入 [圈]，可写成 [圈 30] 调整大小';
-  c.addEventListener('mousedown', e => e.preventDefault());
-  c.addEventListener('click', () => insertChar('[圈]'));
-  box.appendChild(c);
+  return o;
+}
+
+function imgCfgStr(o){
+  const parts = [];
+  if (o.w) parts.push('w=' + o.w);
+  if (o.a) parts.push('a=' + o.a);
+  return parts.length ? '{' + parts.join(',') + '}' : '';
+}
+
+function imageAtCursor(){
+  const v = srcEl.value;
+  const pos = srcEl.selectionStart == null ? v.length : srcEl.selectionStart;
+  const re = /!\[([^\]]*)\]\(([^)]+)\)(?:\s*\{([^}]*)\})?/g;
+  let m, best = null;
+  while ((m = re.exec(v))){
+    if (m.index > pos) break;
+    best = m;
+  }
+  if (!best){
+    re.lastIndex = 0;
+    best = re.exec(v);
+  }
+  return best;
+}
+
+function updateImageCfg(patch){
+  const m = imageAtCursor();
+  if (!m){ flash('没有找到图片代码，请先点“插图”'); return; }
+  const cfg = parseImgCfg(m[3] || '');
+  Object.assign(cfg, patch);
+  const text = '![' + m[1] + '](' + m[2] + ')' + imgCfgStr(cfg);
+  const v = srcEl.value;
+  srcEl.value = v.slice(0, m.index) + text + v.slice(m.index + m[0].length);
+  const p = m.index + text.length;
+  srcEl.setSelectionRange(p, p);
+  srcEl.dispatchEvent(new Event('input', { bubbles: true }));
+  srcEl.focus();
+}
+
+function nudgeImage(delta){
+  const m = imageAtCursor();
+  if (!m){ flash('没有找到图片代码，请先点“插图”'); return; }
+  const cfg = parseImgCfg(m[3] || '');
+  let w = cfg.w || '50%';
+  let mm;
+  if ((mm = w.match(/^(\d+)%$/))) w = Math.max(10, Math.min(100, parseInt(mm[1], 10) + delta)) + '%';
+  else if ((mm = w.match(/^(\d+)px$/))) w = Math.max(20, Math.min(600, parseInt(mm[1], 10) + delta * 20)) + 'px';
+  else w = (delta > 0 ? '60%' : '40%');
+  updateImageCfg({ w: w });
+}
+
+function initImgkeys(){
+  const box = $('#pane-img');
+  addKeyButton(box, '插图', '在光标处插入图片代码，把括号里的地址换成你的图片路径', () => insertChar('![图片](此处替换为图片地址){w=50%,a=center}'));
+  addKeyButton(box, '变大', '光标前最近的图片放大 10%', () => nudgeImage(10));
+  addKeyButton(box, '变小', '光标前最近的图片缩小 10%', () => nudgeImage(-10));
+  addKeyButton(box, '左对齐', '图片靠左，文字环绕', () => updateImageCfg({ a: 'left' }));
+  addKeyButton(box, '居中', '图片独占一行居中', () => updateImageCfg({ a: 'center' }));
+  addKeyButton(box, '右对齐', '图片靠右，文字环绕', () => updateImageCfg({ a: 'right' }));
+}
+
+function initTabs(){
+  const tabs = $('#ktabs');
+  tabs.addEventListener('click', e => {
+    const b = e.target.closest('button[data-tab]');
+    if (!b) return;
+    Array.from(tabs.children).forEach(x => x.classList.toggle('on', x === b));
+    ['py', 'sym', 'geo', 'img'].forEach(k => {
+      $('#pane-' + k).hidden = k !== b.dataset.tab;
+    });
+  });
 }
 
 ['fs', 'lh', 'gap', 'pad', 'pyw'].forEach(k => {
@@ -899,7 +1001,10 @@ window.addEventListener('resize', () => { applyZoom(); });
 initSettings();
 initSource();
 initPykeys();
+initSymkeys();
 initGeokeys();
+initImgkeys();
+initTabs();
 build();
 </script>
 </body>
