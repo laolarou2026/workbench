@@ -77,8 +77,17 @@
 
         <!-- 基础参数（通用） -->
         <div class="param">
-          <div class="param-head"><label for="sealWidth">印章宽度</label><span class="val" id="sealWidthVal">35 mm</span></div>
-          <input type="range" id="sealWidth" min="8" max="90" step="1" value="35" />
+          <div class="param-head"><label>印章类型</label><span class="val muted">选类型自动设默认宽度</span></div>
+          <div class="segmented" data-group="preset">
+            <button class="seg is-active" type="button" data-preset="normal" data-mm="40">普通章</button>
+            <button class="seg" type="button" data-preset="riding" data-mm="40">骑缝章</button>
+            <button class="seg" type="button" data-preset="legal" data-mm="20">法人章</button>
+            <button class="seg" type="button" data-preset="person" data-mm="20">私人章</button>
+          </div>
+        </div>
+        <div class="param">
+          <div class="param-head"><label for="sealWidth">印章宽度</label><span class="val" id="sealWidthVal">40 mm</span></div>
+          <input type="range" id="sealWidth" min="8" max="90" step="1" value="40" />
         </div>
         <div class="param">
           <div class="param-head"><label for="opacity">透明度</label><span class="val" id="opacityVal">90%</span></div>

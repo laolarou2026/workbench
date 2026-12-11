@@ -20,7 +20,7 @@
     pageH: 0,            // pt
     renderTask: null,
     params: {
-      sealWidthMm: 35,
+      sealWidthMm: 40,
       opacity: 0.9,
       rotation: 0,
       binding: "right",
@@ -693,6 +693,17 @@
   }
 
   el.generateBtn.addEventListener("click", generate);
+
+  // ---------------- 印章类型 → 默认宽度 ----------------
+  // 普通章 / 骑缝章 40mm；法人章 / 私人章 20mm；仍可拖动宽度滑块微调
+  document.querySelectorAll(".segmented[data-group='preset'] [data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".segmented[data-group='preset'] [data-preset]")
+        .forEach((b) => b.classList.toggle("is-active", b === btn));
+      el.sealWidth.value = btn.dataset.mm;
+      el.sealWidth.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  });
 
   // ---------------- 初始化 ----------------
   function init() {
