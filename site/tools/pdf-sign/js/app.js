@@ -69,15 +69,11 @@
     generateBtn: $("generateBtn"),
     statusMsg: $("statusMsg"),
     stage: $("stage"),
-    canvas: $("pdfCanvas"),
-    sealEl: $("sealEl"),
-    sealImgEl: $("sealImgEl"),
+    pages: $("pages"),
     previewWrap: $("previewWrap"),
     emptyState: $("emptyState"),
     stageLoading: $("stageLoading"),
     pageLabel: $("pageLabel"),
-    prevPage: $("prevPage"),
-    nextPage: $("nextPage"),
     modeChip: $("modeChip")
   };
 
@@ -192,11 +188,9 @@
 
       el.emptyState.hidden = true;
       el.stage.hidden = false;
-      el.pageLabel.textContent = "1 / " + doc.numPages;
-      el.prevPage.disabled = true;
-      el.nextPage.disabled = doc.numPages <= 1;
+      el.pageLabel.textContent = doc.numPages + " 页";
 
-      await renderPage(1);
+      await renderAllPages();
       updateGenerateState();
 
       try {
@@ -249,52 +243,58 @@
   bindDropzone(el.sealDrop, el.sealInput, handleSeal);
 
   // ---------------- 预览渲染 ----------------
-  async function renderPage(pageNum) {
+  function computeScale(vpWidth) {
+    const wrapW = el.previewWrap.clientWidth - 44; // 左右 padding 22px
+    const maxW = Math.max(240, Math.min(wrapW, 900));
+    const scale = maxW / vpWidth;                  // CSS px / pt
+    state.scaleCss = scale;
+    state.pxPerMm = scale * PT_PER_MM;
+    return scale;
+  }
+
+  // 渲染全部页面，垂直堆叠，连续滚动（无需翻页）
+  async function renderAllPages() {
     if (!state.pdfDoc) return;
-    pageNum = clamp(pageNum, 1, state.numPages);
-    state.currentPage = pageNum;
-
     if (el.stageLoading) el.stageLoading.hidden = false;
-
     try {
-      const page = await state.pdfDoc.getPage(pageNum);
-      const vp1 = page.getViewport({ scale: 1 });
-      state.pageW = vp1.width;
-      state.pageH = vp1.height;
-
-      const wrapW = el.previewWrap.clientWidth - 44; // 左右 padding 22px
-      const maxW = Math.max(240, Math.min(wrapW, 900));
-      const scale = maxW / vp1.width;              // CSS px / pt
-      state.scaleCss = scale;
-      state.pxPerMm = scale * PT_PER_MM;
-
+      el.pages.innerHTML = "";
+      const first = await state.pdfDoc.getPage(1);
+      const scale = computeScale(first.getViewport({ scale: 1 }).width);
       const dpr = window.devicePixelRatio || 1;
-      const vp = page.getViewport({ scale: scale * dpr });
-      const canvas = el.canvas;
-      const ctx = canvas.getContext("2d");
-      canvas.width = Math.round(vp.width);
-      canvas.height = Math.round(vp.height);
-      canvas.style.width = (vp1.width * scale) + "px";
-      canvas.style.height = (vp1.height * scale) + "px";
 
-      if (state.renderTask) {
-        try { state.renderTask.cancel(); } catch (e) { /* ignore */ }
+      for (let n = 1; n <= state.numPages; n++) {
+        const page = await state.pdfDoc.getPage(n);
+        const vp1 = page.getViewport({ scale: 1 });
+        const vp = page.getViewport({ scale: scale * dpr });
+
+        const box = document.createElement("div");
+        box.className = "page-box";
+        box.dataset.page = String(n);
+        box.style.width = (vp1.width * scale) + "px";
+        box.style.height = (vp1.height * scale) + "px";
+
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(vp.width);
+        canvas.height = Math.round(vp.height);
+        box.appendChild(canvas);
+
+        const seal = document.createElement("div");
+        seal.className = "seal-layer";
+        seal.hidden = true;
+        const im = document.createElement("img");
+        im.alt = "印章";
+        seal.appendChild(im);
+        box.appendChild(seal);
+
+        el.pages.appendChild(box);
+        await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+        updateOverlayFor(n, seal, im, box);
+        bindSealDrag(seal, box);
       }
-      const task = page.render({ canvasContext: ctx, viewport: vp });
-      state.renderTask = task;
-      await task.promise;
-      state.renderTask = null;
 
-      el.stage.style.width = (vp1.width * scale) + "px";
-      el.stage.style.height = (vp1.height * scale) + "px";
-
-      el.pageLabel.textContent = pageNum + " / " + state.numPages;
-      el.prevPage.disabled = pageNum <= 1;
-      el.nextPage.disabled = pageNum >= state.numPages;
-
-      updateOverlay();
+      el.pageLabel.textContent = state.numPages + " 页";
+      el.stage.hidden = false;
     } catch (err) {
-      if (err && err.name === "RenderingCancelledException") return;
       console.error(err);
       setStatus("预览渲染失败：" + (err && err.message ? err.message : "未知错误"), "error");
     } finally {
@@ -303,14 +303,23 @@
   }
 
   function updateOverlay() {
-    const sealEl = el.sealEl;
-    if (!state.sealLoaded || !state.pdfDoc || !state.pageW) {
+    if (!el.pages) return;
+    el.pages.querySelectorAll(".page-box").forEach((box) => {
+      const n = parseInt(box.dataset.page, 10) || 1;
+      const seal = box.querySelector(".seal-layer");
+      const im = box.querySelector(".seal-layer img");
+      updateOverlayFor(n, seal, im, box);
+    });
+  }
+
+  function updateOverlayFor(pageNum, sealEl, imgEl, box) {
+    if (!state.sealLoaded || !state.pdfDoc) {
       sealEl.hidden = true;
       return;
     }
 
-    const cssW = state.pageW * state.scaleCss;
-    const cssH = state.pageH * state.scaleCss;
+    const cssW = box.clientWidth;
+    const cssH = box.clientHeight;
     const pxPerMm = state.pxPerMm;
     const p = state.params;
 
@@ -319,7 +328,6 @@
     const rot = p.rotation;
 
     if (state.mode === "stamp") {
-      const imgEl = el.sealImgEl;
       imgEl.style.position = "static";
       imgEl.style.left = "";
       imgEl.style.top = "";
@@ -341,22 +349,19 @@
 
     // 骑缝章
     const range = getRange();
-    const inRange = state.currentPage >= range.start && state.currentPage <= range.end && range.count > 0;
+    const inRange = pageNum >= range.start && pageNum <= range.end && range.count > 0;
     if (!inRange) {
       sealEl.hidden = true;
       return;
     }
-    const index = state.currentPage - range.start;
+    const index = pageNum - range.start;
     const sliceW = fullW / range.count;
 
-    // 位置
     let centerX;
     if (p.binding === "right") {
-      const rightEdge = cssW + p.rideOffsetMm * pxPerMm;
-      centerX = rightEdge - sliceW / 2;
+      centerX = (cssW + p.rideOffsetMm * pxPerMm) - sliceW / 2;
     } else {
-      const leftEdge = -p.rideOffsetMm * pxPerMm;
-      centerX = leftEdge + sliceW / 2;
+      centerX = (-p.rideOffsetMm * pxPerMm) + sliceW / 2;
     }
 
     let centerY;
@@ -369,7 +374,6 @@
       centerY = cssH / 2 + vOff;
     }
 
-    const imgEl = el.sealImgEl;
     imgEl.src = state.sealImg.src;
     imgEl.style.width = fullW + "px";
     imgEl.style.height = fullH + "px";
@@ -389,30 +393,28 @@
   }
 
   // ---------------- 普通模式拖动 ----------------
-  let drag = null;
-  el.sealEl.addEventListener("pointerdown", (e) => {
-    if (state.mode !== "stamp" || !state.sealLoaded) return;
-    e.preventDefault();
-    const stageRect = el.stage.getBoundingClientRect();
-    drag = { stageRect };
-    el.sealEl.setPointerCapture(e.pointerId);
-  });
-  el.sealEl.addEventListener("pointermove", (e) => {
-    if (!drag) return;
-    const rect = el.stage.getBoundingClientRect();
-    const x = clamp((e.clientX - rect.left) / rect.width, 0, 1);
-    const y = clamp((e.clientY - rect.top) / rect.height, 0, 1);
-    state.params.posX = x;
-    state.params.posY = y;
-    el.sealEl.style.left = (x * (state.pageW * state.scaleCss)) + "px";
-    el.sealEl.style.top = (y * (state.pageH * state.scaleCss)) + "px";
-    updatePosGridActive();
-  });
-  el.sealEl.addEventListener("pointerup", (e) => {
-    drag = null;
-    try { el.sealEl.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-  });
-  el.sealEl.addEventListener("pointercancel", () => { drag = null; });
+  // 普通盖章：在任意页上拖动印章，所有页同步位置
+  function bindSealDrag(sealEl, box) {
+    sealEl.addEventListener("pointerdown", (e) => {
+      if (state.mode !== "stamp" || !state.sealLoaded) return;
+      e.preventDefault();
+      sealEl._dragging = true;
+      try { sealEl.setPointerCapture(e.pointerId); } catch (err) { void err; }
+    });
+    sealEl.addEventListener("pointermove", (e) => {
+      if (!sealEl._dragging) return;
+      const rect = box.getBoundingClientRect();
+      state.params.posX = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+      state.params.posY = clamp((e.clientY - rect.top) / rect.height, 0, 1);
+      updatePosGridActive();
+      updateOverlay();
+    });
+    sealEl.addEventListener("pointerup", (e) => {
+      sealEl._dragging = false;
+      try { sealEl.releasePointerCapture(e.pointerId); } catch (err) { void err; }
+    });
+    sealEl.addEventListener("pointercancel", () => { sealEl._dragging = false; });
+  }
 
   function updatePosGridActive() {
     el.posGrid.querySelectorAll("button").forEach((b) => {
@@ -535,16 +537,12 @@
     }
   }
 
-  // ---------------- 翻页 ----------------
-  el.prevPage.addEventListener("click", () => { if (state.currentPage > 1) renderPage(state.currentPage - 1); });
-  el.nextPage.addEventListener("click", () => { if (state.currentPage < state.numPages) renderPage(state.currentPage + 1); });
-
-  // 窗口尺寸变化时重绘
+  // 窗口尺寸变化时重绘全部页
   let resizeTimer = null;
   window.addEventListener("resize", () => {
     if (!state.pdfDoc) return;
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => renderPage(state.currentPage), 180);
+    resizeTimer = setTimeout(() => renderAllPages(), 200);
   });
 
   function updateGenerateState() {

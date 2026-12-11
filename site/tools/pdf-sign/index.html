@@ -80,9 +80,7 @@
           <div class="param-head"><label>印章类型</label><span class="val muted">选类型自动设默认宽度</span></div>
           <div class="segmented" data-group="preset">
             <button class="seg is-active" type="button" data-preset="normal" data-mm="40">普通章</button>
-            <button class="seg" type="button" data-preset="riding" data-mm="40">骑缝章</button>
             <button class="seg" type="button" data-preset="legal" data-mm="20">法人章</button>
-            <button class="seg" type="button" data-preset="person" data-mm="20">私人章</button>
           </div>
         </div>
         <div class="param">
@@ -179,13 +177,7 @@
     <section class="preview-card">
       <div class="preview-toolbar">
         <div class="page-nav">
-          <button id="prevPage" class="icon-btn" title="上一页" disabled>
-            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <span class="page-label" id="pageLabel">— / —</span>
-          <button id="nextPage" class="icon-btn" title="下一页" disabled>
-            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
+          <span class="page-label" id="pageLabel">— 页</span>
         </div>
         <div class="mode-chip" id="modeChip">骑缝章预览</div>
       </div>
@@ -198,10 +190,7 @@
           <p>添加 PDF 和印章后，这里会实时预览盖章效果</p>
         </div>
         <div class="stage" id="stage" hidden>
-          <canvas id="pdfCanvas"></canvas>
-          <div class="seal-layer" id="sealEl" hidden>
-            <img id="sealImgEl" alt="印章" />
-          </div>
+          <div class="pages" id="pages"></div>
         </div>
         <div class="stage-loading" id="stageLoading" hidden><span class="spinner"></span> 渲染中…</div>
       </div>
