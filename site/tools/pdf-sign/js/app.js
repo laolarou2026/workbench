@@ -32,7 +32,9 @@
       allPages: true,
       startPage: 1,
       endPage: 1
-    }
+    },
+    pageEnabled: {},
+    pagePos: {}
   };
 
   const $ = (id) => document.getElementById(id);
@@ -171,6 +173,12 @@
       state.pdfBytes = bytes;
       state.numPages = doc.numPages;
       state.currentPage = 1;
+      state.pageEnabled = {};
+      state.pagePos = {};
+      for (let i = 1; i <= doc.numPages; i++) {
+        state.pageEnabled[i] = true;
+        state.pagePos[i] = { x: state.params.posX, y: state.params.posY };
+      }
 
       el.pdfInfo.hidden = false;
       el.pdfInfo.textContent = file.name + " · " + doc.numPages + " 页";
@@ -286,14 +294,35 @@
         seal.appendChild(im);
         box.appendChild(seal);
 
+        const tools = document.createElement("div");
+        tools.className = "page-tools";
+        const toggle = document.createElement("label");
+        toggle.className = "page-toggle";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = state.pageEnabled[n] !== false;
+        cb.addEventListener("change", () => {
+          state.pageEnabled[n] = cb.checked;
+          syncAllPagesCheckbox();
+          updateOverlay();
+        });
+        const sp = document.createElement("span");
+        sp.textContent = "本页盖章";
+        toggle.appendChild(cb);
+        toggle.appendChild(sp);
+        tools.appendChild(toggle);
+        box.appendChild(tools);
+
         el.pages.appendChild(box);
         await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
         updateOverlayFor(n, seal, im, box);
-        bindSealDrag(seal, box);
+        bindSealDrag(seal, box, n);
       }
 
       el.pageLabel.textContent = state.numPages + " 页";
       el.stage.hidden = false;
+      syncPageToolsMode();
+      syncAllPagesCheckbox();
     } catch (err) {
       console.error(err);
       setStatus("预览渲染失败：" + (err && err.message ? err.message : "未知错误"), "error");
@@ -312,6 +341,32 @@
     });
   }
 
+  function syncPageToggles() {
+    if (!el.pages) return;
+    el.pages.querySelectorAll(".page-box").forEach((box) => {
+      const n = parseInt(box.dataset.page, 10) || 1;
+      const cb = box.querySelector(".page-tools input[type=checkbox]");
+      if (cb) cb.checked = state.pageEnabled[n] !== false;
+    });
+  }
+
+  function syncAllPagesCheckbox() {
+    if (!state.numPages) return;
+    let allOn = true;
+    for (let i = 1; i <= state.numPages; i++) {
+      if (state.pageEnabled[i] === false) { allOn = false; break; }
+    }
+    el.allPages.checked = allOn;
+    state.params.allPages = allOn;
+    el.rangeWrap.hidden = allOn;
+  }
+
+  function syncPageToolsMode() {
+    if (!el.pages) return;
+    const show = state.mode === "stamp";
+    el.pages.querySelectorAll(".page-tools").forEach((t) => { t.style.display = show ? "" : "none"; });
+  }
+
   function updateOverlayFor(pageNum, sealEl, imgEl, box) {
     if (!state.sealLoaded || !state.pdfDoc) {
       sealEl.hidden = true;
@@ -328,6 +383,11 @@
     const rot = p.rotation;
 
     if (state.mode === "stamp") {
+      if (state.pageEnabled[pageNum] === false) {
+        sealEl.hidden = true;
+        return;
+      }
+      const pos = state.pagePos[pageNum] || { x: p.posX, y: p.posY };
       imgEl.style.position = "static";
       imgEl.style.left = "";
       imgEl.style.top = "";
@@ -339,8 +399,8 @@
       sealEl.hidden = false;
       sealEl.style.width = fullW + "px";
       sealEl.style.height = fullH + "px";
-      sealEl.style.left = (p.posX * cssW) + "px";
-      sealEl.style.top = (p.posY * cssH) + "px";
+      sealEl.style.left = (pos.x * cssW) + "px";
+      sealEl.style.top = (pos.y * cssH) + "px";
       sealEl.style.transform = "translate(-50%,-50%) rotate(" + (-rot) + "deg)";
       sealEl.style.opacity = p.opacity;
       sealEl.style.overflow = "visible";
@@ -394,7 +454,7 @@
 
   // ---------------- 普通模式拖动 ----------------
   // 普通盖章：在任意页上拖动印章，所有页同步位置
-  function bindSealDrag(sealEl, box) {
+  function bindSealDrag(sealEl, box, pageNum) {
     sealEl.addEventListener("pointerdown", (e) => {
       if (state.mode !== "stamp" || !state.sealLoaded) return;
       e.preventDefault();
@@ -404,9 +464,10 @@
     sealEl.addEventListener("pointermove", (e) => {
       if (!sealEl._dragging) return;
       const rect = box.getBoundingClientRect();
-      state.params.posX = clamp((e.clientX - rect.left) / rect.width, 0, 1);
-      state.params.posY = clamp((e.clientY - rect.top) / rect.height, 0, 1);
-      updatePosGridActive();
+      state.pagePos[pageNum] = {
+        x: clamp((e.clientX - rect.left) / rect.width, 0, 1),
+        y: clamp((e.clientY - rect.top) / rect.height, 0, 1)
+      };
       updateOverlay();
     });
     sealEl.addEventListener("pointerup", (e) => {
@@ -479,6 +540,7 @@
       el.ridingParams.hidden = mode !== "riding";
       el.stampParams.hidden = mode !== "stamp";
       el.modeChip.textContent = mode === "riding" ? "骑缝章预览" : "普通盖章预览";
+      syncPageToolsMode();
       updateOverlay();
     });
   });
@@ -504,27 +566,48 @@
     btn.addEventListener("click", () => {
       state.params.posX = parseFloat(btn.dataset.x);
       state.params.posY = parseFloat(btn.dataset.y);
+      for (let i = 1; i <= state.numPages; i++) {
+        if (state.pageEnabled[i] !== false) {
+          state.pagePos[i] = { x: state.params.posX, y: state.params.posY };
+        }
+      }
       updatePosGridActive();
       updateOverlay();
     });
   });
 
-  // 范围
+  // 范围（普通模式下作为“快捷逐页勾选”）
+  function applyRangeToPages() {
+    if (state.mode !== "stamp" || !state.numPages) return;
+    const a = clamp(state.params.startPage, 1, state.numPages);
+    const b = clamp(state.params.endPage, 1, state.numPages);
+    const s = Math.min(a, b), e = Math.max(a, b);
+    for (let i = 1; i <= state.numPages; i++) state.pageEnabled[i] = (i >= s && i <= e);
+    syncPageToggles();
+    syncAllPagesCheckbox();
+    updateOverlay();
+  }
   el.allPages.addEventListener("change", () => {
     state.params.allPages = el.allPages.checked;
     el.rangeWrap.hidden = el.allPages.checked;
+    if (state.mode === "stamp" && state.numPages) {
+      if (el.allPages.checked) {
+        for (let i = 1; i <= state.numPages; i++) state.pageEnabled[i] = true;
+        syncPageToggles();
+      }
+      updateOverlay();
+    }
     updateRangeHint();
-    updateOverlay();
   });
   el.startPage.addEventListener("input", () => {
     state.params.startPage = parseInt(el.startPage.value, 10) || 1;
+    applyRangeToPages();
     updateRangeHint();
-    updateOverlay();
   });
   el.endPage.addEventListener("input", () => {
     state.params.endPage = parseInt(el.endPage.value, 10) || 1;
+    applyRangeToPages();
     updateRangeHint();
-    updateOverlay();
   });
 
   function updateRangeHint() {
@@ -612,11 +695,13 @@
 
       if (state.mode === "stamp") {
         const embedded = await srcDoc.embedPng(state.sealPngBytes);
-        for (let i = range.start; i <= range.end; i++) {
+        for (let i = 1; i <= totalPages; i++) {
+          if (state.pageEnabled[i] === false) continue;
+          const pos = state.pagePos[i] || { x: p.posX, y: p.posY };
           const page = pages[i - 1];
           const { width: pw, height: ph } = page.getSize();
-          const cx = p.posX * pw;
-          const cy = (1 - p.posY) * ph;
+          const cx = pos.x * pw;
+          const cy = (1 - pos.y) * ph;
           drawImageRotated(page, embedded, {
             cx: cx, cy: cy, w: fullWpt, h: fullHpt, rotDeg: rot, opacity: p.opacity
           });

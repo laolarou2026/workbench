@@ -436,6 +436,28 @@ input[type="number"]:focus {
 .seal-layer.seal-slice { overflow: hidden; }
 .seal-layer.seal-slice img { position: absolute; max-width: none; }
 
+.page-tools {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 6;
+}
+.page-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #1b1d21;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  user-select: none;
+}
+.page-toggle input { margin: 0; accent-color: var(--brand); }
+
 .stage-loading {
   position: absolute;
   inset: 0;
