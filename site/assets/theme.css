@@ -3,6 +3,7 @@
   --wb-accent:#2563eb;
   --wb-accent-strong:#1d4ed8;
   --wb-accent-soft:rgba(37,99,235,.12);
+  --wb-bg:#f2f5fa;
   --wb-surface:#ffffff;
   --wb-text:#1b1d21;
   --wb-border:#e2e8f2;
@@ -12,6 +13,7 @@ html[data-theme="dark"]{
   --wb-accent:#4f8cff;
   --wb-accent-strong:#3d78e6;
   --wb-accent-soft:rgba(79,140,255,.16);
+  --wb-bg:#0f1115;
   --wb-surface:#1a1f2b;
   --wb-text:#e6e9f0;
   --wb-border:#2b3444;

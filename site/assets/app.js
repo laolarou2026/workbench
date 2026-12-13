@@ -25,6 +25,14 @@
       icon: "签",
       desc: "为 PDF 加盖签名或印章，支持指定位置与批量处理。",
       path: "tools/pdf-sign/index.html"
+    },
+    {
+      id: "img2pdf",
+      name: "图片转 PDF",
+      tag: "PDF",
+      icon: "转",
+      desc: "把多张图片按顺序合成一个 PDF，每张一页，可调页面尺寸与边距。",
+      path: "tools/img2pdf/index.html"
     }
   ];
 
