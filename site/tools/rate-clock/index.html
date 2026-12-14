@@ -54,7 +54,7 @@
           <option value="USD">美元 USD</option>
           <option value="EUR">欧元 EUR</option>
         </select>
-        <input type="text" id="amount" value="1234.56" inputmode="decimal" />
+        <input type="text" id="amount" value="1234" inputmode="decimal" />
         <button class="btn ghost" id="copy">复制</button>
       </div>
       <div class="upper" id="upper">—</div>
@@ -75,8 +75,11 @@
     <div class="card">
       <h3>世界时钟</h3>
       <div class="row">
-        <select id="citySel"></select>
-        <button class="btn" id="addCity">添加城市</button>
+        <input type="text" id="citySearch" placeholder="输入国家/城市名搜索（如 德国、柏林、纽约），或直接填时区如 Europe/Berlin" />
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <select id="citySel" style="flex:1;min-width:200px;"></select>
+        <button class="btn" id="addCity">添加</button>
       </div>
       <div class="clocks" id="clocks"></div>
     </div>
@@ -146,11 +149,12 @@
         var neg = n < 0; n = Math.abs(n);
         var cents = n % 100, ints = Math.floor(n / 100);
         var unit = "";
-        if (cur === "USD") unit = ints === 1 ? "US DOLLAR" : "US DOLLARS";
-        else if (cur === "EUR") unit = ints === 1 ? "EURO" : "EUROS";
-        var s = (neg ? "MINUS " : "") + intUpper(ints) + (unit ? " " + unit : "");
-        if (cents > 0) s += " AND " + intUpper(cents) + " " + (cents === 1 ? "CENT" : "CENTS");
-        else s += " ONLY";
+        if (cur === "USD") unit = "USD DOLLARS";
+        else if (cur === "EUR") unit = "EUR EUROS";
+        // 贸易合同金额大写格式：SAY USD DOLLARS ... (AND .. CENTS) ONLY
+        var s = "SAY " + (neg ? "MINUS " : "") + (unit ? unit + " " : "") + intUpper(ints);
+        if (cents > 0) s += " AND " + intUpper(cents) + " CENTS";
+        s += " ONLY";
         return s;
       }
 
@@ -160,7 +164,7 @@
         var v = parseFloat(amountEl.value);
         if (isNaN(v)) { upperEl.textContent = "请输入有效金额"; return; }
         var cur = curEl.value;
-        upperEl.textContent = cur === "CNY" ? rmbUpper(v) : moneyUpper(v, cur);
+        upperEl.textContent = cur === "CNY" ? ("人民币" + rmbUpper(v)) : moneyUpper(v, cur);
       }
       amountEl.addEventListener("input", computeUpper);
       curEl.addEventListener("change", computeUpper);
@@ -200,14 +204,42 @@
 
       /* ---------- 世界时钟 ---------- */
       var CITIES = [
-        { name: "北京", tz: "Asia/Shanghai" }, { name: "香港", tz: "Asia/Hong_Kong" },
-        { name: "东京", tz: "Asia/Tokyo" }, { name: "首尔", tz: "Asia/Seoul" },
-        { name: "新加坡", tz: "Asia/Singapore" }, { name: "迪拜", tz: "Asia/Dubai" },
-        { name: "莫斯科", tz: "Europe/Moscow" }, { name: "伦敦", tz: "Europe/London" },
-        { name: "巴黎", tz: "Europe/Paris" }, { name: "柏林", tz: "Europe/Berlin" },
-        { name: "纽约", tz: "America/New_York" }, { name: "洛杉矶", tz: "America/Los_Angeles" },
-        { name: "芝加哥", tz: "America/Chicago" }, { name: "悉尼", tz: "Australia/Sydney" },
-        { name: "奥克兰", tz: "Pacific/Auckland" }
+        { name: "北京（中国）", tz: "Asia/Shanghai" },
+        { name: "香港（中国）", tz: "Asia/Hong_Kong" },
+        { name: "东京（日本）", tz: "Asia/Tokyo" },
+        { name: "首尔（韩国）", tz: "Asia/Seoul" },
+        { name: "新加坡", tz: "Asia/Singapore" },
+        { name: "曼谷（泰国）", tz: "Asia/Bangkok" },
+        { name: "河内（越南）", tz: "Asia/Ho_Chi_Minh" },
+        { name: "雅加达（印尼）", tz: "Asia/Jakarta" },
+        { name: "吉隆坡（马来西亚）", tz: "Asia/Kuala_Lumpur" },
+        { name: "马尼拉（菲律宾）", tz: "Asia/Manila" },
+        { name: "新德里（印度）", tz: "Asia/Kolkata" },
+        { name: "迪拜（阿联酋）", tz: "Asia/Dubai" },
+        { name: "利雅得（沙特）", tz: "Asia/Riyadh" },
+        { name: "伊斯坦布尔（土耳其）", tz: "Europe/Istanbul" },
+        { name: "莫斯科（俄罗斯）", tz: "Europe/Moscow" },
+        { name: "伦敦（英国）", tz: "Europe/London" },
+        { name: "巴黎（法国）", tz: "Europe/Paris" },
+        { name: "柏林（德国）", tz: "Europe/Berlin" },
+        { name: "罗马（意大利）", tz: "Europe/Rome" },
+        { name: "马德里（西班牙）", tz: "Europe/Madrid" },
+        { name: "阿姆斯特丹（荷兰）", tz: "Europe/Amsterdam" },
+        { name: "苏黎世（瑞士）", tz: "Europe/Zurich" },
+        { name: "斯德哥尔摩（瑞典）", tz: "Europe/Stockholm" },
+        { name: "华沙（波兰）", tz: "Europe/Warsaw" },
+        { name: "纽约（美国）", tz: "America/New_York" },
+        { name: "洛杉矶（美国）", tz: "America/Los_Angeles" },
+        { name: "芝加哥（美国）", tz: "America/Chicago" },
+        { name: "多伦多（加拿大）", tz: "America/Toronto" },
+        { name: "墨西哥城（墨西哥）", tz: "America/Mexico_City" },
+        { name: "圣保罗（巴西）", tz: "America/Sao_Paulo" },
+        { name: "布宜诺斯艾利斯（阿根廷）", tz: "America/Argentina/Buenos_Aires" },
+        { name: "悉尼（澳大利亚）", tz: "Australia/Sydney" },
+        { name: "墨尔本（澳大利亚）", tz: "Australia/Melbourne" },
+        { name: "奥克兰（新西兰）", tz: "Pacific/Auckland" },
+        { name: "开罗（埃及）", tz: "Africa/Cairo" },
+        { name: "约翰内斯堡（南非）", tz: "Africa/Johannesburg" }
       ];
       var KEY = "wb_clocks_v1";
       var selected = [];
@@ -217,14 +249,32 @@
       var citySel = $("#citySel"), clocksEl = $("#clocks");
       function cityByTz(tz) { for (var i = 0; i < CITIES.length; i++) if (CITIES[i].tz === tz) return CITIES[i]; return { name: tz, tz: tz }; }
 
-      function renderCityOptions() {
+      function isValidTz(tz) { try { new Intl.DateTimeFormat("zh-CN", { timeZone: tz }); return true; } catch (e) { return false; } }
+      function renderCityOptions(filter) {
         citySel.innerHTML = "";
+        var kw = (filter || "").trim().toLowerCase();
+        var matched = 0;
         CITIES.forEach(function (c) {
+          if (kw && (c.name + " " + c.tz).toLowerCase().indexOf(kw) < 0) return;
+          matched++;
           var o = document.createElement("option");
           o.value = c.tz; o.textContent = c.name + " (" + c.tz + ")";
           if (selected.indexOf(c.tz) >= 0) { o.disabled = true; o.textContent += " · 已添加"; }
           citySel.appendChild(o);
         });
+        // 直接输入时区（含 /）时，附加“自定义时区”选项
+        var raw = (filter || "").trim();
+        if (raw && raw.indexOf("/") >= 0 && isValidTz(raw) && !CITIES.some(function (c) { return c.tz === raw; })) {
+          var co = document.createElement("option");
+          co.value = raw; co.textContent = "自定义时区：" + raw;
+          if (selected.indexOf(raw) >= 0) { co.disabled = true; co.textContent += " · 已添加"; }
+          citySel.appendChild(co); matched++;
+        }
+        if (!matched) {
+          var no = document.createElement("option");
+          no.value = ""; no.textContent = "无匹配，可直接填时区如 Asia/Tokyo"; no.disabled = true;
+          citySel.appendChild(no);
+        }
       }
 
       function renderClocks() {
@@ -260,13 +310,15 @@
       }
       function save() { try { localStorage.setItem(KEY, JSON.stringify(selected)); } catch (e) { /* 忽略 */ } }
 
+      var citySearch = $("#citySearch");
+      citySearch.addEventListener("input", function () { renderCityOptions(citySearch.value); });
       $("#addCity").addEventListener("click", function () {
         var tz = citySel.value;
         if (!tz || selected.indexOf(tz) >= 0) return;
-        selected.push(tz); save(); renderClocks(); renderCityOptions();
+        selected.push(tz); save(); renderClocks(); renderCityOptions(""); citySearch.value = "";
       });
 
-      renderCityOptions();
+      renderCityOptions("");
       renderClocks();
       setInterval(tick, 1000);
     })();
