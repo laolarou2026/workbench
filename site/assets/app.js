@@ -49,6 +49,14 @@
       icon: "证",
       desc: "AI 抠人像、换底色、按一寸/二寸等规格裁切，支持 6 寸相纸排版打印。",
       path: "tools/id-photo/index.html"
+    },
+    {
+      id: "rate-clock",
+      name: "汇率·大写·时钟",
+      tag: "工具",
+      icon: "汇",
+      desc: "金额大写（人民币/美元/欧元）、美元欧元兑人民币实时汇率、可自选城市的世界时钟。",
+      path: "tools/rate-clock/index.html"
     }
   ];
 

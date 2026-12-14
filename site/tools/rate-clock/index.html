@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>汇率·大写·世界时钟</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="../../assets/theme.css" />
+  <script src="../../assets/theme.js" defer></script>
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; background: var(--wb-bg, #f2f5fa); color: var(--wb-text, #1b1d21);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; padding: 22px;
+    }
+    .wrap { width: min(920px, 100%); margin: 0 auto; }
+    h1 { font-size: 20px; margin: 0 0 14px; }
+    .card { background: var(--wb-surface, #fff); border: 1px solid var(--wb-border, #d5dbe6); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    .card h3 { font-size: 14px; margin: 0 0 12px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    select, input[type=text] {
+      background: var(--wb-surface); color: var(--wb-text); border: 1px solid var(--wb-border);
+      border-radius: 9px; padding: 9px 11px; font-size: 14px;
+    }
+    input[type=text] { flex: 1; min-width: 160px; }
+    .btn { background: var(--wb-accent); color: #fff; border: 0; border-radius: 9px; padding: 9px 16px; font-size: 13.5px; cursor: pointer; }
+    .btn.ghost { background: transparent; color: var(--wb-text); border: 1px solid var(--wb-border); }
+    .upper { margin-top: 14px; font-size: 17px; line-height: 1.7; font-weight: 600; color: var(--wb-text); min-height: 26px; word-break: break-word; }
+    .rates { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .rate { background: color-mix(in srgb, var(--wb-surface) 60%, transparent); border: 1px solid var(--wb-border); border-radius: 12px; padding: 14px; }
+    .rate .k { font-size: 12.5px; opacity: .65; }
+    .rate .v { font-size: 22px; font-weight: 700; margin-top: 4px; color: var(--wb-accent); }
+    .muted { font-size: 12px; opacity: .6; }
+    .clocks { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-top: 14px; }
+    .clock { background: color-mix(in srgb, var(--wb-surface) 60%, transparent); border: 1px solid var(--wb-border); border-radius: 12px; padding: 12px 14px; }
+    .clock .cn { font-size: 13px; opacity: .75; display: flex; justify-content: space-between; align-items: center; }
+    .clock .ct { font-size: 24px; font-weight: 700; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+    .clock .cd { font-size: 11.5px; opacity: .55; }
+    .clock .del { cursor: pointer; opacity: .5; font-size: 12px; }
+    .clock .del:hover { opacity: 1; color: var(--wb-accent); }
+    @media (max-width: 560px) { .rates { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>汇率 · 金额大写 · 世界时钟</h1>
+
+    <div class="card">
+      <h3>金额大写</h3>
+      <div class="row">
+        <select id="cur">
+          <option value="CNY">人民币 CNY</option>
+          <option value="USD">美元 USD</option>
+          <option value="EUR">欧元 EUR</option>
+        </select>
+        <input type="text" id="amount" value="1234.56" inputmode="decimal" />
+        <button class="btn ghost" id="copy">复制</button>
+      </div>
+      <div class="upper" id="upper">—</div>
+    </div>
+
+    <div class="card">
+      <h3>实时汇率（对人民币）</h3>
+      <div class="rates">
+        <div class="rate"><div class="k">美元 USD / CNY</div><div class="v" id="usd">—</div></div>
+        <div class="rate"><div class="k">欧元 EUR / CNY</div><div class="v" id="eur">—</div></div>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <span class="muted" id="rateTime">—</span>
+        <button class="btn" id="refresh">刷新汇率</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>世界时钟</h3>
+      <div class="row">
+        <select id="citySel"></select>
+        <button class="btn" id="addCity">添加城市</button>
+      </div>
+      <div class="clocks" id="clocks"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ---------- 金额大写 ---------- */
+      var DIGIT = "零壹贰叁肆伍陆柒捌玖";
+      var BIG = ["", "万", "亿", "万亿"];
+      function fourUpper(p) {
+        if (p === 0) return "";
+        var U = ["仟", "佰", "拾", ""];
+        var d = String(p).padStart(4, "0").split("").map(Number);
+        var s = "", zero = false;
+        for (var i = 0; i < 4; i++) {
+          if (d[i] === 0) { if (s) zero = true; }
+          else { if (zero) { s += "零"; zero = false; } s += DIGIT[d[i]] + U[i]; }
+        }
+        return s;
+      }
+      function yuanUpper(y) {
+        if (y === 0) return "";
+        var parts = [], t = y;
+        while (t > 0) { parts.push(t % 10000); t = Math.floor(t / 10000); }
+        var res = "";
+        for (var i = parts.length - 1; i >= 0; i--) {
+          var p = parts[i], ps = fourUpper(p);
+          if (ps) { if (res && p < 1000) res += "零"; res += ps + BIG[i]; }
+          else if (res) { res += "零"; }
+        }
+        return res.replace(/零+/g, "零").replace(/零$/, "");
+      }
+      function rmbUpper(num) {
+        var n = Math.round(num * 100);
+        var neg = n < 0; n = Math.abs(n);
+        if (n === 0) return "零元整";
+        var fen = n % 10, jiao = Math.floor(n / 10) % 10, yuan = Math.floor(n / 100);
+        var s = "";
+        var yu = yuanUpper(yuan);
+        if (yu) s += yu + "元";
+        if (jiao === 0 && fen === 0) { s += (yu ? "整" : "零元整"); return (neg ? "负" : "") + s; }
+        if (jiao > 0) s += DIGIT[jiao] + "角";
+        if (fen > 0) { if (jiao === 0) s += (yu ? "零" : ""); s += DIGIT[fen] + "分"; }
+        return (neg ? "负" : "") + s;
+      }
+      var ONES = ["", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN", "ELEVEN", "TWELVE", "THIRTEEN", "FOURTEEN", "FIFTEEN", "SIXTEEN", "SEVENTEEN", "EIGHTEEN", "NINETEEN"];
+      var TENS = ["", "", "TWENTY", "THIRTY", "FORTY", "FIFTY", "SIXTY", "SEVENTY", "EIGHTY", "NINETY"];
+      function three(n) {
+        var s = "";
+        if (n >= 100) { s += ONES[Math.floor(n / 100)] + " HUNDRED"; n %= 100; if (n) s += " AND"; }
+        if (n >= 20) { s += (s ? " " : "") + TENS[Math.floor(n / 10)]; if (n % 10) s += "-" + ONES[n % 10]; }
+        else if (n > 0) { s += (s ? " " : "") + ONES[n]; }
+        return s;
+      }
+      function intUpper(n) {
+        if (n === 0) return "ZERO";
+        var scale = ["", "THOUSAND", "MILLION", "BILLION", "TRILLION"];
+        var parts = [], t = n, s = 0;
+        while (t > 0) { var g = t % 1000; if (g) parts.unshift(three(g) + (scale[s] ? " " + scale[s] : "")); t = Math.floor(t / 1000); s++; }
+        return parts.join(" ");
+      }
+      function moneyUpper(num, cur) {
+        var n = Math.round(num * 100);
+        var neg = n < 0; n = Math.abs(n);
+        var cents = n % 100, ints = Math.floor(n / 100);
+        var unit = "";
+        if (cur === "USD") unit = ints === 1 ? "US DOLLAR" : "US DOLLARS";
+        else if (cur === "EUR") unit = ints === 1 ? "EURO" : "EUROS";
+        var s = (neg ? "MINUS " : "") + intUpper(ints) + (unit ? " " + unit : "");
+        if (cents > 0) s += " AND " + intUpper(cents) + " " + (cents === 1 ? "CENT" : "CENTS");
+        else s += " ONLY";
+        return s;
+      }
+
+      var $ = function (s) { return document.querySelector(s); };
+      var upperEl = $("#upper"), amountEl = $("#amount"), curEl = $("#cur");
+      function computeUpper() {
+        var v = parseFloat(amountEl.value);
+        if (isNaN(v)) { upperEl.textContent = "请输入有效金额"; return; }
+        var cur = curEl.value;
+        upperEl.textContent = cur === "CNY" ? rmbUpper(v) : moneyUpper(v, cur);
+      }
+      amountEl.addEventListener("input", computeUpper);
+      curEl.addEventListener("change", computeUpper);
+      $("#copy").addEventListener("click", function () {
+        var t = upperEl.textContent;
+        if (!t || t === "—") return;
+        if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { $("#copy").textContent = "已复制"; setTimeout(function () { $("#copy").textContent = "复制"; }, 1200); });
+      });
+      computeUpper();
+
+      /* ---------- 实时汇率 ---------- */
+      var usdEl = $("#usd"), eurEl = $("#eur"), rateTime = $("#rateTime");
+      function fmt(n) { return n ? "¥ " + Number(n).toFixed(4) : "—"; }
+      async function loadRates() {
+        rateTime.textContent = "获取中…";
+        try {
+          var r = await fetch("https://open.er-api.com/v6/latest/USD", { cache: "no-store" });
+          var j = await r.json();
+          if (!j || !j.rates || !j.rates.CNY || !j.rates.EUR) throw new Error("bad data");
+          var usdCny = j.rates.CNY, eurCny = j.rates.CNY / j.rates.EUR;
+          usdEl.textContent = fmt(usdCny); eurEl.textContent = fmt(eurCny);
+          rateTime.textContent = "更新于 " + new Date().toLocaleTimeString("zh-CN", { hour12: false });
+        } catch (e) {
+          try {
+            var r2 = await fetch("https://api.frankfurter.app/latest?from=USD&to=CNY,EUR", { cache: "no-store" });
+            var j2 = await r2.json();
+            var usd2 = j2.rates.CNY, eur2 = j2.rates.CNY / j2.rates.EUR;
+            usdEl.textContent = fmt(usd2); eurEl.textContent = fmt(eur2);
+            rateTime.textContent = "更新于 " + new Date().toLocaleTimeString("zh-CN", { hour12: false }) + "（备用源）";
+          } catch (e2) {
+            rateTime.textContent = "汇率获取失败，请检查网络后点刷新";
+          }
+        }
+      }
+      $("#refresh").addEventListener("click", loadRates);
+      loadRates();
+
+      /* ---------- 世界时钟 ---------- */
+      var CITIES = [
+        { name: "北京", tz: "Asia/Shanghai" }, { name: "香港", tz: "Asia/Hong_Kong" },
+        { name: "东京", tz: "Asia/Tokyo" }, { name: "首尔", tz: "Asia/Seoul" },
+        { name: "新加坡", tz: "Asia/Singapore" }, { name: "迪拜", tz: "Asia/Dubai" },
+        { name: "莫斯科", tz: "Europe/Moscow" }, { name: "伦敦", tz: "Europe/London" },
+        { name: "巴黎", tz: "Europe/Paris" }, { name: "柏林", tz: "Europe/Berlin" },
+        { name: "纽约", tz: "America/New_York" }, { name: "洛杉矶", tz: "America/Los_Angeles" },
+        { name: "芝加哥", tz: "America/Chicago" }, { name: "悉尼", tz: "Australia/Sydney" },
+        { name: "奥克兰", tz: "Pacific/Auckland" }
+      ];
+      var KEY = "wb_clocks_v1";
+      var selected = [];
+      try { selected = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { selected = []; }
+      if (!selected.length) selected = ["Asia/Shanghai", "America/New_York", "Europe/London", "Asia/Tokyo"];
+
+      var citySel = $("#citySel"), clocksEl = $("#clocks");
+      function cityByTz(tz) { for (var i = 0; i < CITIES.length; i++) if (CITIES[i].tz === tz) return CITIES[i]; return { name: tz, tz: tz }; }
+
+      function renderCityOptions() {
+        citySel.innerHTML = "";
+        CITIES.forEach(function (c) {
+          var o = document.createElement("option");
+          o.value = c.tz; o.textContent = c.name + " (" + c.tz + ")";
+          if (selected.indexOf(c.tz) >= 0) { o.disabled = true; o.textContent += " · 已添加"; }
+          citySel.appendChild(o);
+        });
+      }
+
+      function renderClocks() {
+        clocksEl.innerHTML = "";
+        selected.forEach(function (tz) {
+          var c = cityByTz(tz);
+          var card = document.createElement("div"); card.className = "clock";
+          var cnEl = document.createElement("div"); cnEl.className = "cn";
+          cnEl.innerHTML = "<span>" + c.name + "</span>";
+          var del = document.createElement("span"); del.className = "del"; del.textContent = "移除";
+          del.addEventListener("click", function () { selected = selected.filter(function (x) { return x !== tz; }); save(); renderClocks(); renderCityOptions(); });
+          cnEl.appendChild(del);
+          var ct = document.createElement("div"); ct.className = "ct"; ct.dataset.tz = tz; ct.textContent = "—";
+          var cd = document.createElement("div"); cd.className = "cd"; cd.dataset.tz = tz;
+          card.appendChild(cnEl); card.appendChild(ct); card.appendChild(cd);
+          clocksEl.appendChild(card);
+        });
+        tick();
+      }
+
+      function tick() {
+        var now = new Date();
+        clocksEl.querySelectorAll(".ct").forEach(function (el) {
+          try {
+            el.textContent = new Intl.DateTimeFormat("zh-CN", { timeZone: el.dataset.tz, hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(now);
+          } catch (e) { el.textContent = "—"; }
+        });
+        clocksEl.querySelectorAll(".cd").forEach(function (el) {
+          try {
+            el.textContent = new Intl.DateTimeFormat("zh-CN", { timeZone: el.dataset.tz, month: "2-digit", day: "2-digit", weekday: "short" }).format(now);
+          } catch (e) { el.textContent = ""; }
+        });
+      }
+      function save() { try { localStorage.setItem(KEY, JSON.stringify(selected)); } catch (e) { /* 忽略 */ } }
+
+      $("#addCity").addEventListener("click", function () {
+        var tz = citySel.value;
+        if (!tz || selected.indexOf(tz) >= 0) return;
+        selected.push(tz); save(); renderClocks(); renderCityOptions();
+      });
+
+      renderCityOptions();
+      renderClocks();
+      setInterval(tick, 1000);
+    })();
+  </script>
+</body>
+</html>
