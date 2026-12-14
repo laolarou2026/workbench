@@ -33,6 +33,22 @@
       icon: "转",
       desc: "把多张图片按顺序合成一个 PDF，每张一页，可调页面尺寸与边距。",
       path: "tools/img2pdf/index.html"
+    },
+    {
+      id: "img-convert",
+      name: "图片格式互转",
+      tag: "图片",
+      icon: "换",
+      desc: "把图片批量转换为 PNG / JPEG / WebP，可调质量与尺寸。",
+      path: "tools/img-convert/index.html"
+    },
+    {
+      id: "id-photo",
+      name: "证件照助手",
+      tag: "图片",
+      icon: "证",
+      desc: "AI 抠人像、换底色、按一寸/二寸等规格裁切，支持 6 寸相纸排版打印。",
+      path: "tools/id-photo/index.html"
     }
   ];
 
