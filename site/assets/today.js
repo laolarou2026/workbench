@@ -24,7 +24,7 @@
     '</div>' +
     '<div class="tb-right">' +
     '<span class="tb-weather" id="tbWeather">天气加载中…</span>' +
-    '<select class="tb-city" id="tbCity" title="选择天气城市"></select>' +
+    '<input class="tb-city" id="tbCity" placeholder="输入城市，回车" />' +
     '</div>';
 
   var dateEl = document.getElementById("tbDate");
@@ -113,27 +113,10 @@
   }
   loadHoliday();
 
-  // 天气（Open-Meteo；定位优先，失败手动选城市）
-  var CITIES = [
-    { name: "北京", lat: 39.9042, lon: 116.4074 }, { name: "上海", lat: 31.2304, lon: 121.4737 },
-    { name: "广州", lat: 23.1291, lon: 113.2644 }, { name: "深圳", lat: 22.5431, lon: 114.0579 },
-    { name: "成都", lat: 30.5728, lon: 104.0668 }, { name: "杭州", lat: 30.2741, lon: 120.1551 },
-    { name: "武汉", lat: 30.5928, lon: 114.3055 }, { name: "西安", lat: 34.3416, lon: 108.9398 },
-    { name: "南京", lat: 32.0603, lon: 118.7969 }, { name: "重庆", lat: 29.5630, lon: 106.5516 },
-    { name: "天津", lat: 39.3434, lon: 117.3616 }, { name: "苏州", lat: 31.2989, lon: 120.5853 },
-    { name: "郑州", lat: 34.7466, lon: 113.6254 }, { name: "长沙", lat: 28.2282, lon: 112.9388 },
-    { name: "青岛", lat: 36.0671, lon: 120.3826 }, { name: "厦门", lat: 24.4798, lon: 118.0894 }
-  ];
-  var CITY_KEY = "wb_weather_city";
-
-  CITIES.forEach(function (c, i) {
-    var o = document.createElement("option");
-    o.value = String(i); o.textContent = c.name;
-    citySel.appendChild(o);
-  });
-  var savedIdx = parseInt(localStorage.getItem(CITY_KEY), 10);
-  if (isNaN(savedIdx) || savedIdx < 0 || savedIdx >= CITIES.length) savedIdx = 0;
-  citySel.value = String(savedIdx);
+  // 天气（Open-Meteo；定位优先，失败按输入城市名查询）
+  var CITY_KEY = "wb_weather_city_name";
+  var savedName = localStorage.getItem(CITY_KEY) || "北京";
+  citySel.value = savedName;
 
   function wtext(code) { return WMAP[code] || "天气"; }
   function loadWeather(lat, lon, name) {
@@ -148,12 +131,38 @@
       })
       .catch(function () { weatherEl.textContent = name + " 天气获取失败"; });
   }
-  function useCity(idx) { var c = CITIES[idx] || CITIES[0]; loadWeather(c.lat, c.lon, c.name); }
 
+  // 城市名 → 经纬度（Open-Meteo 地理编码）
+  function geocode(name) {
+    return fetch("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(name) +
+      "&count=1&language=zh&format=json", { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var r0 = j && j.results && j.results[0];
+        if (!r0) throw new Error("notfound");
+        return r0;
+      });
+  }
+  function queryCity(name) {
+    name = (name || "").trim();
+    if (!name) return;
+    weatherEl.textContent = "查询中：" + name + "…";
+    geocode(name).then(function (r) {
+      var nm = r.name || name;
+      savedName = nm;
+      citySel.value = nm;
+      localStorage.setItem(CITY_KEY, nm);
+      loadWeather(r.latitude, r.longitude, nm);
+    }).catch(function () {
+      weatherEl.textContent = "未找到城市：" + name;
+    });
+  }
+
+  citySel.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") queryCity(citySel.value);
+  });
   citySel.addEventListener("change", function () {
-    var idx = parseInt(citySel.value, 10) || 0;
-    localStorage.setItem(CITY_KEY, String(idx));
-    useCity(idx);
+    if ((citySel.value || "").trim() && citySel.value !== savedName) queryCity(citySel.value);
   });
 
   var canGeo = (typeof navigator !== "undefined" && navigator.geolocation) &&
@@ -163,10 +172,10 @@
       function (pos) {
         loadWeather(pos.coords.latitude.toFixed(4), pos.coords.longitude.toFixed(4), "当前位置");
       },
-      function () { useCity(parseInt(citySel.value, 10) || 0); },
+      function () { queryCity(savedName); },
       { timeout: 6000, maximumAge: 600000 }
     );
   } else {
-    useCity(parseInt(citySel.value, 10) || 0);
+    queryCity(savedName);
   }
 })();
