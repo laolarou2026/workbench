@@ -57,7 +57,16 @@
 
 ```bash
 # 方式一：Docker（推荐，飞牛/群晖/NAS 均可）
-docker compose up -d --build
+···
+services:
+  doc-workbench:
+    image: ghcr.io/laolarou2026/workbench:latest
+    container_name: doc-workbench
+    restart: unless-stopped
+    ports:
+      # 左边是 NAS/服务器对外端口，想用 12315 就改成 "12315:80"
+      - "8080:80"
+···
 # 浏览器访问 http://<设备IP>:8080
 
 # 方式二：任意静态托管（无需 Docker）
