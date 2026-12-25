@@ -57,6 +57,14 @@
       icon: "汇",
       desc: "金额大写（人民币/美元/欧元）、美元欧元兑人民币实时汇率、可自选城市的世界时钟。",
       path: "tools/rate-clock/index.html"
+    },
+    {
+      id: "collage",
+      name: "拼图工具",
+      tag: "图片",
+      icon: "拼",
+      desc: "多张截图拼成一张 A4：模板顺序拼接 / 自由拖动缩放，导出 PNG/JPG/A4 PDF。",
+      path: "tools/collage/index.html"
     }
   ];
 
