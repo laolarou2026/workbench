@@ -84,33 +84,91 @@
     return null;
   }
 
-  function render(list) {
+  // ===== 个性化：工具排序 / 隐藏 =====
+  var manageBtn = document.getElementById("manageBtn");
+  var ORDER_KEY = "wb_tool_order", HIDDEN_KEY = "wb_tool_hidden";
+  var order = [], hidden = [], manageMode = false;
+  try { order = JSON.parse(localStorage.getItem(ORDER_KEY)) || []; } catch (e) { order = []; }
+  try { hidden = JSON.parse(localStorage.getItem(HIDDEN_KEY)) || []; } catch (e) { hidden = []; }
+  function saveOrder() { try { localStorage.setItem(ORDER_KEY, JSON.stringify(order)); } catch (e) { /* ignore */ } }
+  function saveHidden() { try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(hidden)); } catch (e) { /* ignore */ } }
+
+  function orderedTools() {
+    var map = {}; TOOLS.forEach(function (t) { map[t.id] = t; });
+    var out = [];
+    order.forEach(function (id) { if (map[id]) { out.push(map[id]); delete map[id]; } });
+    TOOLS.forEach(function (t) { if (map[t.id]) out.push(t); });
+    return out;
+  }
+  function matchSearch(t, q) {
+    return !q || t.name.toLowerCase().indexOf(q) >= 0 || t.tag.toLowerCase().indexOf(q) >= 0 || t.desc.toLowerCase().indexOf(q) >= 0;
+  }
+  function toggleHidden(id) { var i = hidden.indexOf(id); if (i >= 0) hidden.splice(i, 1); else hidden.push(id); saveHidden(); render(); }
+  function commitOrderFromDOM() {
+    var seen = {}, next = [];
+    Array.prototype.forEach.call(grid.querySelectorAll(".card"), function (c) { var id = c.getAttribute("data-id"); if (id && !seen[id]) { seen[id] = 1; next.push(id); } });
+    orderedTools().forEach(function (t) { if (!seen[t.id]) { seen[t.id] = 1; next.push(t.id); } });
+    order = next; saveOrder();
+  }
+  function nearestCard(x, y) {
+    var best = null, bestD = Infinity;
+    Array.prototype.forEach.call(grid.querySelectorAll(".card:not(.dragging)"), function (el) {
+      var b = el.getBoundingClientRect();
+      var d = Math.hypot(x - (b.left + b.width / 2), y - (b.top + b.height / 2));
+      if (d < bestD) { bestD = d; best = el; }
+    });
+    return best;
+  }
+
+  function render() {
     grid.innerHTML = "";
-    if (!list.length) {
-      empty.hidden = false;
-      return;
-    }
-    empty.hidden = true;
-
+    var q = (search.value || "").trim().toLowerCase();
+    var list = orderedTools().filter(function (t) {
+      if (!matchSearch(t, q)) return false;
+      if (!manageMode && hidden.indexOf(t.id) >= 0) return false;
+      return true;
+    });
+    empty.hidden = list.length > 0;
     list.forEach(function (tool) {
-      var card = document.createElement("button");
-      card.type = "button";
-      card.className = "card";
+      var isHidden = hidden.indexOf(tool.id) >= 0;
+      var card = document.createElement("div");
+      card.className = "card" + (manageMode ? " editing" : "") + (isHidden ? " is-hidden" : "");
       card.setAttribute("data-id", tool.id);
-
       card.innerHTML =
-        '<div class="card-head">' +
-        '<span class="card-icon">' + tool.icon + "</span>" +
-        '<span class="card-tag">' + tool.tag + "</span>" +
-        "</div>" +
-        "<h2>" + tool.name + "</h2>" +
-        "<p>" + tool.desc + "</p>";
-
-      card.addEventListener("click", function () {
-        openTool(tool.id);
-      });
-
+        '<div class="card-head"><span class="card-icon">' + tool.icon + '</span><span class="card-tag">' + tool.tag + '</span></div>' +
+        '<h2>' + tool.name + '</h2><p>' + tool.desc + '</p>';
+      if (manageMode) {
+        card.setAttribute("draggable", "true");
+        var btn = document.createElement("button");
+        btn.type = "button"; btn.className = "card-hide"; btn.textContent = isHidden ? "显示" : "隐藏";
+        btn.addEventListener("click", function (ev) { ev.stopPropagation(); toggleHidden(tool.id); });
+        card.appendChild(btn);
+        card.addEventListener("dragstart", function (ev) { card.classList.add("dragging"); ev.dataTransfer.effectAllowed = "move"; try { ev.dataTransfer.setData("text/plain", tool.id); } catch (e) { /* ignore */ } });
+        card.addEventListener("dragend", function () { card.classList.remove("dragging"); commitOrderFromDOM(); });
+      } else {
+        card.addEventListener("click", function () { openTool(tool.id); });
+      }
       grid.appendChild(card);
+    });
+  }
+
+  grid.addEventListener("dragover", function (e) {
+    if (!manageMode) return;
+    var dragging = grid.querySelector(".dragging"); if (!dragging) return;
+    e.preventDefault();
+    var target = nearestCard(e.clientX, e.clientY);
+    if (!target || target === dragging) return;
+    var b = target.getBoundingClientRect();
+    var before = (e.clientY < b.top + b.height / 2);
+    if (before) grid.insertBefore(dragging, target); else grid.insertBefore(dragging, target.nextSibling);
+  });
+
+  if (manageBtn) {
+    manageBtn.addEventListener("click", function () {
+      manageMode = !manageMode;
+      manageBtn.textContent = manageMode ? "完成" : "管理";
+      manageBtn.classList.toggle("on", manageMode);
+      render();
     });
   }
 
@@ -148,20 +206,7 @@
   }
 
   search.addEventListener("input", function () {
-    var q = search.value.trim().toLowerCase();
-    if (!q) {
-      render(TOOLS);
-      return;
-    }
-    render(
-      TOOLS.filter(function (t) {
-        return (
-          t.name.toLowerCase().indexOf(q) !== -1 ||
-          t.tag.toLowerCase().indexOf(q) !== -1 ||
-          t.desc.toLowerCase().indexOf(q) !== -1
-        );
-      })
-    );
+    render();
   });
 
   backBtn.addEventListener("click", function () {

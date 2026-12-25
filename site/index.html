@@ -21,6 +21,7 @@
     </div>
     <div class="search-wrap">
       <input id="search" type="search" placeholder="搜索工具…" autocomplete="off" />
+      <button type="button" id="manageBtn" class="manage-btn">管理</button>
       <a class="gh-link" href="https://github.com/laolarou2026/workbench" target="_blank" rel="noopener" title="访问我的 GitHub 仓库">GitHub ↗</a>
     </div>
   </header>
@@ -29,6 +30,10 @@
     <div class="today-bar" id="todayBar"></div>
     <section class="grid" id="grid" aria-label="工具列表"></section>
     <p class="empty" id="empty" hidden>没有匹配的工具</p>
+    <section class="links-bar" id="linksBar">
+      <div class="links-head"><h3>常用链接</h3><button type="button" id="linkEdit" class="manage-btn">编辑</button></div>
+      <div class="links-list" id="linkList"></div>
+    </section>
   </main>
 
   <div class="overlay" id="overlay" aria-hidden="true">
@@ -45,5 +50,6 @@
   <script src="assets/vendor/lunar.js"></script>
   <script src="assets/today.js"></script>
   <script src="assets/app.js"></script>
+  <script src="assets/links.js"></script>
 </body>
 </html>
