@@ -72,7 +72,7 @@
     <section class="card">
       <h2>1. 添加 PDF</h2>
       <p class="desc">可添加多个 PDF，按列表顺序合并；点「设为工作文件」后，下面的整理、拆分、转图片、压缩都针对这个文件。</p>
-      <div class="drop" id="drop">点击选择 PDF，或把多个 PDF 拖到这里（支持多选）<input type="file" id="file" accept="application/pdf,.pdf" multiple hidden /></div>
+      <div class="drop" id="drop">点击选择 PDF，或把多个 PDF 拖到这里，也可直接 Ctrl+V 粘贴 PDF（支持多选）<input type="file" id="file" accept="application/pdf,.pdf" multiple hidden /></div>
       <div class="filelist" id="fileList"></div>
       <p class="empty" id="fileEmpty">还没有 PDF，请先添加。</p>
       <div class="row" style="margin-top:12px;">
@@ -419,6 +419,37 @@
       fileInput.addEventListener("change", function () {
         if (fileInput.files.length) addFiles(fileInput.files);
         fileInput.value = "";
+      });
+
+      // ---- Ctrl+V / Cmd+V 粘贴 PDF（复用 addFiles 入口）----
+      function isEditableTarget(t) {
+        return !!(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "")));
+      }
+      function pastedPdfFiles(e) {
+        var cd = e.clipboardData; if (!cd) return [];
+        var raw = [];
+        if (cd.files && cd.files.length) raw = Array.prototype.slice.call(cd.files);
+        else if (cd.items) {
+          for (var i = 0; i < cd.items.length; i++) {
+            if (cd.items[i].kind === "file") { var f = cd.items[i].getAsFile(); if (f) raw.push(f); }
+          }
+        }
+        var pdfs = raw.filter(function (f) { return f.type === "application/pdf" || /\.pdf$/i.test(f.name || ""); });
+        if (!pdfs.length) return [];
+        var d = new Date(), pad = function (n) { return (n < 10 ? "0" : "") + n; };
+        var stamp = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "_" + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+        return pdfs.map(function (f, idx) {
+          if (f.name && /\.pdf$/i.test(f.name)) return f;
+          var name = "粘贴文件_" + stamp + (pdfs.length > 1 ? "_" + (idx + 1) : "") + ".pdf";
+          try { return new File([f], name, { type: "application/pdf", lastModified: Date.now() }); } catch (err) { return f; }
+        });
+      }
+      document.addEventListener("paste", function (e) {
+        if (busy || isEditableTarget(e.target)) return;
+        var files = pastedPdfFiles(e);
+        if (!files.length) return;
+        e.preventDefault();
+        addFiles(files);
       });
 
       // ---- 页面整理网格（缩略图懒渲染：进入视口才渲染，逐个排队避免卡死）----

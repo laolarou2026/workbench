@@ -47,7 +47,7 @@
     <h1>图片转 PDF</h1>
     <p class="sub">按顺序把多张图片合成一个 PDF，每张一页。可拖拽调整顺序、单张/批量旋转。全部在本机浏览器处理，不上传。</p>
 
-    <div class="drop" id="drop">点击选择图片，或把多张图片拖到这里（支持多选）<input type="file" id="file" accept="image/*" multiple hidden /></div>
+    <div class="drop" id="drop">点击选择图片，或把多张图片拖到这里，也可直接 Ctrl+V 粘贴图片（支持多选）<input type="file" id="file" accept="image/*" multiple hidden /></div>
 
     <div class="opts">
       <label>页面尺寸
@@ -90,6 +90,38 @@
       drop.addEventListener("dragleave", function () { drop.classList.remove("drag"); });
       drop.addEventListener("drop", function (e) { e.preventDefault(); drop.classList.remove("drag"); if (e.dataTransfer.files) addFiles(e.dataTransfer.files); });
       fileInput.addEventListener("change", function () { if (fileInput.files.length) addFiles(fileInput.files); fileInput.value = ""; });
+
+      // ---- Ctrl+V / Cmd+V 粘贴图片（复用 addFiles 入口）----
+      function isEditableTarget(t) {
+        return !!(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "")));
+      }
+      function pastedImageFiles(e) {
+        var cd = e.clipboardData; if (!cd) return [];
+        var raw = [];
+        if (cd.files && cd.files.length) raw = Array.prototype.slice.call(cd.files);
+        else if (cd.items) {
+          for (var i = 0; i < cd.items.length; i++) {
+            if (cd.items[i].kind === "file") { var f = cd.items[i].getAsFile(); if (f) raw.push(f); }
+          }
+        }
+        var imgs = raw.filter(function (f) { return /^image\//.test(f.type || ""); });
+        if (!imgs.length) return [];
+        var d = new Date(), pad = function (n) { return (n < 10 ? "0" : "") + n; };
+        var stamp = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "_" + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+        var exts = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "image/bmp": "bmp", "image/avif": "avif", "image/svg+xml": "svg" };
+        return imgs.map(function (f, idx) {
+          if (f.name && !/^image\.[a-z0-9]+$/i.test(f.name)) return f;
+          var name = "粘贴图片_" + stamp + (imgs.length > 1 ? "_" + (idx + 1) : "") + "." + (exts[f.type] || "png");
+          try { return new File([f], name, { type: f.type, lastModified: Date.now() }); } catch (err) { return f; }
+        });
+      }
+      document.addEventListener("paste", function (e) {
+        if (isEditableTarget(e.target)) return;
+        var files = pastedImageFiles(e);
+        if (!files.length) return;
+        e.preventDefault();
+        addFiles(files);
+      });
 
       function addFiles(fileList) {
         var arr = Array.prototype.slice.call(fileList).filter(function (f) { return /^image\//.test(f.type); });

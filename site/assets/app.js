@@ -51,6 +51,14 @@
       path: "tools/img-convert/index.html"
     },
     {
+      id: "img-compress",
+      name: "图片压缩",
+      tag: "图片",
+      icon: "压",
+      desc: "把作业照片批量压到指定大小（如 500KB / 2MB 以内），可打包 ZIP 下载。",
+      path: "tools/img-compress/index.html"
+    },
+    {
       id: "id-photo",
       name: "证件照助手",
       tag: "图片",

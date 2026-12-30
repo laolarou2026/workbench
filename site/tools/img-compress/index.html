@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>图片压缩 · 压到指定大小</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="../../assets/theme.css" />
+  <script src="../../assets/theme.js" defer></script>
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--wb-bg, #f2f5fa);
+      color: var(--wb-text, #1b1d21);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      padding: 24px; display: flex; justify-content: center;
+    }
+    .wrap { width: min(980px, 100%); }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    .sub { opacity: .6; font-size: 13px; margin: 0 0 18px; line-height: 1.6; }
+    .drop {
+      border: 1.5px dashed var(--wb-border, #d5dbe6); border-radius: 14px;
+      background: color-mix(in srgb, var(--wb-surface, #fff) 70%, transparent);
+      padding: 26px; text-align: center; cursor: pointer; opacity: .85; transition: .15s;
+    }
+    .drop:hover, .drop.drag { border-color: var(--wb-accent, #2563eb); opacity: 1; }
+    .opts { display: flex; flex-wrap: wrap; gap: 14px 18px; margin: 16px 0 8px; align-items: center; }
+    .opts label { font-size: 13px; display: flex; align-items: center; gap: 8px; }
+    .opts select, .opts input {
+      background: var(--wb-surface, #fff); color: var(--wb-text, #1b1d21);
+      border: 1px solid var(--wb-border, #d5dbe6); border-radius: 9px; padding: 8px 10px; font-size: 14px;
+    }
+    .opts input[type=number] { width: 96px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .chip {
+      border: 1px solid var(--wb-border, #d5dbe6); background: var(--wb-surface, #fff);
+      color: var(--wb-text, #1b1d21); border-radius: 999px; padding: 7px 14px; font-size: 13px; cursor: pointer;
+    }
+    .chip.on { background: var(--wb-accent, #2563eb); border-color: var(--wb-accent, #2563eb); color: #fff; }
+    .hint { font-size: 12px; opacity: .55; margin: 2px 0 10px; line-height: 1.6; }
+    .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; margin: 8px 0 18px; }
+    .item {
+      position: relative; background: var(--wb-surface, #fff); border: 1px solid var(--wb-border, #d5dbe6);
+      border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;
+    }
+    .item .thumb { width: 100%; height: 120px; object-fit: cover; display: block; background: #ddd; }
+    .item .name { font-size: 11.5px; opacity: .7; padding: 6px 8px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item .meta { font-size: 12px; line-height: 1.65; padding: 4px 8px 2px; }
+    .item .meta .ok { color: #178a4c; font-weight: 600; }
+    .item .meta .bad { color: #c0392b; font-weight: 600; }
+    .item .meta .note { opacity: .65; }
+    .item .bar { display: flex; gap: 4px; padding: 6px; margin-top: auto; }
+    .item .bar button {
+      flex: 1; border: 1px solid var(--wb-border, #d5dbe6); background: transparent;
+      color: var(--wb-text, #1b1d21); border-radius: 8px; font-size: 12px; padding: 5px 0; cursor: pointer;
+    }
+    .item .bar button:hover:not(:disabled) { background: var(--wb-accent); color: #fff; border-color: var(--wb-accent); }
+    .item .bar button:disabled { opacity: .45; cursor: not-allowed; }
+    .actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .btn {
+      background: var(--wb-accent, #2563eb); color: #fff; border: 0; border-radius: 11px;
+      padding: 11px 22px; font-size: 15px; cursor: pointer;
+    }
+    .btn.ghost {
+      background: transparent; color: var(--wb-text, #1b1d21);
+      border: 1px solid var(--wb-border, #d5dbe6); font-size: 13.5px; padding: 10px 16px;
+    }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .status { font-size: 13px; opacity: .85; }
+    .status.err { color: #c0392b; opacity: 1; }
+    .empty { opacity: .5; font-size: 13px; padding: 8px 0; }
+    .progress { height: 6px; border-radius: 999px; background: var(--wb-border, #d5dbe6); overflow: hidden; margin: 12px 0 0; display: none; }
+    .progress > div { height: 100%; width: 0; background: var(--wb-accent, #2563eb); transition: width .2s; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>图片压缩 · 压到指定大小</h1>
+    <p class="sub">把作业照片压到学校系统要求的大小以内：先尽量保清晰度降质量，还不够再逐步缩小尺寸。全部在本机浏览器处理，不上传。</p>
+
+    <div class="drop" id="drop">点击选择图片，或把多张图片拖到这里，也可直接 Ctrl+V 粘贴图片（支持多选）
+      <input type="file" id="file" accept="image/*" multiple hidden />
+    </div>
+
+    <div class="opts">
+      <span style="font-size:13px;">目标大小</span>
+      <div class="chips" id="chips">
+        <button type="button" class="chip" data-kb="200">200KB</button>
+        <button type="button" class="chip on" data-kb="500">500KB</button>
+        <button type="button" class="chip" data-kb="1024">1MB</button>
+        <button type="button" class="chip" data-kb="2048">2MB</button>
+      </div>
+      <label>自定义
+        <input type="number" id="targetVal" value="500" min="10" step="10" />
+        <select id="targetUnit">
+          <option value="KB" selected>KB</option>
+          <option value="MB">MB</option>
+        </select>
+      </label>
+      <label>输出格式
+        <select id="fmt">
+          <option value="jpg" selected>JPG</option>
+          <option value="webp">WebP（通常更小）</option>
+        </select>
+      </label>
+    </div>
+    <p class="hint">只提供 JPG / WebP：PNG 是无损格式，压不到指定大小。透明图转 JPG 时透明处会填白底。原图已小于目标时不重压，直接保留原文件（格式不一致时才转换）。</p>
+
+    <div class="list" id="list"></div>
+    <p class="empty" id="empty">还没有图片，请先添加。</p>
+
+    <div class="actions">
+      <button class="btn" id="gen" disabled>全部压缩</button>
+      <button class="btn ghost" id="zipBtn" disabled>打包 ZIP 下载</button>
+      <button class="btn ghost" id="clearBtn" disabled>清空</button>
+      <span class="status" id="status"></span>
+    </div>
+    <div class="progress" id="progress"><div id="progressBar"></div></div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+      var FORMATS = {
+        jpg: { ext: "jpg", mime: "image/jpeg" },
+        webp: { ext: "webp", mime: "image/webp" }
+      };
+      var MIN_QUALITY = 0.35, MAX_QUALITY = 0.95, MIN_LONG_EDGE = 640;
+
+      var items = [], seq = 0, busy = false;
+      var $ = function (s) { return document.querySelector(s); };
+      var drop = $("#drop"), fileInput = $("#file"), listEl = $("#list"), emptyEl = $("#empty"),
+          genBtn = $("#gen"), zipBtn = $("#zipBtn"), clearBtn = $("#clearBtn"), statusEl = $("#status"),
+          chipsEl = $("#chips"), targetVal = $("#targetVal"), targetUnit = $("#targetUnit"), fmtSel = $("#fmt"),
+          progressEl = $("#progress"), progressBar = $("#progressBar");
+
+      function setStatus(m, isErr) {
+        statusEl.textContent = m || "";
+        statusEl.className = "status" + (isErr ? " err" : "");
+      }
+      function setProgress(done, total) {
+        if (!total) { progressEl.style.display = "none"; progressBar.style.width = "0"; return; }
+        progressEl.style.display = "block";
+        progressBar.style.width = Math.round(done / total * 100) + "%";
+      }
+      function formatSize(n) {
+        if (n < 1024) return n + " B";
+        if (n < 1024 * 1024) return (n / 1024).toFixed(n < 10 * 1024 ? 1 : 0) + " KB";
+        return (n / 1024 / 1024).toFixed(2) + " MB";
+      }
+      function baseName(name) {
+        var b = (name || "图片").replace(/\.[^.]+$/, "");
+        return b || "图片";
+      }
+      function targetBytes() {
+        var v = parseFloat(targetVal.value);
+        if (!isFinite(v) || v <= 0) return 0;
+        return Math.round(v * (targetUnit.value === "MB" ? 1024 * 1024 : 1024));
+      }
+      function tick() { return new Promise(function (r) { setTimeout(r, 0); }); }
+      function downloadBlob(blob, name) {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+      }
+
+      /* COMPRESS-CORE-START */
+      // 纯策略函数（不依赖 DOM，便于抽出测试）：
+      // encode(quality, scale) -> Promise<{size, ...}>，返回该参数下编码结果的大小。
+      // 策略：原尺寸先二分找能达标的最高质量；最低质量仍超标则尺寸 ×0.85 再找，
+      // 直到长边下限对应的 minScale；实在达不到返回遇到的最小结果且 ok=false。
+      async function searchCompression(encode, target, opts) {
+        opts = opts || {};
+        var minQ = opts.minQuality != null ? opts.minQuality : 0.35;
+        var maxQ = opts.maxQuality != null ? opts.maxQuality : 0.95;
+        var minScale = opts.minScale != null ? opts.minScale : 0.1;
+        var shrink = opts.shrink != null ? opts.shrink : 0.85;
+        var scale = 1, smallest = null;
+        while (true) {
+          var atMax = await encode(maxQ, scale);
+          if (!smallest || atMax.size < smallest.size) smallest = atMax;
+          if (atMax.size <= target) {
+            return { result: atMax, quality: maxQ, scale: scale, ok: true };
+          }
+          var atMin = await encode(minQ, scale);
+          if (atMin.size < smallest.size) smallest = atMin;
+          if (atMin.size <= target) {
+            // 二分找能达标的最高质量（假设质量越高体积越大）
+            var lo = minQ, hi = maxQ, best = atMin, bestQ = minQ;
+            for (var i = 0; i < 7; i++) {
+              var mid = (lo + hi) / 2;
+              var r = await encode(mid, scale);
+              if (r.size < smallest.size) smallest = r;
+              if (r.size <= target) { best = r; bestQ = mid; lo = mid; }
+              else hi = mid;
+            }
+            return { result: best, quality: bestQ, scale: scale, ok: true };
+          }
+          if (scale <= minScale + 1e-9) break;
+          scale = Math.max(minScale, scale * shrink);
+        }
+        return { result: smallest, quality: minQ, scale: scale, ok: false };
+      }
+      /* COMPRESS-CORE-END */
+
+      // ---- ZIP（store 模式，与图片切割 / PDF 工具箱同一套实现）----
+      var crcTable = null;
+      function crc32(data) {
+        if (!crcTable) {
+          crcTable = new Uint32Array(256);
+          for (var i = 0; i < 256; i++) {
+            var c = i;
+            for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+            crcTable[i] = c >>> 0;
+          }
+        }
+        var crc = 0xffffffff;
+        for (var j = 0; j < data.length; j++) crc = crcTable[(crc ^ data[j]) & 0xff] ^ (crc >>> 8);
+        return (crc ^ 0xffffffff) >>> 0;
+      }
+      function buildZip(entries) {
+        var now = new Date();
+        var dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+        var dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+        var chunks = [], central = [], offset = 0, enc = new TextEncoder();
+        entries.forEach(function (e) {
+          var name = enc.encode(e.name), crc = crc32(e.data), size = e.data.length;
+          var lh = new Uint8Array(30 + name.length), lv = new DataView(lh.buffer);
+          lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true);
+          lv.setUint16(8, 0, true); lv.setUint16(10, dosTime, true); lv.setUint16(12, dosDate, true);
+          lv.setUint32(14, crc, true); lv.setUint32(18, size, true); lv.setUint32(22, size, true);
+          lv.setUint16(26, name.length, true); lv.setUint16(28, 0, true);
+          lh.set(name, 30);
+          var ch = new Uint8Array(46 + name.length), cv = new DataView(ch.buffer);
+          cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true); cv.setUint16(10, 0, true);
+          cv.setUint16(12, dosTime, true); cv.setUint16(14, dosDate, true);
+          cv.setUint32(16, crc, true); cv.setUint32(20, size, true); cv.setUint32(24, size, true);
+          cv.setUint16(28, name.length, true); cv.setUint32(42, offset, true);
+          ch.set(name, 46);
+          chunks.push(lh, e.data); central.push(ch); offset += lh.length + size;
+        });
+        var centralSize = central.reduce(function (s, c) { return s + c.length; }, 0);
+        var eocd = new Uint8Array(22), ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(8, entries.length, true); ev.setUint16(10, entries.length, true);
+        ev.setUint32(12, centralSize, true); ev.setUint32(16, offset, true);
+        return new Blob(chunks.concat(central, [eocd]), { type: "application/zip" });
+      }
+
+      // ---- 添加图片 ----
+      drop.addEventListener("click", function () { if (!busy) fileInput.click(); });
+      drop.addEventListener("dragover", function (e) { e.preventDefault(); drop.classList.add("drag"); });
+      drop.addEventListener("dragleave", function () { drop.classList.remove("drag"); });
+      drop.addEventListener("drop", function (e) {
+        e.preventDefault(); drop.classList.remove("drag");
+        if (!busy && e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
+      });
+      fileInput.addEventListener("change", function () { if (fileInput.files.length) addFiles(fileInput.files); fileInput.value = ""; });
+
+      // ---- Ctrl+V / Cmd+V 粘贴图片（复用 addFiles 入口）----
+      function isEditableTarget(t) {
+        return !!(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "")));
+      }
+      function pastedImageFiles(e) {
+        var cd = e.clipboardData; if (!cd) return [];
+        var raw = [];
+        if (cd.files && cd.files.length) raw = Array.prototype.slice.call(cd.files);
+        else if (cd.items) {
+          for (var i = 0; i < cd.items.length; i++) {
+            if (cd.items[i].kind === "file") { var f = cd.items[i].getAsFile(); if (f) raw.push(f); }
+          }
+        }
+        var imgs = raw.filter(function (f) { return /^image\//.test(f.type || ""); });
+        if (!imgs.length) return [];
+        var d = new Date(), pad = function (n) { return (n < 10 ? "0" : "") + n; };
+        var stamp = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "_" + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+        var exts = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "image/bmp": "bmp", "image/avif": "avif", "image/svg+xml": "svg" };
+        return imgs.map(function (f, idx) {
+          if (f.name && !/^image\.[a-z0-9]+$/i.test(f.name)) return f;
+          var name = "粘贴图片_" + stamp + (imgs.length > 1 ? "_" + (idx + 1) : "") + "." + (exts[f.type] || "png");
+          try { return new File([f], name, { type: f.type, lastModified: Date.now() }); } catch (err) { return f; }
+        });
+      }
+      document.addEventListener("paste", function (e) {
+        if (busy || isEditableTarget(e.target)) return;
+        var files = pastedImageFiles(e);
+        if (!files.length) return;
+        e.preventDefault();
+        addFiles(files);
+      });
+
+      // 按 EXIF 方向载入，避免手机照片压缩后转方向
+      async function loadBitmap(file) {
+        if (window.createImageBitmap) {
+          try { return await createImageBitmap(file, { imageOrientation: "from-image" }); }
+          catch (e1) {
+            try { return await createImageBitmap(file); } catch (e2) { /* 回退 Image */ }
+          }
+        }
+        // 回退 Image：元素需保留 src 才能绘制，url 不回收
+        var url = URL.createObjectURL(file);
+        return await new Promise(function (res, rej) {
+          var im = new Image();
+          im.onload = function () { res(im); };
+          im.onerror = rej;
+          im.src = url;
+        });
+      }
+      function bmpSize(bmp) {
+        return { w: bmp.width || bmp.naturalWidth, h: bmp.height || bmp.naturalHeight };
+      }
+      function hasAlpha(bmp) {
+        try {
+          var s = bmpSize(bmp), scale = Math.min(1, 64 / Math.max(s.w, s.h));
+          var cv = document.createElement("canvas");
+          cv.width = Math.max(1, Math.round(s.w * scale));
+          cv.height = Math.max(1, Math.round(s.h * scale));
+          var ctx = cv.getContext("2d", { willReadFrequently: true });
+          ctx.drawImage(bmp, 0, 0, cv.width, cv.height);
+          var data = ctx.getImageData(0, 0, cv.width, cv.height).data;
+          for (var i = 3; i < data.length; i += 4) if (data[i] < 250) return true;
+          return false;
+        } catch (e) { return false; }
+      }
+
+      async function addFiles(fileList) {
+        var arr = Array.prototype.slice.call(fileList || []).filter(function (f) { return /^image\//.test(f.type || ""); });
+        if (!arr.length) { setStatus("请选择图片文件", true); return; }
+        setStatus("正在读取图片…");
+        var added = 0, failed = [];
+        for (var i = 0; i < arr.length; i++) {
+          var f = arr[i];
+          try {
+            var bmp = await loadBitmap(f);
+            var s = bmpSize(bmp);
+            if (!s.w || !s.h) throw new Error("size");
+            items.push({
+              id: ++seq, file: f, bmp: bmp, url: URL.createObjectURL(f),
+              name: f.name, w: s.w, h: s.h, alpha: hasAlpha(bmp), result: null
+            });
+            added++;
+          } catch (err) {
+            console.warn(err);
+            failed.push(f.name);
+          }
+          render();
+          await tick();
+        }
+        if (added) setStatus("共 " + items.length + " 张图片" + (failed.length ? "；无法读取：" + failed.join("、") : ""));
+        else setStatus("无法读取：" + failed.join("、"), true);
+      }
+
+      function removeItem(id) {
+        var i = items.findIndex(function (x) { return x.id === id; });
+        if (i < 0) return;
+        URL.revokeObjectURL(items[i].url);
+        if (items[i].bmp && items[i].bmp.close) items[i].bmp.close();
+        items.splice(i, 1);
+        render();
+      }
+
+      function render() {
+        listEl.innerHTML = "";
+        items.forEach(function (it) {
+          var card = document.createElement("div"); card.className = "item";
+          var im = document.createElement("img"); im.className = "thumb"; im.src = it.url; im.alt = "";
+          var nm = document.createElement("div"); nm.className = "name"; nm.textContent = it.name; nm.title = it.name;
+          var meta = document.createElement("div"); meta.className = "meta";
+          var line1 = document.createElement("div");
+          line1.textContent = "原图 " + it.w + "×" + it.h + " · " + formatSize(it.file.size);
+          meta.appendChild(line1);
+          if (it.result) {
+            var r = it.result;
+            var line2 = document.createElement("div");
+            var tag = document.createElement("span");
+            tag.className = r.ok ? "ok" : "bad";
+            tag.textContent = r.untouched ? "已小于目标，未处理" : (r.ok ? "达标" : "已尽力，仍超标");
+            line2.appendChild(tag);
+            line2.appendChild(document.createTextNode(" " + r.w + "×" + r.h + " · " + formatSize(r.blob.size)));
+            meta.appendChild(line2);
+            if (r.note) {
+              var line3 = document.createElement("div"); line3.className = "note"; line3.textContent = r.note;
+              meta.appendChild(line3);
+            }
+          }
+          var bar = document.createElement("div"); bar.className = "bar";
+          var dl = document.createElement("button"); dl.type = "button"; dl.textContent = "下载此张";
+          dl.disabled = busy || !it.result;
+          dl.addEventListener("click", function () { if (it.result) downloadBlob(it.result.blob, it.result.name); });
+          var del = document.createElement("button"); del.type = "button"; del.textContent = "删除";
+          del.disabled = busy;
+          del.addEventListener("click", function () { removeItem(it.id); });
+          bar.appendChild(dl); bar.appendChild(del);
+          card.appendChild(im); card.appendChild(nm); card.appendChild(meta); card.appendChild(bar);
+          listEl.appendChild(card);
+        });
+        emptyEl.hidden = items.length > 0;
+        genBtn.disabled = busy || items.length === 0;
+        zipBtn.disabled = busy || !items.some(function (x) { return x.result; });
+        clearBtn.disabled = busy || items.length === 0;
+      }
+
+      // ---- 目标大小快捷档 ----
+      function syncChips() {
+        var kb = targetUnit.value === "MB" ? parseFloat(targetVal.value) * 1024 : parseFloat(targetVal.value);
+        Array.prototype.forEach.call(chipsEl.children, function (chip) {
+          chip.classList.toggle("on", Math.abs(parseFloat(chip.dataset.kb) - kb) < 0.01);
+        });
+      }
+      function invalidateResults() {
+        if (items.some(function (x) { return x.result; })) {
+          items.forEach(function (x) { x.result = null; });
+          render();
+          setStatus("设置已改，请重新压缩。");
+        }
+      }
+      chipsEl.addEventListener("click", function (e) {
+        var chip = e.target.closest ? e.target.closest(".chip") : null;
+        if (!chip || busy) return;
+        var kb = parseFloat(chip.dataset.kb);
+        if (kb >= 1024) { targetVal.value = kb / 1024; targetUnit.value = "MB"; }
+        else { targetVal.value = kb; targetUnit.value = "KB"; }
+        syncChips(); invalidateResults();
+      });
+      [targetVal, targetUnit, fmtSel].forEach(function (el) {
+        el.addEventListener("change", function () { syncChips(); invalidateResults(); });
+        el.addEventListener("input", syncChips);
+      });
+
+      // ---- 压缩 ----
+      function drawCanvas(it, scale, whiteBg) {
+        var w = Math.max(1, Math.round(it.w * scale)), h = Math.max(1, Math.round(it.h * scale));
+        var cv = document.createElement("canvas");
+        cv.width = w; cv.height = h;
+        var ctx = cv.getContext("2d");
+        if (whiteBg) { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); }
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(it.bmp, 0, 0, w, h);
+        return cv;
+      }
+      function canvasBlob(cv, mime, quality) {
+        return new Promise(function (res, rej) {
+          cv.toBlob(function (blob) {
+            if (!blob) rej(new Error("编码失败"));
+            else if (blob.type !== mime) rej(new Error("当前浏览器不支持输出 " + mime + "，请换 JPG 试试"));
+            else res(blob);
+          }, mime, quality);
+        });
+      }
+
+      async function compressOne(it, target, fmt) {
+        var outName = baseName(it.name) + "_压缩." + fmt.ext;
+        var sameFormat = it.file.type === fmt.mime;
+        var whiteNote = (fmt.ext === "jpg" && it.alpha) ? "透明底已填白底。" : "";
+
+        if (it.file.size <= target && sameFormat) {
+          return {
+            blob: it.file, name: outName, w: it.w, h: it.h,
+            ok: true, untouched: true, note: whiteNote
+          };
+        }
+
+        var canvasCache = {};
+        async function encode(quality, scale) {
+          var key = scale.toFixed(4);
+          if (!canvasCache[key]) canvasCache[key] = drawCanvas(it, scale, fmt.ext === "jpg");
+          var cv = canvasCache[key];
+          var blob = await canvasBlob(cv, fmt.mime, quality);
+          return { size: blob.size, blob: blob, w: cv.width, h: cv.height };
+        }
+
+        if (it.file.size <= target && !sameFormat) {
+          var conv = await encode(0.92, 1);
+          if (conv.size <= target) {
+            return {
+              blob: conv.blob, name: outName, w: conv.w, h: conv.h, ok: true, untouched: false,
+              note: "原图已小于目标，按所选格式转换。" + whiteNote
+            };
+          }
+          // 转换后反而超标，落到下面的搜索
+        }
+
+        var longEdge = Math.max(it.w, it.h);
+        var minScale = longEdge > MIN_LONG_EDGE ? MIN_LONG_EDGE / longEdge : 1;
+        var found = await searchCompression(encode, target, {
+          minQuality: MIN_QUALITY, maxQuality: MAX_QUALITY, minScale: minScale, shrink: 0.85
+        });
+        var r = found.result;
+        var note = whiteNote;
+        if (found.ok && found.scale < 1) note += "已缩小尺寸到 " + r.w + "×" + r.h + " 才达标。";
+        if (!found.ok) {
+          note += "已尽力压缩，仍为 " + formatSize(r.size) + "（长边已缩到下限、质量已降到最低）。建议调大目标" +
+            (fmt.ext === "jpg" ? "，或改选 WebP。" : "。");
+        }
+        return { blob: r.blob, name: outName, w: r.w, h: r.h, ok: found.ok, untouched: false, note: note };
+      }
+
+      function setBusy(b) {
+        busy = b;
+        [targetVal, targetUnit, fmtSel].forEach(function (el) { el.disabled = b; });
+        if (!b) setProgress(0, 0);
+        render();
+      }
+
+      genBtn.addEventListener("click", async function () {
+        if (busy || !items.length) return;
+        var target = targetBytes();
+        if (!target || target < 10 * 1024) { setStatus("目标大小至少填 10KB。", true); return; }
+        var fmt = FORMATS[fmtSel.value];
+        setBusy(true);
+        var okCount = 0, failCount = 0, errors = [];
+        try {
+          for (var i = 0; i < items.length; i++) {
+            var it = items[i];
+            setStatus("正在压缩 " + (i + 1) + " / " + items.length + "：" + it.name + " …");
+            setProgress(i, items.length);
+            try {
+              it.result = await compressOne(it, target, fmt);
+              if (it.result.ok) okCount++; else failCount++;
+            } catch (err) {
+              console.warn(err);
+              it.result = null;
+              errors.push(it.name + "（" + (err && err.message ? err.message : err) + "）");
+            }
+            render();
+            await tick();
+          }
+          setProgress(items.length, items.length);
+          var msg = "完成：" + okCount + " 张达标";
+          if (failCount) msg += "，" + failCount + " 张已尽力仍超标（见卡片说明）";
+          if (errors.length) msg += "；失败：" + errors.join("、");
+          msg += "。可逐张下载，或打包 ZIP。";
+          setStatus(msg, errors.length > 0);
+        } finally {
+          setBusy(false);
+        }
+      });
+
+      zipBtn.addEventListener("click", async function () {
+        if (busy) return;
+        var done = items.filter(function (x) { return x.result; });
+        if (!done.length) return;
+        setBusy(true);
+        try {
+          var entries = [], used = {};
+          for (var i = 0; i < done.length; i++) {
+            var name = done[i].result.name;
+            if (used[name]) {
+              var n = 2, cand;
+              do { cand = name.replace(/(\.[^.]+)$/, " (" + n + ")$1"); n++; } while (used[cand]);
+              name = cand;
+            }
+            used[name] = true;
+            entries.push({ name: name, data: new Uint8Array(await done[i].result.blob.arrayBuffer()) });
+          }
+          downloadBlob(buildZip(entries), "压缩图片_" + entries.length + "张.zip");
+          setStatus("已打包 " + entries.length + " 张，开始下载。");
+        } catch (err) {
+          console.warn(err);
+          setStatus("打包失败：" + (err && err.message ? err.message : err), true);
+        } finally {
+          setBusy(false);
+        }
+      });
+
+      clearBtn.addEventListener("click", function () {
+        if (busy) return;
+        items.slice().forEach(function (it) { removeItem(it.id); });
+        setStatus("");
+      });
+
+      syncChips();
+      render();
+    })();
+  </script>
+</body>
+</html>
