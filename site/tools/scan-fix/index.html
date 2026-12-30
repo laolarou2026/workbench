@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>扫描矫正 · 拍歪的作业拉正变白</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="../../assets/theme.css" />
+  <script src="../../assets/theme.js" defer></script>
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; background: var(--wb-bg, #f2f5fa); color: var(--wb-text, #1b1d21);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      padding: 24px; display: flex; justify-content: center;
+    }
+    .wrap { width: min(1080px, 100%); }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    .sub { opacity: .6; font-size: 13px; margin: 0 0 18px; line-height: 1.6; }
+    .card {
+      background: var(--wb-surface, #fff); border: 1px solid var(--wb-border, #d5dbe6);
+      border-radius: 14px; padding: 18px; margin-bottom: 16px;
+    }
+    .card h2 { font-size: 15px; margin: 0 0 6px; }
+    .desc { font-size: 12.5px; opacity: .6; margin: 0 0 12px; line-height: 1.6; }
+    .drop { border: 1.5px dashed var(--wb-border, #d5dbe6); border-radius: 14px; padding: 22px; text-align: center; cursor: pointer; opacity: .85; transition: .15s; font-size: 14px; }
+    .drop:hover, .drop.drag { border-color: var(--wb-accent, #2563eb); opacity: 1; }
+    .btn { background: var(--wb-accent, #2563eb); color: #fff; border: 0; border-radius: 10px; padding: 9px 16px; font-size: 13.5px; cursor: pointer; }
+    .btn.ghost { background: transparent; color: var(--wb-text); border: 1px solid var(--wb-border); }
+    .btn.small { padding: 6px 12px; font-size: 12.5px; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .row label { font-size: 13px; display: flex; align-items: center; gap: 7px; }
+    select, input[type=text] {
+      background: var(--wb-surface, #fff); color: var(--wb-text, #1b1d21);
+      border: 1px solid var(--wb-border, #d5dbe6); border-radius: 9px; padding: 8px 10px; font-size: 13.5px;
+      font-family: inherit;
+    }
+    input[type=range] { accent-color: var(--wb-accent, #2563eb); }
+    .status { font-size: 13px; opacity: .85; line-height: 1.6; }
+    .status.error { color: #d64545; opacity: 1; }
+    .hint { font-size: 12px; opacity: .55; margin: 8px 0 0; line-height: 1.6; }
+    .empty { opacity: .55; font-size: 13px; padding: 8px 0; line-height: 1.8; }
+    .progress { height: 6px; border-radius: 3px; background: var(--wb-border, #d5dbe6); overflow: hidden; margin: 10px 0 0; display: none; }
+    .progress.on { display: block; }
+    .progress i { display: block; height: 100%; width: 0; background: var(--wb-accent, #2563eb); transition: width .2s; }
+
+    /* 页面列表 */
+    .pagelist { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .pageitem { position: relative; width: 92px; height: 92px; border: 2px solid var(--wb-border, #d5dbe6); border-radius: 10px; overflow: hidden; cursor: grab; background: #e9edf3; }
+    .pageitem.on { border-color: var(--wb-accent, #2563eb); box-shadow: 0 0 0 1px var(--wb-accent, #2563eb); }
+    .pageitem.dragging { opacity: .45; }
+    .pageitem img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+    .pageitem .n { position: absolute; left: 5px; top: 5px; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; border-radius: 6px; padding: 1px 7px; }
+    .pageitem .del { position: absolute; right: 4px; top: 4px; width: 22px; height: 22px; border: 0; border-radius: 6px; background: rgba(0,0,0,.6); color: #fff; font-size: 13px; line-height: 1; cursor: pointer; padding: 0; }
+    .pageitem .del:hover { background: #d64545; }
+
+    /* 四角矫正舞台 */
+    .stagewrap { display: flex; justify-content: center; margin-top: 14px; }
+    .stage { position: relative; display: inline-block; max-width: 100%; line-height: 0; background: #e9edf3; border-radius: 10px; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .stage img { max-width: 100%; max-height: 68vh; display: block; pointer-events: none; }
+    .stage svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .handle {
+      position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%;
+      border: 3px solid #fff; background: var(--wb-accent, #2563eb);
+      box-shadow: 0 1px 6px rgba(0,0,0,.45); cursor: grab; touch-action: none; z-index: 3;
+    }
+    .handle::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #fff; }
+    .handle.dragging { transform: scale(1.35); cursor: grabbing; background: #d64545; }
+
+    /* 增强模式 */
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .chip { border: 1px solid var(--wb-border, #d5dbe6); background: var(--wb-surface, #fff); color: var(--wb-text, #1b1d21); border-radius: 999px; padding: 6px 14px; font-size: 13px; cursor: pointer; }
+    .chip.on { background: var(--wb-accent, #2563eb); border-color: var(--wb-accent, #2563eb); color: #fff; }
+    .chip:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* 对比预览 */
+    .comparewrap { display: flex; justify-content: center; margin-top: 14px; }
+    .compare { position: relative; display: inline-block; max-width: 100%; line-height: 0; background: #fff; border: 1px solid var(--wb-border, #d5dbe6); border-radius: 10px; overflow: hidden; box-shadow: 0 2px 14px rgba(20,30,50,.14); }
+    .compare canvas { max-width: 100%; max-height: 72vh; display: block; }
+    .compare .orig { position: absolute; inset: 0; }
+    .compare .orig canvas { width: 100%; height: 100%; }
+    .compare .divider { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--wb-accent, #2563eb); pointer-events: none; }
+    .compare .tag { position: absolute; top: 8px; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; line-height: 1; padding: 4px 8px; border-radius: 6px; pointer-events: none; }
+    .compare .tag.left { left: 8px; } .compare .tag.right { right: 8px; }
+    @media (max-width: 640px) { body { padding: 14px; } .card { padding: 14px; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>扫描矫正</h1>
+    <p class="sub">手机拍的作业、试卷歪了还有阴影？拖动四个角点拉正，再增白去阴影或变黑白扫描件。全部在本机浏览器处理，图片不上传。</p>
+
+    <section class="card">
+      <h2>1. 添加照片</h2>
+      <p class="desc">可添加多张，每张是一页；缩略图可拖拽调序，点选当前页。手机照片方向会自动校正。</p>
+      <div class="drop" id="drop">点击选择照片，或把多张照片拖到这里，也可直接 Ctrl+V 粘贴图片（支持多选）<input type="file" id="file" accept="image/*" multiple hidden /></div>
+      <div class="pagelist" id="pageList"></div>
+      <p class="empty" id="pageEmpty">还没有照片。拍作业时尽量让整页纸都在画面里、四周留一点桌面，矫正效果最好。</p>
+      <p class="status" id="pageStatus"></p>
+    </section>
+
+    <section class="card">
+      <h2>2. 四角矫正</h2>
+      <p class="desc">把四个圆点拖到纸张的四个角上，下方预览会实时拉正。纸张在深色桌面上时可先试「自动找边」，找不准再手动拖。</p>
+      <div class="row">
+        <button class="btn ghost small" id="autoBtn" disabled>自动找边</button>
+        <button class="btn ghost small" id="resetBtn" disabled>重置角点</button>
+        <button class="btn ghost small" id="rotateBtn" disabled>旋转 90°</button>
+        <label>输出尺寸
+          <select id="sizeMode">
+            <option value="auto">按纸张估算</option>
+            <option value="a4-150">A4 · 150 dpi</option>
+            <option value="a4-300">A4 · 300 dpi</option>
+          </select>
+        </label>
+        <span class="status" id="cornerStatus"></span>
+      </div>
+      <div class="stagewrap">
+        <div class="stage" id="stage" hidden>
+          <img id="stageImg" alt="当前页原图" />
+          <svg id="stageSvg" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <path id="shade" fill="rgba(10,16,30,.45)" fill-rule="evenodd" d=""></path>
+            <polygon id="quad" fill="none" stroke="#2563eb" stroke-width="0.6" points=""></polygon>
+          </svg>
+        </div>
+      </div>
+      <p class="hint" id="stageHint" hidden>角点顺序：左上、右上、右下、左下。拖动时预览为低清版，导出时按高清计算。</p>
+    </section>
+
+    <section class="card">
+      <h2>3. 增强与预览</h2>
+      <p class="desc">每页可单独设增强模式；增白保留彩色（红笔批改还在），黑白扫描适合打印和交作业。拖动对比滑杆可看增强前后。</p>
+      <div class="chips" id="modeChips">
+        <button class="chip" data-mode="none">原图（只矫正）</button>
+        <button class="chip" data-mode="whiten">增白去阴影</button>
+        <button class="chip" data-mode="bw">黑白扫描</button>
+        <button class="chip" data-mode="gray">灰度增强</button>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <label><span id="strengthLabel">强度</span>
+          <input type="range" id="strength" min="0" max="100" value="85" style="width:180px;" />
+          <span id="strengthVal">85</span>
+        </label>
+        <button class="btn ghost small" id="applyAllBtn" disabled>应用到全部页</button>
+        <span class="status" id="modeStatus"></span>
+      </div>
+      <div class="comparewrap">
+        <div class="compare" id="compare" hidden>
+          <canvas id="resultCanvas"></canvas>
+          <div class="orig" id="origWrap"><canvas id="origCanvas"></canvas></div>
+          <div class="divider" id="divider"></div>
+          <span class="tag left">矫正原图</span>
+          <span class="tag right">增强结果</span>
+        </div>
+      </div>
+      <div class="row" id="compareRow" style="margin-top:10px; justify-content:center;" hidden>
+        <label>对比 <input type="range" id="compareRange" min="0" max="100" value="50" style="width:220px;" /></label>
+      </div>
+      <p class="empty" id="previewEmpty">添加照片后，这里显示拉正后的预览。</p>
+    </section>
+
+    <section class="card">
+      <h2>4. 导出</h2>
+      <p class="desc">导出用高清结果（最长边封顶约 2480px）。合成 PDF 时每页一张 A4，图片等比铺放。</p>
+      <div class="row">
+        <label>图片格式
+          <select id="fmt">
+            <option value="jpg">JPG</option>
+            <option value="png">PNG</option>
+          </select>
+        </label>
+        <label>PDF 边距
+          <select id="pdfMargin">
+            <option value="10">小边距 10mm</option>
+            <option value="0">无边距</option>
+            <option value="15">边距 15mm</option>
+          </select>
+        </label>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <button class="btn" id="dlCurrent" disabled>下载当前页</button>
+        <button class="btn ghost" id="dlZip" disabled>全部打包 ZIP</button>
+        <button class="btn ghost" id="dlPdf" disabled>全部合成 PDF</button>
+        <span class="status" id="exportStatus"></span>
+      </div>
+      <div class="progress" id="progress"><i></i></div>
+    </section>
+  </div>
+
+  <script src="../pdf-sign/vendor/pdf-lib.min.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      /* CORE-START 纯算法（不依赖 DOM，可抽出单测） */
+      function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+      function dist(a, b) { var dx = a.x - b.x, dy = a.y - b.y; return Math.sqrt(dx * dx + dy * dy); }
+
+      // 四边形是否凸（角点顺序 左上/右上/右下/左下，叉积同号）
+      function isConvexQuad(p) {
+        var sign = 0;
+        for (var i = 0; i < 4; i++) {
+          var a = p[i], b = p[(i + 1) % 4], c = p[(i + 2) % 4];
+          var cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+          if (Math.abs(cross) < 1e-9) return false;
+          var s = cross > 0 ? 1 : -1;
+          if (sign === 0) sign = s; else if (s !== sign) return false;
+        }
+        return true;
+      }
+
+      // 单应矩阵：求 H 使 dst ≈ H·src（齐次坐标），src/dst 各 4 点。返回 9 元数组或 null
+      function solveHomography(src, dst) {
+        var A = [], b = [];
+        for (var i = 0; i < 4; i++) {
+          var x = src[i].x, y = src[i].y, u = dst[i].x, v = dst[i].y;
+          A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+          A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+        }
+        var n = 8;
+        for (var col = 0; col < n; col++) {
+          var piv = col, best = Math.abs(A[col][col]);
+          for (var r = col + 1; r < n; r++) {
+            if (Math.abs(A[r][col]) > best) { best = Math.abs(A[r][col]); piv = r; }
+          }
+          if (best < 1e-12) return null;
+          if (piv !== col) {
+            var tA = A[col]; A[col] = A[piv]; A[piv] = tA;
+            var tb = b[col]; b[col] = b[piv]; b[piv] = tb;
+          }
+          for (var r2 = 0; r2 < n; r2++) {
+            if (r2 === col) continue;
+            var f = A[r2][col] / A[col][col];
+            if (f === 0) continue;
+            for (var c = col; c < n; c++) A[r2][c] -= f * A[col][c];
+            b[r2] -= f * b[col];
+          }
+        }
+        var h = [];
+        for (var k = 0; k < n; k++) h.push(b[k] / A[k][k]);
+        h.push(1);
+        return h;
+      }
+      function applyHomography(H, x, y) {
+        var w = H[6] * x + H[7] * y + H[8];
+        return { x: (H[0] * x + H[1] * y + H[2]) / w, y: (H[3] * x + H[4] * y + H[5]) / w };
+      }
+
+      // 透视采样：把 src 中 corners（像素坐标 左上/右上/右下/左下）四边形拉正为 outW×outH。
+      // 逆映射 + 双线性插值。可只算 y0..y1 行写入 outData（分块让出主线程用）。
+      function warpRows(src, corners, outW, outH, y0, y1, outData) {
+        var rect = [
+          { x: 0, y: 0 }, { x: outW - 1, y: 0 },
+          { x: outW - 1, y: outH - 1 }, { x: 0, y: outH - 1 }
+        ];
+        var H = solveHomography(rect, corners);
+        if (!H) return false;
+        var sd = src.data, sw = src.width, sh = src.height;
+        var h0 = H[0], h1 = H[1], h2 = H[2], h3 = H[3], h4 = H[4], h5 = H[5], h6 = H[6], h7 = H[7], h8 = H[8];
+        var maxX = sw - 1, maxY = sh - 1;
+        for (var y = y0; y < y1; y++) {
+          // 分子/分母对 x 线性，逐像素增量更新，避免每像素建对象
+          var numX = h1 * y + h2, numY = h4 * y + h5, den = h7 * y + h8;
+          var o = y * outW * 4;
+          for (var x = 0; x < outW; x++, o += 4) {
+            var sx = numX / den, sy = numY / den;
+            numX += h0; numY += h3; den += h6;
+            if (sx < 0) sx = 0; else if (sx > maxX) sx = maxX;
+            if (sy < 0) sy = 0; else if (sy > maxY) sy = maxY;
+            var x0 = sx | 0, y0i = sy | 0;
+            var x1 = x0 < maxX ? x0 + 1 : x0, y1i = y0i < maxY ? y0i + 1 : y0i;
+            var fx = sx - x0, fy = sy - y0i, gx = 1 - fx, gy = 1 - fy;
+            var i00 = (y0i * sw + x0) * 4, i10 = (y0i * sw + x1) * 4;
+            var i01 = (y1i * sw + x0) * 4, i11 = (y1i * sw + x1) * 4;
+            outData[o]     = (sd[i00] * gx + sd[i10] * fx) * gy + (sd[i01] * gx + sd[i11] * fx) * fy;
+            outData[o + 1] = (sd[i00 + 1] * gx + sd[i10 + 1] * fx) * gy + (sd[i01 + 1] * gx + sd[i11 + 1] * fx) * fy;
+            outData[o + 2] = (sd[i00 + 2] * gx + sd[i10 + 2] * fx) * gy + (sd[i01 + 2] * gx + sd[i11 + 2] * fx) * fy;
+            outData[o + 3] = 255;
+          }
+        }
+        return true;
+      }
+      function warpPerspective(src, corners, outW, outH) {
+        var out = new Uint8ClampedArray(outW * outH * 4);
+        if (!warpRows(src, corners, outW, outH, 0, outH, out)) return null;
+        return { data: out, width: outW, height: outH };
+      }
+
+      // 输出尺寸：mode auto 按四边形边长估算；a4-150 / a4-300 按 A4 比例。最长边封顶 maxEdge。
+      function estimateOutputSize(corners, mode, maxEdge) {
+        maxEdge = maxEdge || 2480;
+        var wTop = dist(corners[0], corners[1]), wBot = dist(corners[3], corners[2]);
+        var hLeft = dist(corners[0], corners[3]), hRight = dist(corners[1], corners[2]);
+        var w = Math.max(16, Math.round((wTop + wBot) / 2));
+        var h = Math.max(16, Math.round((hLeft + hRight) / 2));
+        if (mode === "a4-150" || mode === "a4-300") {
+          var dpi = mode === "a4-300" ? 300 : 150;
+          var pw = 210 / 25.4 * dpi, ph = 297 / 25.4 * dpi;
+          if (w > h) { var t = pw; pw = ph; ph = t; }
+          w = pw; h = ph;
+        }
+        var longest = Math.max(w, h);
+        if (longest > maxEdge) {
+          var f = maxEdge / longest;
+          w = w * f; h = h * f;
+        }
+        return { w: Math.max(16, Math.round(w)), h: Math.max(16, Math.round(h)) };
+      }
+
+      function toGray(img) {
+        var n = img.width * img.height, g = new Float32Array(n), d = img.data;
+        for (var i = 0; i < n; i++) {
+          g[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+        }
+        return g;
+      }
+
+      // 增白去阴影：降采样大半径模糊估计背景光照，逐通道除法归一化，strength 0..1 与原图混合。
+      function enhanceWhiten(img, strength) {
+        var w = img.width, h = img.height, d = img.data;
+        var out = new Uint8ClampedArray(d.length);
+        var s = clamp(strength, 0, 1);
+        // 背景图：缩到最长边约 48，再盒式模糊两次
+        var scale = Math.max(1, Math.round(Math.max(w, h) / 48));
+        var bw = Math.max(2, Math.ceil(w / scale)), bh = Math.max(2, Math.ceil(h / scale));
+        var bg = new Float32Array(bw * bh * 3);
+        // 抽样估计背景（每格取中心附近 2×2 平均），不必扫全图
+        for (var by = 0; by < bh; by++) {
+          var cy = Math.min(h - 2, Math.round((by + 0.5) * scale));
+          for (var bx = 0; bx < bw; bx++) {
+            var cx = Math.min(w - 2, Math.round((bx + 0.5) * scale));
+            var bi = (by * bw + bx) * 3;
+            for (var ch0 = 0; ch0 < 3; ch0++) {
+              bg[bi + ch0] = (d[(cy * w + cx) * 4 + ch0] + d[(cy * w + cx + 1) * 4 + ch0] +
+                              d[((cy + 1) * w + cx) * 4 + ch0] + d[((cy + 1) * w + cx + 1) * 4 + ch0]) / 4;
+            }
+          }
+        }
+        for (var pass = 0; pass < 2; pass++) {
+          var tmp = new Float32Array(bg.length);
+          for (var yy = 0; yy < bh; yy++) for (var xx = 0; xx < bw; xx++) {
+            var sum0 = 0, sum1 = 0, sum2 = 0, n2 = 0;
+            for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) {
+              var nx = clamp(xx + dx, 0, bw - 1), ny = clamp(yy + dy, 0, bh - 1);
+              var ni = (ny * bw + nx) * 3;
+              sum0 += bg[ni]; sum1 += bg[ni + 1]; sum2 += bg[ni + 2]; n2++;
+            }
+            var oi = (yy * bw + xx) * 3;
+            tmp[oi] = sum0 / n2; tmp[oi + 1] = sum1 / n2; tmp[oi + 2] = sum2 / n2;
+          }
+          bg = tmp;
+        }
+        // 预计算每列的背景插值位置，内层循环只做算术
+        var colX0 = new Int32Array(w), colTx = new Float32Array(w);
+        for (var cx2 = 0; cx2 < w; cx2++) {
+          var fx0 = clamp((cx2 + 0.5) / scale - 0.5, 0, bw - 1);
+          colX0[cx2] = Math.floor(fx0);
+          colTx[cx2] = fx0 - colX0[cx2];
+        }
+        for (var y2 = 0; y2 < h; y2++) {
+          var fy = clamp((y2 + 0.5) / scale - 0.5, 0, bh - 1);
+          var y0 = Math.floor(fy), y1 = Math.min(y0 + 1, bh - 1), ty = fy - y0, gy = 1 - ty;
+          var row0 = y0 * bw * 3, row1 = y1 * bw * 3;
+          var o = y2 * w * 4;
+          for (var x2 = 0; x2 < w; x2++, o += 4) {
+            var x0 = colX0[x2], tx = colTx[x2], gx = 1 - tx;
+            var x1 = x0 < bw - 1 ? x0 + 1 : x0;
+            for (var ch = 0; ch < 3; ch++) {
+              var bgv = (bg[row0 + x0 * 3 + ch] * gx + bg[row0 + x1 * 3 + ch] * tx) * gy +
+                        (bg[row1 + x0 * 3 + ch] * gx + bg[row1 + x1 * 3 + ch] * tx) * ty;
+              var norm = d[o + ch] / (bgv > 24 ? bgv : 24) * 255;
+              if (norm > 255) norm = 255;
+              out[o + ch] = d[o + ch] + (norm - d[o + ch]) * s;
+            }
+            out[o + 3] = 255;
+          }
+        }
+        return { data: out, width: w, height: h };
+      }
+
+      // 黑白扫描：积分图自适应阈值，offset 越大越容易判黑（线条更粗）。
+      function adaptiveThreshold(img, offset) {
+        var w = img.width, h = img.height;
+        var g = toGray(img);
+        var integral = new Float64Array((w + 1) * (h + 1));
+        for (var y = 0; y < h; y++) {
+          var rowSum = 0;
+          for (var x = 0; x < w; x++) {
+            rowSum += g[y * w + x];
+            integral[(y + 1) * (w + 1) + x + 1] = integral[y * (w + 1) + x + 1] + rowSum;
+          }
+        }
+        var radius = clamp(Math.round(Math.min(w, h) / 24), 8, 60);
+        var out = new Uint8ClampedArray(w * h * 4);
+        var stride = w + 1;
+        for (var yy = 0; yy < h; yy++) {
+          var yA = Math.max(0, yy - radius), yB = Math.min(h - 1, yy + radius);
+          var topOff = yA * stride, botOff = (yB + 1) * stride, winH = yB - yA + 1;
+          var rowBase = yy * w, o = rowBase * 4;
+          for (var xx = 0; xx < w; xx++, o += 4) {
+            var xA = xx - radius; if (xA < 0) xA = 0;
+            var xB = xx + radius; if (xB > w - 1) xB = w - 1;
+            var sum = integral[botOff + xB + 1] - integral[topOff + xB + 1]
+                    - integral[botOff + xA] + integral[topOff + xA];
+            var mean = sum / ((xB - xA + 1) * winH);
+            var v = g[rowBase + xx] < mean - offset ? 0 : 255;
+            out[o] = v; out[o + 1] = v; out[o + 2] = v; out[o + 3] = 255;
+          }
+        }
+        return { data: out, width: w, height: h };
+      }
+
+      // 灰度增强：灰度化 + 1%/99% 分位对比度拉伸，strength 0..1 混合。
+      function grayContrast(img, strength) {
+        var w = img.width, h = img.height, n = w * h;
+        var g = toGray(img);
+        var hist = new Uint32Array(256);
+        for (var i = 0; i < n; i++) hist[clamp(Math.round(g[i]), 0, 255)]++;
+        function pct(p) {
+          var need = n * p, acc = 0;
+          for (var v = 0; v < 256; v++) { acc += hist[v]; if (acc >= need) return v; }
+          return 255;
+        }
+        var lo = pct(0.01), hi = pct(0.99);
+        if (hi - lo < 16) { lo = Math.max(0, lo - 8); hi = Math.min(255, hi + 8); }
+        var s = clamp(strength, 0, 1);
+        var out = new Uint8ClampedArray(n * 4);
+        for (var j = 0; j < n; j++) {
+          var stretched = clamp((g[j] - lo) / (hi - lo) * 255, 0, 255);
+          var v2 = g[j] * (1 - s) + stretched * s;
+          out[j * 4] = v2; out[j * 4 + 1] = v2; out[j * 4 + 2] = v2; out[j * 4 + 3] = 255;
+        }
+        return { data: out, width: w, height: h };
+      }
+
+      function applyEnhance(img, mode, param) {
+        if (mode === "whiten") return enhanceWhiten(img, clamp(param / 100, 0, 1));
+        if (mode === "bw") return adaptiveThreshold(img, (param - 50) * 0.6 + 12);
+        if (mode === "gray") return grayContrast(img, clamp(param / 100, 0, 1));
+        return { data: new Uint8ClampedArray(img.data), width: img.width, height: img.height };
+      }
+
+      // 自动找边（尽力而为）：降采样灰度 Otsu 二值化，两种极性各取最大连通域，
+      // 用极值点估四角并校验。成功返回归一化四角 [{x,y}×4]，失败返回 null。
+      function otsuThreshold(gray) {
+        var hist = new Uint32Array(256), n = gray.length;
+        for (var i = 0; i < n; i++) hist[clamp(Math.round(gray[i]), 0, 255)]++;
+        var sum = 0;
+        for (var v = 0; v < 256; v++) sum += v * hist[v];
+        var sumB = 0, wB = 0, best = -1, thr = 127;
+        for (var t = 0; t < 256; t++) {
+          wB += hist[t];
+          if (!wB) continue;
+          var wF = n - wB;
+          if (!wF) break;
+          sumB += t * hist[t];
+          var mB = sumB / wB, mF = (sum - sumB) / wF;
+          var between = wB * wF * (mB - mF) * (mB - mF);
+          if (between > best) { best = between; thr = t; }
+        }
+        return thr;
+      }
+      function largestComponent(mask, w, h) {
+        var seen = new Uint8Array(w * h), best = null;
+        for (var start = 0; start < w * h; start++) {
+          if (!mask[start] || seen[start]) continue;
+          var stack = [start], pts = [];
+          seen[start] = 1;
+          while (stack.length) {
+            var cur = stack.pop();
+            pts.push(cur);
+            var cx = cur % w, cy = (cur / w) | 0;
+            var nb = [cx > 0 ? cur - 1 : -1, cx < w - 1 ? cur + 1 : -1,
+                      cy > 0 ? cur - w : -1, cy < h - 1 ? cur + w : -1];
+            for (var k = 0; k < 4; k++) {
+              var ni = nb[k];
+              if (ni >= 0 && mask[ni] && !seen[ni]) { seen[ni] = 1; stack.push(ni); }
+            }
+          }
+          if (!best || pts.length > best.length) best = pts;
+        }
+        return best;
+      }
+      function quadArea(p) {
+        var a = 0;
+        for (var i = 0; i < 4; i++) {
+          var q = p[(i + 1) % 4];
+          a += p[i].x * q.y - q.x * p[i].y;
+        }
+        return Math.abs(a) / 2;
+      }
+      function autoFindCorners(img) {
+        var w = img.width, h = img.height;
+        if (w < 40 || h < 40) return null;
+        var gray = toGray(img);
+        var thr = otsuThreshold(gray);
+        var bestQuad = null, bestScore = 0;
+        for (var pol = 0; pol < 2; pol++) {
+          var mask = new Uint8Array(w * h);
+          for (var i = 0; i < w * h; i++) mask[i] = (pol === 0 ? gray[i] > thr : gray[i] <= thr) ? 1 : 0;
+          var comp = largestComponent(mask, w, h);
+          if (!comp) continue;
+          var ratio = comp.length / (w * h);
+          if (ratio < 0.18 || ratio > 0.94) continue;
+          var tl = null, tr = null, br = null, bl = null;
+          var minS = 1e9, maxS = -1e9, minD = 1e9, maxD = -1e9;
+          for (var j = 0; j < comp.length; j++) {
+            var px = comp[j] % w, py = (comp[j] / w) | 0;
+            var s2 = px + py, d2 = px - py;
+            if (s2 < minS) { minS = s2; tl = { x: px, y: py }; }
+            if (s2 > maxS) { maxS = s2; br = { x: px, y: py }; }
+            if (d2 > maxD) { maxD = d2; tr = { x: px, y: py }; }
+            if (d2 < minD) { minD = d2; bl = { x: px, y: py }; }
+          }
+          var quad = [tl, tr, br, bl];
+          if (!isConvexQuad(quad)) continue;
+          var qa = quadArea(quad) / (w * h);
+          if (qa < 0.15 || qa > 0.98) continue;
+          // 四边形面积应接近连通域面积（纸张接近矩形），差太多说明抓错了东西
+          var fill = comp.length / Math.max(1, quadArea(quad));
+          if (fill < 0.72) continue;
+          var score = fill * (1 - Math.abs(ratio - 0.6));
+          if (score > bestScore) {
+            bestScore = score;
+            bestQuad = quad.map(function (p) { return { x: p.x / (w - 1), y: p.y / (h - 1) }; });
+          }
+        }
+        return bestQuad;
+      }
+      /* CORE-END */
+
+      function $(s) { return document.querySelector(s); }
+      var drop = $("#drop"), fileInput = $("#file"), pageList = $("#pageList"),
+          pageEmpty = $("#pageEmpty"), pageStatus = $("#pageStatus"),
+          stage = $("#stage"), stageImg = $("#stageImg"), shade = $("#shade"), quadEl = $("#quad"),
+          stageHint = $("#stageHint"), cornerStatus = $("#cornerStatus"),
+          autoBtn = $("#autoBtn"), resetBtn = $("#resetBtn"), rotateBtn = $("#rotateBtn"),
+          sizeMode = $("#sizeMode"), modeChips = $("#modeChips"),
+          strength = $("#strength"), strengthVal = $("#strengthVal"), strengthLabel = $("#strengthLabel"),
+          applyAllBtn = $("#applyAllBtn"), modeStatus = $("#modeStatus"),
+          compare = $("#compare"), resultCanvas = $("#resultCanvas"), origCanvas = $("#origCanvas"),
+          origWrap = $("#origWrap"), divider = $("#divider"),
+          compareRow = $("#compareRow"), compareRange = $("#compareRange"),
+          previewEmpty = $("#previewEmpty"),
+          dlCurrent = $("#dlCurrent"), dlZip = $("#dlZip"), dlPdf = $("#dlPdf"),
+          exportStatus = $("#exportStatus"), progress = $("#progress");
+
+      var pages = [], seq = 0, cur = null, busy = false;
+      var MODE_LABEL = { none: "原图", whiten: "增白去阴影", bw: "黑白扫描", gray: "灰度增强" };
+      var DEFAULT_PARAMS = { whiten: 85, bw: 50, gray: 70 };
+
+      function setStatus(el, msg, isErr) {
+        el.textContent = msg || "";
+        el.className = "status" + (isErr ? " error" : "");
+      }
+      function tick() { return new Promise(function (r) { setTimeout(r, 0); }); }
+      function defaultCorners() {
+        return [
+          { x: 0.04, y: 0.04 }, { x: 0.96, y: 0.04 },
+          { x: 0.96, y: 0.96 }, { x: 0.04, y: 0.96 }
+        ];
+      }
+      function fitSize(w, h, maxEdge) {
+        var f = Math.min(1, maxEdge / Math.max(w, h));
+        return { w: Math.max(1, Math.round(w * f)), h: Math.max(1, Math.round(h * f)) };
+      }
+      function downloadBlob(blob, name) {
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      }
+      function baseName(name) {
+        return (name || "照片").replace(/\.[a-z0-9]+$/i, "").replace(/[\\/:*?"<>|]/g, "_") || "照片";
+      }
+
+      // ---------- 载入（EXIF 方向自动校正，最长边封顶 3000 防内存爆） ----------
+      async function loadBitmap(file) {
+        if (window.createImageBitmap) {
+          try { return await createImageBitmap(file, { imageOrientation: "from-image" }); }
+          catch (e1) {
+            try { return await createImageBitmap(file); } catch (e2) { /* 回退 Image */ }
+          }
+        }
+        var url = URL.createObjectURL(file);
+        return await new Promise(function (res, rej) {
+          var im = new Image();
+          im.onload = function () { res(im); };
+          im.onerror = rej;
+          im.src = url;
+        });
+      }
+      function bitmapToCanvas(bmp) {
+        var w = bmp.naturalWidth || bmp.width, h = bmp.naturalHeight || bmp.height;
+        var f = fitSize(w, h, 3000);
+        var cv = document.createElement("canvas"); cv.width = f.w; cv.height = f.h;
+        var ctx = cv.getContext("2d");
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, f.w, f.h);
+        ctx.drawImage(bmp, 0, 0, f.w, f.h);
+        return cv;
+      }
+      function thumbOf(canvas) {
+        var f = fitSize(canvas.width, canvas.height, 220);
+        var cv = document.createElement("canvas"); cv.width = f.w; cv.height = f.h;
+        cv.getContext("2d").drawImage(canvas, 0, 0, f.w, f.h);
+        return cv.toDataURL("image/jpeg", 0.8);
+      }
+
+      async function addFiles(fileList) {
+        var arr = Array.prototype.slice.call(fileList).filter(function (f) { return /^image\//.test(f.type || ""); });
+        if (!arr.length) { setStatus(pageStatus, "没有可用的图片文件。", true); return; }
+        setStatus(pageStatus, "正在读取照片…");
+        var added = 0, firstNew = null;
+        for (var i = 0; i < arr.length; i++) {
+          try {
+            var bmp = await loadBitmap(arr[i]);
+            var canvas = bitmapToCanvas(bmp);
+            if (bmp.close) bmp.close();
+            var page = {
+              id: ++seq, name: arr[i].name || "照片", canvas: canvas,
+              thumb: thumbOf(canvas), corners: defaultCorners(),
+              mode: "whiten", params: Object.assign({}, DEFAULT_PARAMS), srcData: null
+            };
+            pages.push(page);
+            if (!firstNew) firstNew = page;
+            added++;
+          } catch (e) { console.error(e); }
+        }
+        if (added) {
+          selectPage(firstNew);
+          setStatus(pageStatus, "已添加 " + added + " 页，共 " + pages.length + " 页。把四个圆点拖到纸张四角。");
+        } else setStatus(pageStatus, "图片读取失败，换一张试试。", true);
+        renderPages();
+      }
+
+      drop.addEventListener("click", function () { fileInput.click(); });
+      drop.addEventListener("dragover", function (e) { e.preventDefault(); drop.classList.add("drag"); });
+      drop.addEventListener("dragleave", function () { drop.classList.remove("drag"); });
+      drop.addEventListener("drop", function (e) {
+        e.preventDefault(); drop.classList.remove("drag");
+        if (e.dataTransfer.files) addFiles(e.dataTransfer.files);
+      });
+      fileInput.addEventListener("change", function () {
+        if (fileInput.files.length) addFiles(fileInput.files);
+        fileInput.value = "";
+      });
+
+      // ---- Ctrl+V / Cmd+V 粘贴图片（与其他图片工具同一套写法）----
+      function isEditableTarget(t) {
+        return !!(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "")));
+      }
+      function pastedImageFiles(e) {
+        var cd = e.clipboardData; if (!cd) return [];
+        var raw = [];
+        if (cd.files && cd.files.length) raw = Array.prototype.slice.call(cd.files);
+        else if (cd.items) {
+          for (var i = 0; i < cd.items.length; i++) {
+            if (cd.items[i].kind === "file") { var f = cd.items[i].getAsFile(); if (f) raw.push(f); }
+          }
+        }
+        var imgs = raw.filter(function (f) { return /^image\//.test(f.type || ""); });
+        if (!imgs.length) return [];
+        var d = new Date(), pad = function (n) { return (n < 10 ? "0" : "") + n; };
+        var stamp = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "_" + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+        var exts = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "image/bmp": "bmp", "image/avif": "avif", "image/svg+xml": "svg" };
+        return imgs.map(function (f, idx) {
+          if (f.name && !/^image\.[a-z0-9]+$/i.test(f.name)) return f;
+          var name = "粘贴图片_" + stamp + (imgs.length > 1 ? "_" + (idx + 1) : "") + "." + (exts[f.type] || "png");
+          try { return new File([f], name, { type: f.type, lastModified: Date.now() }); } catch (err) { return f; }
+        });
+      }
+      document.addEventListener("paste", function (e) {
+        if (isEditableTarget(e.target)) return;
+        var files = pastedImageFiles(e);
+        if (!files.length) return;
+        e.preventDefault();
+        addFiles(files);
+      });
+
+      // ---------- 页面列表（点选 / 删除 / 拖拽调序） ----------
+      function renderPages() {
+        pageList.innerHTML = "";
+        pageEmpty.hidden = pages.length > 0;
+        pages.forEach(function (p, i) {
+          var d = document.createElement("div");
+          d.className = "pageitem" + (cur && cur.id === p.id ? " on" : "");
+          d.title = p.name + "（" + MODE_LABEL[p.mode] + "）";
+          d.setAttribute("draggable", "true");
+          d.dataset.idx = String(i);
+          d.innerHTML = '<img alt="" /><span class="n">' + (i + 1) + '</span><button class="del" title="删除这一页">×</button>';
+          d.querySelector("img").src = p.thumb;
+          d.addEventListener("click", function () { selectPage(p); });
+          d.querySelector(".del").addEventListener("click", function (e) {
+            e.stopPropagation();
+            pages = pages.filter(function (x) { return x.id !== p.id; });
+            if (cur && cur.id === p.id) cur = pages[Math.min(i, pages.length - 1)] || null;
+            if (cur) selectPage(cur); else clearStage();
+            renderPages(); syncButtons();
+            setStatus(pageStatus, pages.length ? "已删除，共 " + pages.length + " 页。" : "");
+          });
+          d.addEventListener("dragstart", function (e) {
+            d.classList.add("dragging");
+            e.dataTransfer.effectAllowed = "move";
+            try { e.dataTransfer.setData("text/plain", String(i)); } catch (err) { void err; }
+          });
+          d.addEventListener("dragend", function () { d.classList.remove("dragging"); renderPages(); });
+          pageList.appendChild(d);
+        });
+        syncButtons();
+      }
+      pageList.addEventListener("dragover", function (e) {
+        e.preventDefault();
+        var dragging = pageList.querySelector(".dragging"); if (!dragging) return;
+        var after = getDragAfter(e.clientX, e.clientY, dragging);
+        if (after == null) pageList.appendChild(dragging);
+        else if (after !== dragging) pageList.insertBefore(dragging, after);
+      });
+      pageList.addEventListener("drop", function (e) {
+        e.preventDefault();
+        var domIds = Array.prototype.map.call(pageList.querySelectorAll(".pageitem"), function (c) { return parseInt(c.dataset.idx, 10); });
+        var next = domIds.map(function (i) { return pages[i]; });
+        if (next.length === pages.length && next.every(function (p) { return p; })) pages = next;
+        renderPages();
+      });
+      function getDragAfter(x, y, dragging) {
+        var els = Array.prototype.slice.call(pageList.querySelectorAll(".pageitem:not(.dragging)"));
+        var best = null, bestD = Infinity, bestRect = null;
+        els.forEach(function (el) {
+          var b = el.getBoundingClientRect();
+          var dd = Math.hypot(x - (b.left + b.width / 2), y - (b.top + b.height / 2));
+          if (dd < bestD) { bestD = dd; best = el; bestRect = b; }
+        });
+        if (!best) return null;
+        var before = y < bestRect.top ? true
+          : y > bestRect.bottom ? false
+          : x <= bestRect.left + bestRect.width / 2;
+        if (before) return best;
+        var nxt = best.nextElementSibling;
+        while (nxt && nxt === dragging) nxt = nxt.nextElementSibling;
+        return nxt;
+      }
+
+      function syncButtons() {
+        var has = pages.length > 0 && !!cur;
+        autoBtn.disabled = !has || busy;
+        resetBtn.disabled = !has || busy;
+        rotateBtn.disabled = !has || busy;
+        applyAllBtn.disabled = !has || busy;
+        dlCurrent.disabled = !has || busy;
+        dlZip.disabled = !pages.length || busy;
+        dlPdf.disabled = !pages.length || busy;
+        Array.prototype.forEach.call(modeChips.querySelectorAll(".chip"), function (c) { c.disabled = !has || busy; });
+        strength.disabled = !has || busy || (cur && cur.mode === "none");
+      }
+
+      // ---------- 四角舞台 ----------
+      var handles = [];
+      var CORNER_NAMES = ["左上", "右上", "右下", "左下"];
+      for (var hi = 0; hi < 4; hi++) {
+        var hd = document.createElement("div");
+        hd.className = "handle";
+        hd.title = CORNER_NAMES[hi] + "角";
+        hd.dataset.idx = String(hi);
+        stage.appendChild(hd);
+        handles.push(hd);
+      }
+      function drawQuad() {
+        if (!cur) return;
+        var pts = cur.corners.map(function (p) { return (p.x * 100) + "," + (p.y * 100); }).join(" ");
+        quadEl.setAttribute("points", pts);
+        shade.setAttribute("d",
+          "M0,0 H100 V100 H0 Z M" +
+          cur.corners.map(function (p) { return (p.x * 100) + "," + (p.y * 100); }).join(" L") + " Z");
+        handles.forEach(function (hd, i) {
+          hd.style.left = (cur.corners[i].x * 100) + "%";
+          hd.style.top = (cur.corners[i].y * 100) + "%";
+        });
+      }
+      function selectPage(p) {
+        cur = p;
+        stage.hidden = false;
+        stageHint.hidden = false;
+        stageImg.src = p.canvas.toDataURL("image/jpeg", 0.88);
+        drawQuad();
+        syncModeUI();
+        renderPages();
+        schedulePreview(0);
+      }
+      function clearStage() {
+        stage.hidden = true;
+        stageHint.hidden = true;
+        compare.hidden = true;
+        compareRow.hidden = true;
+        previewEmpty.hidden = false;
+        syncButtons();
+      }
+
+      var dragCorner = -1, lastValidCorners = null;
+      handles.forEach(function (hd, i) {
+        hd.addEventListener("pointerdown", function (e) {
+          if (!cur || busy) return;
+          e.preventDefault();
+          dragCorner = i;
+          lastValidCorners = cur.corners.map(function (p) { return { x: p.x, y: p.y }; });
+          hd.classList.add("dragging");
+          hd.setPointerCapture(e.pointerId);
+        });
+        hd.addEventListener("pointermove", function (e) {
+          if (dragCorner !== i || !cur) return;
+          var r = stage.getBoundingClientRect();
+          cur.corners[i] = {
+            x: clamp((e.clientX - r.left) / r.width, 0, 1),
+            y: clamp((e.clientY - r.top) / r.height, 0, 1)
+          };
+          drawQuad();
+          if (isConvexQuad(cur.corners)) schedulePreview(140);
+        });
+        function endDrag() {
+          if (dragCorner !== i) return;
+          dragCorner = -1;
+          hd.classList.remove("dragging");
+          if (cur && !isConvexQuad(cur.corners)) {
+            cur.corners = lastValidCorners;
+            drawQuad();
+            setStatus(cornerStatus, "四个角点交叉了，已恢复到拖动前的位置。", true);
+          } else setStatus(cornerStatus, "");
+          schedulePreview(0);
+        }
+        hd.addEventListener("pointerup", endDrag);
+        hd.addEventListener("pointercancel", endDrag);
+      });
+
+      resetBtn.addEventListener("click", function () {
+        if (!cur) return;
+        cur.corners = defaultCorners();
+        drawQuad();
+        setStatus(cornerStatus, "角点已重置。");
+        schedulePreview(0);
+      });
+      rotateBtn.addEventListener("click", function () {
+        if (!cur || busy) return;
+        var src = cur.canvas;
+        var cv = document.createElement("canvas");
+        cv.width = src.height; cv.height = src.width;
+        var ctx = cv.getContext("2d");
+        ctx.translate(cv.width / 2, cv.height / 2);
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(src, -src.width / 2, -src.height / 2);
+        cur.canvas = cv;
+        cur.thumb = thumbOf(cv);
+        cur.srcData = null;
+        // 角点随图顺时针旋转：(x,y) -> (1-y, x)，再按左上/右上/右下/左下重排
+        var t = cur.corners.map(function (p) { return { x: 1 - p.y, y: p.x }; });
+        cur.corners = [t[3], t[0], t[1], t[2]];
+        stageImg.src = cv.toDataURL("image/jpeg", 0.88);
+        drawQuad();
+        renderPages();
+        schedulePreview(0);
+      });
+      autoBtn.addEventListener("click", function () {
+        if (!cur || busy) return;
+        setStatus(cornerStatus, "正在找纸张边缘…");
+        setTimeout(function () {
+          var f = fitSize(cur.canvas.width, cur.canvas.height, 320);
+          var cv = document.createElement("canvas"); cv.width = f.w; cv.height = f.h;
+          var ctx = cv.getContext("2d");
+          ctx.drawImage(cur.canvas, 0, 0, f.w, f.h);
+          var data = ctx.getImageData(0, 0, f.w, f.h);
+          var found = autoFindCorners({ data: data.data, width: f.w, height: f.h });
+          if (found && isConvexQuad(found)) {
+            cur.corners = found;
+            drawQuad();
+            setStatus(cornerStatus, "已自动找到纸张四角，不准可手动微拖。");
+            schedulePreview(0);
+          } else {
+            setStatus(cornerStatus, "没找到清晰的纸张边缘（纸和桌面颜色太接近或纸占满画面），请手动拖四个角点。", true);
+          }
+        }, 30);
+      });
+      sizeMode.addEventListener("change", function () { schedulePreview(0); });
+
+      // ---------- 增强模式 ----------
+      function syncModeUI() {
+        if (!cur) return;
+        Array.prototype.forEach.call(modeChips.querySelectorAll(".chip"), function (c) {
+          c.classList.toggle("on", c.dataset.mode === cur.mode);
+        });
+        var param = cur.mode === "none" ? 0 : cur.params[cur.mode];
+        strength.value = param;
+        strengthVal.textContent = cur.mode === "none" ? "—" : param;
+        strengthLabel.textContent = cur.mode === "bw" ? "黑白强度" : "强度";
+        syncButtons();
+      }
+      modeChips.addEventListener("click", function (e) {
+        var chip = e.target.closest ? e.target.closest(".chip") : null;
+        if (!chip || !cur || busy) return;
+        cur.mode = chip.dataset.mode;
+        syncModeUI();
+        renderPages();
+        schedulePreview(0);
+      });
+      strength.addEventListener("input", function () {
+        if (!cur || cur.mode === "none") return;
+        cur.params[cur.mode] = parseInt(strength.value, 10);
+        strengthVal.textContent = strength.value;
+        schedulePreview(160);
+      });
+      applyAllBtn.addEventListener("click", function () {
+        if (!cur) return;
+        pages.forEach(function (p) {
+          p.mode = cur.mode;
+          p.params = Object.assign({}, cur.params);
+        });
+        renderPages();
+        setStatus(modeStatus, "已把「" + MODE_LABEL[cur.mode] + "」应用到全部 " + pages.length + " 页（角点各页保留）。");
+      });
+
+      // ---------- 预览（低清实时，导出高清） ----------
+      function srcDataOf(page) {
+        if (!page.srcData) {
+          var ctx = page.canvas.getContext("2d");
+          var d = ctx.getImageData(0, 0, page.canvas.width, page.canvas.height);
+          page.srcData = { data: d.data, width: page.canvas.width, height: page.canvas.height };
+        }
+        return page.srcData;
+      }
+      function cornersPx(page) {
+        return page.corners.map(function (p) {
+          return { x: p.x * (page.canvas.width - 1), y: p.y * (page.canvas.height - 1) };
+        });
+      }
+      var previewTimer = null, previewSeq = 0;
+      function schedulePreview(delay) {
+        if (previewTimer) clearTimeout(previewTimer);
+        previewTimer = setTimeout(renderPreview, delay || 0);
+      }
+      function renderPreview() {
+        if (!cur) return;
+        var mySeq = ++previewSeq;
+        var page = cur;
+        var size = estimateOutputSize(cornersPx(page), sizeMode.value, 2480);
+        var f = fitSize(size.w, size.h, 760);
+        var warped = warpPerspective(srcDataOf(page), cornersPx(page), f.w, f.h);
+        if (!warped || mySeq !== previewSeq) return;
+        var enhanced = applyEnhance(warped, page.mode, page.mode === "none" ? 0 : page.params[page.mode]);
+        [resultCanvas, origCanvas].forEach(function (cv) { cv.width = f.w; cv.height = f.h; });
+        resultCanvas.getContext("2d").putImageData(new ImageData(enhanced.data, f.w, f.h), 0, 0);
+        origCanvas.getContext("2d").putImageData(new ImageData(warped.data, f.w, f.h), 0, 0);
+        compare.hidden = false;
+        compareRow.hidden = false;
+        previewEmpty.hidden = true;
+        updateCompare();
+        setStatus(modeStatus, "当前页：" + MODE_LABEL[page.mode] + "，导出尺寸约 " + size.w + " × " + size.h + " px。");
+      }
+      function updateCompare() {
+        var v = parseInt(compareRange.value, 10);
+        origWrap.style.clipPath = "inset(0 " + (100 - v) + "% 0 0)";
+        divider.style.left = v + "%";
+      }
+      compareRange.addEventListener("input", updateCompare);
+
+      // ---------- 高清导出 ----------
+      async function renderPageHiRes(page, onProgress) {
+        var size = estimateOutputSize(cornersPx(page), sizeMode.value, 2480);
+        var out = new Uint8ClampedArray(size.w * size.h * 4);
+        var src = srcDataOf(page), corners = cornersPx(page);
+        var chunk = 160;
+        for (var y = 0; y < size.h; y += chunk) {
+          if (!warpRows(src, corners, size.w, size.h, y, Math.min(size.h, y + chunk), out)) {
+            throw new Error("角点位置无效，无法矫正");
+          }
+          if (onProgress) onProgress(Math.min(1, (y + chunk) / size.h));
+          await tick();
+        }
+        var warped = { data: out, width: size.w, height: size.h };
+        var enhanced = applyEnhance(warped, page.mode, page.mode === "none" ? 0 : page.params[page.mode]);
+        var cv = document.createElement("canvas");
+        cv.width = size.w; cv.height = size.h;
+        cv.getContext("2d").putImageData(new ImageData(enhanced.data, size.w, size.h), 0, 0);
+        return cv;
+      }
+      function canvasBlob(cv, fmt) {
+        return new Promise(function (res, rej) {
+          cv.toBlob(function (b) { b ? res(b) : rej(new Error("图片生成失败")); },
+            fmt === "png" ? "image/png" : "image/jpeg", 0.92);
+        });
+      }
+      function setBusy(on, msg) {
+        busy = on;
+        progress.className = "progress" + (on ? " on" : "");
+        if (!on) progress.querySelector("i").style.width = "0";
+        if (msg != null) setStatus(exportStatus, msg);
+        syncButtons();
+      }
+      function setProgress(frac) {
+        progress.querySelector("i").style.width = Math.round(clamp(frac, 0, 1) * 100) + "%";
+      }
+
+      dlCurrent.addEventListener("click", async function () {
+        if (!cur || busy) return;
+        var fmt = $("#fmt").value;
+        setBusy(true, "正在生成高清图…");
+        try {
+          var cv = await renderPageHiRes(cur, setProgress);
+          var blob = await canvasBlob(cv, fmt);
+          downloadBlob(blob, baseName(cur.name) + "_矫正." + fmt);
+          setBusy(false, "已下载当前页（" + cv.width + " × " + cv.height + "）。");
+        } catch (e) {
+          console.error(e);
+          setBusy(false, "导出失败：" + e.message, true);
+          setStatus(exportStatus, "导出失败：" + e.message, true);
+        }
+      });
+
+      // ZIP（store 模式，与图片切割/PDF 工具箱同一套）
+      function crc32(data) {
+        var table = crc32.table;
+        if (!table) {
+          table = crc32.table = [];
+          for (var n = 0; n < 256; n++) {
+            var c = n;
+            for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+            table[n] = c >>> 0;
+          }
+        }
+        var crc = 0xFFFFFFFF;
+        for (var i = 0; i < data.length; i++) crc = table[(crc ^ data[i]) & 0xFF] ^ (crc >>> 8);
+        return (crc ^ 0xFFFFFFFF) >>> 0;
+      }
+      function buildZip(entries) {
+        var now = new Date();
+        var dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+        var dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+        var chunks = [], central = [], offset = 0, enc = new TextEncoder();
+        entries.forEach(function (e) {
+          var name = enc.encode(e.name), crc = crc32(e.data), size = e.data.length;
+          var lh = new Uint8Array(30 + name.length), lv = new DataView(lh.buffer);
+          lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true);
+          lv.setUint16(8, 0, true); lv.setUint16(10, dosTime, true); lv.setUint16(12, dosDate, true);
+          lv.setUint32(14, crc, true); lv.setUint32(18, size, true); lv.setUint32(22, size, true);
+          lv.setUint16(26, name.length, true); lv.setUint16(28, 0, true);
+          lh.set(name, 30);
+          var ch = new Uint8Array(46 + name.length), cv = new DataView(ch.buffer);
+          cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true); cv.setUint16(10, 0, true);
+          cv.setUint16(12, dosTime, true); cv.setUint16(14, dosDate, true);
+          cv.setUint32(16, crc, true); cv.setUint32(20, size, true); cv.setUint32(24, size, true);
+          cv.setUint16(28, name.length, true); cv.setUint32(42, offset, true);
+          ch.set(name, 46);
+          chunks.push(lh, e.data); central.push(ch); offset += lh.length + size;
+        });
+        var centralSize = central.reduce(function (s, c) { return s + c.length; }, 0);
+        var eocd = new Uint8Array(22), ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(8, entries.length, true); ev.setUint16(10, entries.length, true);
+        ev.setUint32(12, centralSize, true); ev.setUint32(16, offset, true);
+        return new Blob(chunks.concat(central, [eocd]), { type: "application/zip" });
+      }
+
+      dlZip.addEventListener("click", async function () {
+        if (!pages.length || busy) return;
+        var fmt = $("#fmt").value;
+        setBusy(true, "正在逐页矫正打包…");
+        try {
+          var entries = [], used = {};
+          for (var i = 0; i < pages.length; i++) {
+            setStatus(exportStatus, "正在处理第 " + (i + 1) + " / " + pages.length + " 页…");
+            var cv = await renderPageHiRes(pages[i], function (f) {
+              setProgress((i + f) / pages.length);
+            });
+            var blob = await canvasBlob(cv, fmt);
+            var name = baseName(pages[i].name) + "_矫正_" + (i + 1) + "." + fmt;
+            if (used[name]) name = baseName(pages[i].name) + "_矫正_" + (i + 1) + "_" + pages[i].id + "." + fmt;
+            used[name] = true;
+            entries.push({ name: name, data: new Uint8Array(await blob.arrayBuffer()) });
+          }
+          downloadBlob(buildZip(entries), "扫描矫正_" + entries.length + "页.zip");
+          setBusy(false, "已打包下载 " + entries.length + " 页。");
+        } catch (e) {
+          console.error(e);
+          setBusy(false);
+          setStatus(exportStatus, "打包失败：" + e.message, true);
+        }
+      });
+
+      dlPdf.addEventListener("click", async function () {
+        if (!pages.length || busy) return;
+        if (!window.PDFLib) { setStatus(exportStatus, "PDF 组件未加载，刷新页面再试。", true); return; }
+        var fmt = $("#fmt").value;
+        var marginMm = parseFloat($("#pdfMargin").value) || 0;
+        setBusy(true, "正在逐页矫正合成 PDF…");
+        try {
+          var doc = await PDFLib.PDFDocument.create();
+          var MM = 72 / 25.4;
+          for (var i = 0; i < pages.length; i++) {
+            setStatus(exportStatus, "正在处理第 " + (i + 1) + " / " + pages.length + " 页…");
+            var cv = await renderPageHiRes(pages[i], function (f) {
+              setProgress((i + f) / pages.length);
+            });
+            var blob = await canvasBlob(cv, fmt);
+            var bytes = new Uint8Array(await blob.arrayBuffer());
+            var img = fmt === "png" ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+            var landscape = cv.width > cv.height;
+            var pw = (landscape ? 297 : 210) * MM, ph = (landscape ? 210 : 297) * MM;
+            var page = doc.addPage([pw, ph]);
+            var availW = pw - marginMm * 2 * MM, availH = ph - marginMm * 2 * MM;
+            var scale = Math.min(availW / cv.width, availH / cv.height);
+            var dw = cv.width * scale, dh = cv.height * scale;
+            page.drawImage(img, { x: (pw - dw) / 2, y: (ph - dh) / 2, width: dw, height: dh });
+          }
+          var pdfBytes = await doc.save();
+          var d = new Date(), pad = function (n) { return (n < 10 ? "0" : "") + n; };
+          var stamp = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
+          downloadBlob(new Blob([pdfBytes], { type: "application/pdf" }), "扫描矫正_" + stamp + ".pdf");
+          setBusy(false, "已合成 PDF，共 " + pages.length + " 页。");
+        } catch (e) {
+          console.error(e);
+          setBusy(false);
+          setStatus(exportStatus, "合成 PDF 失败：" + e.message, true);
+        }
+      });
+
+      renderPages();
+    })();
+  </script>
+</body>
+</html>

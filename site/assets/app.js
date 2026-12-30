@@ -43,6 +43,14 @@
       path: "tools/image-cut/index.html"
     },
     {
+      id: "scan-fix",
+      name: "扫描矫正",
+      tag: "图片",
+      icon: "正",
+      desc: "拍歪的作业拖四角拉正，增白去阴影或黑白扫描，多页打包 ZIP / 合成 PDF。",
+      path: "tools/scan-fix/index.html"
+    },
+    {
       id: "pdf-sign",
       name: "PDF 签章",
       tag: "PDF",
