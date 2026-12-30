@@ -11,6 +11,22 @@
       path: "tools/exam/index.html"
     },
     {
+      id: "handwriting",
+      name: "练字格纸",
+      tag: "练习",
+      icon: "字",
+      desc: "田字格/米字格/拼音格/英语四线格，输入生字自动描红，A4 打印或导出 PNG。",
+      path: "tools/handwriting/index.html"
+    },
+    {
+      id: "math-drill",
+      name: "口算题",
+      tag: "练习",
+      icon: "算",
+      desc: "一至六年级预设一键出题，横式/竖式、进退位、小数分数，附答案页打印。",
+      path: "tools/math-drill/index.html"
+    },
+    {
       id: "image-cut",
       name: "图片切割",
       tag: "图片",

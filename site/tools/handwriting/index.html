@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>练字格纸 · 田字格 / 米字格 / 拼音 / 英语四线格</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="../../assets/theme.css" />
+  <script src="../../assets/theme.js" defer></script>
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--wb-bg, #f2f5fa);
+      color: var(--wb-text, #1b1d21);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      padding: 24px; display: flex; justify-content: center;
+    }
+    .wrap { width: min(1180px, 100%); }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    .sub { opacity: .6; font-size: 13px; margin: 0 0 18px; line-height: 1.6; }
+    .layout { display: grid; grid-template-columns: 350px 1fr; gap: 20px; align-items: start; }
+    .panel {
+      background: var(--wb-surface, #fff); border: 1px solid var(--wb-border, #d5dbe6);
+      border-radius: 14px; padding: 18px; position: sticky; top: 24px;
+    }
+    .field { margin: 0 0 16px; }
+    .field > .lab { display: block; font-size: 13px; font-weight: 600; margin: 0 0 8px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .chip {
+      border: 1px solid var(--wb-border, #d5dbe6); background: var(--wb-surface, #fff);
+      color: var(--wb-text, #1b1d21); border-radius: 999px; padding: 7px 14px; font-size: 13px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .chip.on { background: var(--wb-accent, #2563eb); border-color: var(--wb-accent, #2563eb); color: #fff; }
+    .chip .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,.18); flex: none; }
+    .hint { font-size: 12px; opacity: .55; margin: 8px 0 0; line-height: 1.6; }
+    textarea, input[type=text] {
+      width: 100%; background: var(--wb-surface, #fff); color: var(--wb-text, #1b1d21);
+      border: 1px solid var(--wb-border, #d5dbe6); border-radius: 9px; padding: 9px 11px; font-size: 14px;
+      font-family: inherit;
+    }
+    textarea { min-height: 118px; resize: vertical; line-height: 1.7; }
+    .rowline { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+    .rowline input[type=range] { flex: 1; accent-color: var(--wb-accent, #2563eb); }
+    .rowline b { min-width: 42px; text-align: right; font-variant-numeric: tabular-nums; }
+    .check { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+    .check input { width: 16px; height: 16px; accent-color: var(--wb-accent, #2563eb); }
+    .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+    .btn {
+      background: var(--wb-accent, #2563eb); color: #fff; border: 0; border-radius: 11px;
+      padding: 11px 20px; font-size: 15px; cursor: pointer;
+    }
+    .btn.ghost {
+      background: transparent; color: var(--wb-text, #1b1d21);
+      border: 1px solid var(--wb-border, #d5dbe6); font-size: 13.5px; padding: 10px 16px;
+    }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .status { font-size: 13px; opacity: .8; margin: 12px 0 0; line-height: 1.6; }
+    .status.err { color: #c0392b; opacity: 1; }
+    .preview { display: flex; flex-direction: column; align-items: center; gap: 24px; min-width: 0; }
+    .sheet {
+      width: min(100%, 210mm); aspect-ratio: 210 / 297; background: #fff; flex: none;
+      box-shadow: 0 2px 14px rgba(20,30,50,.16);
+    }
+    .sheet svg { display: block; width: 100%; height: 100%; }
+
+    @page { size: A4; margin: 0; }
+
+    @media print {
+      html, body { background: #fff; }
+      body { padding: 0; display: block; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .wrap { width: auto; }
+      .no-print, .panel, .wb-appearance { display: none !important; }
+      .layout { display: block; }
+      .preview { display: block; }
+      .sheet {
+        width: 210mm; height: 297mm; aspect-ratio: auto;
+        box-shadow: none; margin: 0;
+        break-after: page; page-break-after: always;
+      }
+      .sheet:last-child { break-after: auto; page-break-after: auto; }
+    }
+
+    @media screen and (max-width: 900px) {
+      body { padding: 16px; }
+      .layout { grid-template-columns: 1fr; }
+      .panel { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="no-print">
+      <h1>练字格纸</h1>
+      <p class="sub">田字格、米字格、拼音田字格、英语四线格、方格，输入生字自动生成描红练习纸，打印或存 PDF、导出 PNG。全部在本机浏览器处理，不上传。</p>
+    </div>
+
+    <div class="layout">
+      <div class="panel">
+        <div class="field">
+          <span class="lab">格型</span>
+          <div class="chips" id="gridChips">
+            <button type="button" class="chip on" data-grid="tian">田字格</button>
+            <button type="button" class="chip" data-grid="mi">米字格</button>
+            <button type="button" class="chip" data-grid="pinyin">拼音田字格</button>
+            <button type="button" class="chip" data-grid="english">英语四线格</button>
+            <button type="button" class="chip" data-grid="fang">方格</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="lab" for="text" id="textLab">生字</label>
+          <textarea id="text" spellcheck="false"></textarea>
+          <p class="hint" id="textHint"></p>
+        </div>
+
+        <div class="field">
+          <span class="lab">模式</span>
+          <div class="chips" id="modeChips">
+            <button type="button" class="chip on" data-mode="row" id="modeRowChip">每字一行</button>
+            <button type="button" class="chip" data-mode="full">整页描红</button>
+            <button type="button" class="chip" data-mode="blank">空白格纸</button>
+          </div>
+          <p class="hint" id="modeHint"></p>
+        </div>
+
+        <div class="field">
+          <span class="lab" id="colsLab">每行格数</span>
+          <div class="chips" id="colsChips">
+            <button type="button" class="chip" data-cols="6">6</button>
+            <button type="button" class="chip on" data-cols="8">8</button>
+            <button type="button" class="chip" data-cols="10">10</button>
+            <button type="button" class="chip" data-cols="12">12</button>
+          </div>
+          <p class="hint" id="colsHint"></p>
+        </div>
+
+        <div class="field">
+          <span class="lab">线条颜色</span>
+          <div class="chips" id="colorChips">
+            <button type="button" class="chip on" data-color="green"><span class="dot" style="background:#1f9d55"></span>绿</button>
+            <button type="button" class="chip" data-color="red"><span class="dot" style="background:#d64545"></span>红</button>
+            <button type="button" class="chip" data-color="blue"><span class="dot" style="background:#3b6fd4"></span>蓝</button>
+            <button type="button" class="chip" data-color="black"><span class="dot" style="background:#333"></span>黑</button>
+          </div>
+        </div>
+
+        <div class="field" id="opacityField">
+          <span class="lab">描红深浅</span>
+          <div class="rowline">
+            <span>浅</span>
+            <input type="range" id="opacity" min="0.08" max="0.5" step="0.01" value="0.18" />
+            <span>深</span>
+            <b id="opacityVal">18%</b>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="lab" for="title">标题</label>
+          <input type="text" id="title" value="练字" maxlength="30" />
+        </div>
+
+        <div class="field">
+          <label class="check"><input type="checkbox" id="showMeta" checked /> 姓名 / 班级 / 日期行</label>
+        </div>
+
+        <div class="actions">
+          <button class="btn" id="printBtn">打印 / 存 PDF</button>
+          <button class="btn ghost" id="pngBtn">导出 PNG</button>
+        </div>
+        <p class="status" id="status"></p>
+        <p class="hint">打印提示：纸张选 A4，边距选「无」，取消「页眉和页脚」，勾选「背景图形」线条颜色才完整。设置和生字会自动保存在本浏览器。</p>
+      </div>
+
+      <div class="preview" id="preview"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /*HW-CORE-START*/
+      // 核心纯函数（不依赖 DOM，便于抽出到 Node 测试）：
+      // parseEntries(text, gridType) 解析输入；computeLayout(settings) 算版面；
+      // buildPages(settings) 返回每页一个 SVG 字符串（viewBox 0 0 210 297，单位 mm）。
+      // settings: { gridType, cols, color, mode, opacity, title, showMeta, text }
+      // gridType: tian 田字格 / mi 米字格 / pinyin 拼音田字格 / english 英语四线格 / fang 方格
+      // mode: row 每字(词)一行 / full 整页描红 / blank 空白格纸
+      // 版面：左右边距 15mm，内容宽 180mm；标题区在顶部；内容区下界 285mm（页脚在其下）。
+      // 行数 = 按可用高度能排下的最大行数，剩余高度摊进行距（有上限，余量上下居中）。
+
+      function hwEscapeXml(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c];
+        });
+      }
+
+      function hwNum(n) {
+        return Math.round(n * 100) / 100;
+      }
+
+      function hwColorValue(color) {
+        var map = { green: "#1f9d55", red: "#d64545", blue: "#3b6fd4", black: "#333333" };
+        if (color && map[color]) return map[color];
+        if (color && /^#[0-9a-fA-F]{3,8}$/.test(color)) return color;
+        return map.green;
+      }
+
+      function hwNormalizeSettings(settings) {
+        settings = settings || {};
+        var gridAliases = {
+          "tian": "tian", "田字格": "tian", "mi": "mi", "米字格": "mi",
+          "pinyin": "pinyin", "pinyin-tian": "pinyin", "拼音田字格": "pinyin", "拼音": "pinyin",
+          "english": "english", "英语四线格": "english", "英语": "english", "四线格": "english",
+          "fang": "fang", "方格": "fang"
+        };
+        var modeAliases = {
+          "row": "row", "per-row": "row", "每字一行": "row", "每词一行": "row",
+          "full": "full", "trace": "full", "整页描红": "full",
+          "blank": "blank", "empty": "blank", "空白格纸": "blank", "空白": "blank"
+        };
+        var cols = parseInt(settings.cols, 10);
+        if (!isFinite(cols)) cols = 8;
+        cols = Math.max(4, Math.min(16, cols));
+        var opacity = parseFloat(settings.opacity);
+        if (!isFinite(opacity)) opacity = 0.18;
+        opacity = Math.max(0.08, Math.min(0.5, opacity));
+        return {
+          gridType: gridAliases[settings.gridType] || "tian",
+          cols: cols,
+          color: hwColorValue(settings.color),
+          mode: modeAliases[settings.mode] || "row",
+          opacity: opacity,
+          title: settings.title == null ? "练字" : String(settings.title),
+          showMeta: settings.showMeta == null ? true : !!settings.showMeta,
+          text: settings.text == null ? "" : String(settings.text)
+        };
+      }
+
+      function parseEntries(text, gridType) {
+        var type = hwNormalizeSettings({ gridType: gridType }).gridType;
+        text = String(text == null ? "" : text);
+        var entries = [];
+        var i, token;
+
+        if (type === "english") {
+          // 每行一个词（逗号/分号也可分隔）；词组里的空格保留。
+          var parts = text.split(/[\r\n,;，；、]+/);
+          for (i = 0; i < parts.length; i++) {
+            token = parts[i].replace(/\s+/g, " ").trim();
+            if (token) entries.push({ char: token, text: token, pinyin: "" });
+          }
+          return entries;
+        }
+
+        if (type === "pinyin") {
+          // 支持「春 chūn」「春chūn」「春」；纯拼音 token 接到前一个字上；
+          // 连写的多个汉字逐字拆开。拼音字母含声调字母与 ü、隔音符号。
+          var pyChars = "a-zA-ZāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüÜêńňǹḿ'";
+          var pairRe = new RegExp("([\\u3400-\\u9fff\\uf900-\\ufaff])([" + pyChars + "]+)?|([" + pyChars + "]+)", "g");
+          var tokens = text.split(/[\s,;，；、|/]+/);
+          for (i = 0; i < tokens.length; i++) {
+            token = tokens[i];
+            if (!token) continue;
+            var m;
+            pairRe.lastIndex = 0;
+            while ((m = pairRe.exec(token))) {
+              if (m[1]) {
+                entries.push({ char: m[1], text: m[1], pinyin: m[2] || "" });
+              } else if (m[3] && entries.length && !entries[entries.length - 1].pinyin) {
+                entries[entries.length - 1].pinyin = m[3];
+              }
+            }
+          }
+          return entries;
+        }
+
+        // 田字格 / 米字格 / 方格：空格、换行、逗号等分隔符去掉，其余连写逐字拆开。
+        var cleaned = text.replace(/[\s,;，；、|/·]+/g, "");
+        var chars = Array.from(cleaned);
+        for (i = 0; i < chars.length; i++) {
+          entries.push({ char: chars[i], text: chars[i], pinyin: "" });
+        }
+        return entries;
+      }
+
+      function computeLayout(settings) {
+        var s = hwNormalizeSettings(settings);
+        var margin = 15;
+        var contentW = 210 - margin * 2; // 180
+        var contentBottom = 285;
+        var hasTitle = !!s.title.trim();
+        var titleY = 22.5;
+        var metaY = hasTitle ? 32 : 22.5;
+        var contentTop = s.showMeta ? metaY + 5 : (hasTitle ? 27.5 : margin);
+        var availH = contentBottom - contentTop;
+
+        var cell = contentW / s.cols;
+        var unit, baseGap, maxGap, space = 0, pinyinH = 0;
+        if (s.gridType === "pinyin") {
+          pinyinH = cell * 0.45;          // 四线三格拼音行高，约为格宽的 45%
+          space = pinyinH / 3;            // 拼音行每格（三格之一）高
+          unit = pinyinH + cell;
+          baseGap = 3; maxGap = 6;
+        } else if (s.gridType === "english") {
+          space = 48 / s.cols;            // cols 作行高档位：6→8mm，8→6，10→4.8，12→4（每格高）
+          unit = space * 3;               // 四线三格总高
+          baseGap = space * 1.1; maxGap = space * 1.6;
+        } else {
+          unit = cell;
+          baseGap = 2.5; maxGap = 6;
+        }
+
+        var rows = Math.max(1, Math.floor((availH + baseGap) / (unit + baseGap)));
+        var gap = baseGap;
+        if (rows > 1) {
+          gap = Math.min(maxGap, (availH - rows * unit) / (rows - 1));
+          if (gap < baseGap) gap = baseGap;
+        }
+        var usedH = rows * unit + (rows - 1) * gap;
+        var startY = contentTop + Math.max(0, (availH - usedH) / 2);
+
+        return {
+          gridType: s.gridType, cols: s.cols, rows: rows,
+          margin: margin, contentW: contentW,
+          contentTop: contentTop, contentBottom: contentBottom, startY: startY,
+          cell: cell, unit: unit, gap: gap, space: space, pinyinH: pinyinH,
+          titleY: titleY, metaY: metaY, hasTitle: hasTitle
+        };
+      }
+
+      function hwEstimateWidth(word, fontSize) {
+        // 粗估英文词宽（em 比例），只用于决定每行重复次数，居中排布不依赖它精确。
+        var w = 0;
+        var chars = Array.from(String(word));
+        for (var i = 0; i < chars.length; i++) {
+          var c = chars[i];
+          if (c === " ") w += 0.3;
+          else if ("ilj.,:;'!|".indexOf(c) >= 0) w += 0.28;
+          else if ("mwMW".indexOf(c) >= 0) w += 0.85;
+          else if (c >= "A" && c <= "Z") w += 0.68;
+          else if (c >= "0" && c <= "9") w += 0.56;
+          else w += 0.52;
+        }
+        return w * fontSize;
+      }
+
+      function hwHeaderParts(s, layout) {
+        var parts = [];
+        if (layout.hasTitle) {
+          parts.push('<text class="title" x="106" y="' + layout.titleY + '" text-anchor="middle" font-size="7" letter-spacing="2" fill="#20242a" font-family="KaiTi,STKaiti,楷体,serif">' +
+            hwEscapeXml(s.title.trim()) + "</text>");
+        }
+        if (s.showMeta) {
+          var labels = ["姓名", "班级", "日期"];
+          var xs = [15, 82, 149];
+          for (var i = 0; i < 3; i++) {
+            parts.push('<text class="meta" x="' + xs[i] + '" y="' + layout.metaY + '" font-size="4.3" fill="#444444" font-family="KaiTi,STKaiti,楷体,serif">' + labels[i] + "：</text>");
+            parts.push('<line class="meta-line" x1="' + (xs[i] + 13) + '" y1="' + hwNum(layout.metaY + 1.2) +
+              '" x2="' + (xs[i] + 46) + '" y2="' + hwNum(layout.metaY + 1.2) + '" stroke="#999999" stroke-width="0.25"/>');
+          }
+        }
+        return parts;
+      }
+
+      function hwCellGridParts(s, layout, x, y) {
+        // 一个汉字格（田/米/方/拼音下格）的外框与辅助虚线。
+        var cell = layout.cell, color = s.color;
+        var parts = [];
+        parts.push('<rect class="cell" x="' + hwNum(x) + '" y="' + hwNum(y) + '" width="' + hwNum(cell) +
+          '" height="' + hwNum(cell) + '" fill="none" stroke="' + color + '" stroke-width="0.38"/>');
+        if (s.gridType === "fang") return parts;
+        var aux = ' stroke="' + color + '" stroke-width="0.2" stroke-dasharray="1.8 1.4" opacity="0.55"';
+        var cx = x + cell / 2, cy = y + cell / 2;
+        parts.push('<line class="aux" x1="' + hwNum(cx) + '" y1="' + hwNum(y) + '" x2="' + hwNum(cx) + '" y2="' + hwNum(y + cell) + '"' + aux + "/>");
+        parts.push('<line class="aux" x1="' + hwNum(x) + '" y1="' + hwNum(cy) + '" x2="' + hwNum(x + cell) + '" y2="' + hwNum(cy) + '"' + aux + "/>");
+        if (s.gridType === "mi") {
+          parts.push('<line class="aux" x1="' + hwNum(x) + '" y1="' + hwNum(y) + '" x2="' + hwNum(x + cell) + '" y2="' + hwNum(y + cell) + '"' + aux + "/>");
+          parts.push('<line class="aux" x1="' + hwNum(x + cell) + '" y1="' + hwNum(y) + '" x2="' + hwNum(x) + '" y2="' + hwNum(y + cell) + '"' + aux + "/>");
+        }
+        return parts;
+      }
+
+      function hwCharText(s, layout, entry, kind, x, y) {
+        // kind: model 深色范字 / trace 浅色描红。手动算基线 y，避免 dominant-baseline 兼容差异。
+        var cell = layout.cell;
+        var fontSize = cell * 0.78;
+        var tx = x + cell / 2;
+        var ty = y + cell / 2 + fontSize * 0.36;
+        var opacity = kind === "trace" ? ' opacity="' + s.opacity + '"' : "";
+        return '<text class="' + kind + '" x="' + hwNum(tx) + '" y="' + hwNum(ty) +
+          '" text-anchor="middle" font-size="' + hwNum(fontSize) + '" fill="#20242a"' + opacity +
+          ' font-family="KaiTi,STKaiti,楷体,serif">' + hwEscapeXml(entry.char) + "</text>";
+      }
+
+      function hwPinyinParts(s, layout, entry, kind, x, y) {
+        // 拼音四线三格：y 为拼音行顶边。四条线，基线为第三条线，
+        // 拼音主体落在第二、三线之间（中格），声调进上格。
+        var cell = layout.cell, space = layout.space, color = s.color;
+        var grid = [], texts = [];
+        grid.push('<rect class="pinyin-cell" x="' + hwNum(x) + '" y="' + hwNum(y) + '" width="' + hwNum(cell) +
+          '" height="' + hwNum(layout.pinyinH) + '" fill="none" stroke="' + color + '" stroke-width="0.32"/>');
+        for (var i = 1; i <= 2; i++) {
+          var ly = y + space * i;
+          grid.push('<line class="pinyin-line" x1="' + hwNum(x) + '" y1="' + hwNum(ly) + '" x2="' + hwNum(x + cell) +
+            '" y2="' + hwNum(ly) + '" stroke="' + color + '" stroke-width="' + (i === 2 ? "0.28" : "0.2") +
+            '" opacity="' + (i === 2 ? "0.85" : "0.65") + '"/>');
+        }
+        if (entry && entry.pinyin && kind) {
+          var fontSize = space * 1.55; // Arial x 高 ≈0.52em，主体约占中格 80%
+          var opacity = kind === "trace" ? ' opacity="' + s.opacity + '"' : "";
+          texts.push('<text class="pinyin" data-kind="' + kind + '" x="' + hwNum(x + cell / 2) +
+            '" y="' + hwNum(y + space * 2) + '" text-anchor="middle" font-size="' + hwNum(fontSize) +
+            '" fill="#20242a"' + opacity + ' font-family="Arial,Helvetica,sans-serif">' +
+            hwEscapeXml(entry.pinyin) + "</text>");
+        }
+        return { grid: grid, texts: texts };
+      }
+
+      function hwEnglishRowParts(s, layout, row, y) {
+        // 英语四线格一行：四条线，基线为第三条线，小写 x 高对齐第二线（中格高）。
+        var color = s.color, space = layout.space;
+        var grid = [], texts = [];
+        for (var i = 0; i < 4; i++) {
+          var ly = y + space * i;
+          var outer = i === 0 || i === 3;
+          grid.push('<line class="english-line" x1="' + layout.margin + '" y1="' + hwNum(ly) +
+            '" x2="' + (210 - layout.margin) + '" y2="' + hwNum(ly) + '" stroke="' + color +
+            '" stroke-width="' + (i === 2 ? "0.3" : outer ? "0.32" : "0.2") +
+            '" opacity="' + (outer || i === 2 ? "0.9" : "0.65") + '"/>');
+        }
+        if (row.word) {
+          var fontSize = space / 0.52; // x 高 ≈0.52em，使 x 高 = 中格高
+          var estW = hwEstimateWidth(row.word, fontSize);
+          if (estW > layout.contentW) { // 超长词组缩小字号塞进一行
+            fontSize = fontSize * layout.contentW / estW;
+            estW = layout.contentW;
+          }
+          var wordGap = space * 1.2;
+          var repeats = Math.floor((layout.contentW + wordGap) / (estW + wordGap));
+          repeats = Math.max(1, Math.min(12, repeats));
+          var slotW = layout.contentW / repeats;
+          var baseline = y + space * 2; // 第三条线
+          for (var r = 0; r < repeats; r++) {
+            var kind = row.kind === "full" ? "trace" : (r === 0 ? "model" : "trace");
+            var opacity = kind === "trace" ? ' opacity="' + s.opacity + '"' : "";
+            texts.push('<text class="' + kind + '" x="' + hwNum(layout.margin + slotW * (r + 0.5)) +
+              '" y="' + hwNum(baseline) + '" text-anchor="middle" font-size="' + hwNum(fontSize) +
+              '" fill="#20242a"' + opacity +
+              ' font-family="Comic Sans MS,Segoe Print,Arial,sans-serif">' +
+              hwEscapeXml(row.word) + "</text>");
+          }
+        }
+        return { grid: grid, texts: texts };
+      }
+
+      function buildPages(settings) {
+        var s = hwNormalizeSettings(settings);
+        var layout = computeLayout(s);
+        var entries = parseEntries(s.text, s.gridType);
+        var rowsPerPage = layout.rows, cols = layout.cols;
+        var isEnglish = s.gridType === "english";
+
+        // 先把内容分到页/行：row = { cells:[{entry,kind}|null] } 或 { word, kind }
+        var pages = [];
+        var r, c, p;
+        function blankRow() {
+          if (isEnglish) return { word: "", kind: "blank" };
+          var cells = [];
+          for (var i = 0; i < cols; i++) cells.push(null);
+          return { cells: cells };
+        }
+        function blankPage() {
+          var rows = [];
+          for (var i = 0; i < rowsPerPage; i++) rows.push(blankRow());
+          return rows;
+        }
+
+        if (s.mode === "blank" || !entries.length) {
+          pages.push(blankPage());
+        } else if (s.mode === "full") {
+          // 整页描红：一页铺满，输入依次循环，全部浅色。
+          var page = [];
+          var idx = 0;
+          for (r = 0; r < rowsPerPage; r++) {
+            if (isEnglish) {
+              page.push({ word: entries[idx % entries.length].char, kind: "full" });
+              idx++;
+            } else {
+              var cells = [];
+              for (c = 0; c < cols; c++) {
+                cells.push({ entry: entries[idx % entries.length], kind: "trace" });
+                idx++;
+              }
+              page.push({ cells: cells });
+            }
+          }
+          pages.push(page);
+        } else {
+          // 每字/词一行：首格(个)深色范写，随后 2 格浅色描红（英语其余全描红），
+          // 字多于一页行数时分页；最后一页剩余行留空白格。
+          for (p = 0; p < entries.length; p += rowsPerPage) {
+            var chunk = entries.slice(p, p + rowsPerPage);
+            var rows = [];
+            for (r = 0; r < rowsPerPage; r++) {
+              if (r >= chunk.length) { rows.push(blankRow()); continue; }
+              if (isEnglish) {
+                rows.push({ word: chunk[r].char, kind: "row" });
+              } else {
+                var rowCells = [];
+                for (c = 0; c < cols; c++) {
+                  if (c === 0) rowCells.push({ entry: chunk[r], kind: "model" });
+                  else if (c <= 2) rowCells.push({ entry: chunk[r], kind: "trace" });
+                  else rowCells.push(null);
+                }
+                rows.push({ cells: rowCells });
+              }
+            }
+            pages.push(rows);
+          }
+        }
+
+        var total = pages.length;
+        return pages.map(function (rows, pageIdx) {
+          var gridParts = [], textParts = [];
+          for (var ri = 0; ri < rows.length; ri++) {
+            var rowY = layout.startY + ri * (layout.unit + layout.gap);
+            var row = rows[ri];
+            if (isEnglish) {
+              var ep = hwEnglishRowParts(s, layout, row, rowY);
+              gridParts = gridParts.concat(ep.grid);
+              textParts = textParts.concat(ep.texts);
+            } else {
+              for (var ci = 0; ci < cols; ci++) {
+                var x = layout.margin + ci * layout.cell;
+                var cellData = row.cells[ci];
+                var charY = rowY;
+                if (s.gridType === "pinyin") {
+                  var pp = hwPinyinParts(s, layout,
+                    cellData ? cellData.entry : null,
+                    cellData ? cellData.kind : null, x, rowY);
+                  gridParts = gridParts.concat(pp.grid);
+                  textParts = textParts.concat(pp.texts);
+                  charY = rowY + layout.pinyinH;
+                }
+                gridParts = gridParts.concat(hwCellGridParts(s, layout, x, charY));
+                if (cellData) textParts.push(hwCharText(s, layout, cellData.entry, cellData.kind, x, charY));
+              }
+            }
+          }
+          var parts = [];
+          parts.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" width="210mm" height="297mm" role="img">');
+          parts.push('<rect class="page-bg" x="0" y="0" width="210" height="297" fill="#ffffff"/>');
+          parts = parts.concat(hwHeaderParts(s, layout));
+          parts = parts.concat(gridParts);
+          parts = parts.concat(textParts);
+          if (total > 1) {
+            parts.push('<text class="pageno" x="105" y="291.5" text-anchor="middle" font-size="3.2" fill="#888888" font-family="Arial,Helvetica,sans-serif">第 ' +
+              (pageIdx + 1) + " 页 / 共 " + total + " 页</text>");
+          }
+          parts.push("</svg>");
+          return parts.join("");
+        });
+      }
+      /*HW-CORE-END*/
+
+      var KEY = "handwriting-v1";
+      var $ = function (sel) { return document.querySelector(sel); };
+      var previewEl = $("#preview"), statusEl = $("#status"), textEl = $("#text"),
+          textLab = $("#textLab"), textHint = $("#textHint"), modeHint = $("#modeHint"),
+          colsLab = $("#colsLab"), colsHint = $("#colsHint"), modeRowChip = $("#modeRowChip"),
+          opacityEl = $("#opacity"), opacityVal = $("#opacityVal"), opacityField = $("#opacityField"),
+          titleEl = $("#title"), showMetaEl = $("#showMeta"),
+          printBtn = $("#printBtn"), pngBtn = $("#pngBtn");
+
+      var DEFAULTS = {
+        gridType: "tian", color: "green", mode: "row", cols: 8,
+        opacity: 0.18, title: "练字", showMeta: true,
+        texts: {
+          zh: "春 夏 秋 冬",
+          pinyin: "春 chūn\n夏 xià\n秋 qiū\n冬 dōng",
+          english: "apple\nbanana\ncat"
+        }
+      };
+      var state = JSON.parse(JSON.stringify(DEFAULTS));
+
+      function textKey(gridType) {
+        if (gridType === "pinyin") return "pinyin";
+        if (gridType === "english") return "english";
+        return "zh";
+      }
+
+      function loadState() {
+        try {
+          var saved = JSON.parse(localStorage.getItem(KEY) || "null");
+          if (!saved) return;
+          ["gridType", "color", "mode", "cols", "opacity", "title", "showMeta"].forEach(function (k) {
+            if (saved[k] != null) state[k] = saved[k];
+          });
+          if (saved.texts) {
+            ["zh", "pinyin", "english"].forEach(function (k) {
+              if (typeof saved.texts[k] === "string") state.texts[k] = saved.texts[k];
+            });
+          }
+        } catch (e) { /* 本地存储不可用时用默认值 */ }
+      }
+
+      function persist() {
+        try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+      }
+
+      function settings() {
+        return {
+          gridType: state.gridType, cols: state.cols, color: state.color,
+          mode: state.mode, opacity: state.opacity, title: state.title,
+          showMeta: state.showMeta, text: state.texts[textKey(state.gridType)]
+        };
+      }
+
+      function syncChips(id, attr, value) {
+        Array.prototype.forEach.call($(id).children, function (chip) {
+          chip.classList.toggle("on", String(chip.dataset[attr]) === String(value));
+        });
+      }
+
+      var TEXT_UI = {
+        zh: {
+          lab: "生字",
+          hint: "汉字可用空格或换行分隔，也可以连写自动拆字，如「春夏秋冬」。",
+          placeholder: "如：春 夏 秋 冬"
+        },
+        pinyin: {
+          lab: "生字与拼音",
+          hint: "每行一个字，后面跟拼音，如「春 chūn」；也可以写「春chūn」。没写拼音的字上方留空。",
+          placeholder: "如：\n春 chūn\n夏 xià"
+        },
+        english: {
+          lab: "英文单词",
+          hint: "每行一个单词或字母（词组也可以，如 good morning），每行自动重复排布。",
+          placeholder: "如：\napple\nbanana"
+        }
+      };
+
+      function syncControls() {
+        syncChips("#gridChips", "grid", state.gridType);
+        syncChips("#modeChips", "mode", state.mode);
+        syncChips("#colsChips", "cols", state.cols);
+        syncChips("#colorChips", "color", state.color);
+        var key = textKey(state.gridType);
+        textLab.textContent = TEXT_UI[key].lab;
+        textHint.textContent = TEXT_UI[key].hint;
+        textEl.placeholder = TEXT_UI[key].placeholder;
+        if (textEl.value !== state.texts[key]) textEl.value = state.texts[key];
+        var isEnglish = state.gridType === "english";
+        modeRowChip.textContent = isEnglish ? "每词一行" : "每字一行";
+        modeHint.textContent = state.mode === "row"
+          ? (isEnglish ? "每行一个词：第一个深色范写，其余浅色描红。" : "每行一个字：首格深色范字，随后 2 格浅色描红，其余空白自己写。")
+          : state.mode === "full"
+            ? (isEnglish ? "单词按行循环，整页都是浅色描红。" : "输入的字依次循环铺满整页，全部浅色描红。")
+            : "只印格子，不填字。";
+        colsLab.textContent = isEnglish ? "行高档位（格数越大行越矮）" : "每行格数";
+        opacityEl.value = state.opacity;
+        opacityVal.textContent = Math.round(state.opacity * 100) + "%";
+        opacityField.style.opacity = state.mode === "blank" ? ".45" : "";
+        opacityEl.disabled = state.mode === "blank";
+        if (titleEl.value !== state.title) titleEl.value = state.title;
+        showMetaEl.checked = !!state.showMeta;
+      }
+
+      var currentPages = [];
+      function render() {
+        var s = settings();
+        currentPages = buildPages(s);
+        previewEl.innerHTML = currentPages.map(function (svg) {
+          return '<div class="sheet">' + svg + "</div>";
+        }).join("");
+        var layout = computeLayout(s);
+        var entries = parseEntries(s.text, s.gridType);
+        var unitDesc = s.gridType === "english"
+          ? "四线格高 " + Math.round(layout.unit * 10) / 10 + "mm"
+          : "格宽 " + Math.round(layout.cell * 10) / 10 + "mm";
+        colsHint.textContent = (s.gridType === "english"
+          ? "档位 " + state.cols + "：" + unitDesc + "，每页 " + layout.rows + " 行。"
+          : "每行 " + state.cols + " 格，" + unitDesc + "，每页 " + layout.rows + " 行。");
+        var msg = "共 " + currentPages.length + " 页 · 每页 " + layout.rows + " 行";
+        if (state.mode !== "blank") {
+          msg += " · 已输入 " + entries.length + (s.gridType === "english" ? " 个词" : " 个字");
+          if (!entries.length) msg += "（还没输入，先按空白格纸预览）";
+        }
+        statusEl.textContent = msg;
+        statusEl.className = "status";
+      }
+
+      function update() { syncControls(); render(); persist(); }
+
+      function chipGroup(id, attr, apply) {
+        $(id).addEventListener("click", function (e) {
+          var chip = e.target.closest ? e.target.closest(".chip") : null;
+          if (!chip) return;
+          apply(chip.dataset[attr]);
+          update();
+        });
+      }
+      chipGroup("#gridChips", "grid", function (v) { state.gridType = v; });
+      chipGroup("#modeChips", "mode", function (v) { state.mode = v; });
+      chipGroup("#colsChips", "cols", function (v) { state.cols = parseInt(v, 10); });
+      chipGroup("#colorChips", "color", function (v) { state.color = v; });
+
+      textEl.addEventListener("input", function () {
+        state.texts[textKey(state.gridType)] = textEl.value;
+        render(); persist();
+      });
+      opacityEl.addEventListener("input", function () {
+        state.opacity = parseFloat(opacityEl.value);
+        opacityVal.textContent = Math.round(state.opacity * 100) + "%";
+        render(); persist();
+      });
+      titleEl.addEventListener("input", function () {
+        state.title = titleEl.value;
+        render(); persist();
+      });
+      showMetaEl.addEventListener("change", function () {
+        state.showMeta = showMetaEl.checked;
+        update();
+      });
+
+      printBtn.addEventListener("click", function () {
+        render();
+        window.print();
+      });
+
+      function downloadBlob(blob, name) {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+      }
+
+      function svgToPng(svg) {
+        // 约 200dpi：210mm→1654px，297mm→2339px。SVG 带 xmlns 与白底，
+        // 字体用系统字体族名，栅格化时按本机字体渲染。
+        return new Promise(function (resolve, reject) {
+          var url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+          var img = new Image();
+          img.onload = function () {
+            try {
+              var cv = document.createElement("canvas");
+              cv.width = 1654; cv.height = 2339;
+              var ctx = cv.getContext("2d");
+              ctx.fillStyle = "#ffffff";
+              ctx.fillRect(0, 0, cv.width, cv.height);
+              ctx.drawImage(img, 0, 0, cv.width, cv.height);
+              URL.revokeObjectURL(url);
+              cv.toBlob(function (blob) {
+                if (blob) resolve(blob); else reject(new Error("PNG 生成失败"));
+              }, "image/png");
+            } catch (err) { URL.revokeObjectURL(url); reject(err); }
+          };
+          img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("SVG 载入失败")); };
+          img.src = url;
+        });
+      }
+
+      pngBtn.addEventListener("click", async function () {
+        render();
+        var base = (state.title || "").trim().replace(/[\\/:*?"<>|]/g, "") || "练字格纸";
+        pngBtn.disabled = true;
+        try {
+          for (var i = 0; i < currentPages.length; i++) {
+            statusEl.textContent = "正在生成 PNG（" + (i + 1) + " / " + currentPages.length + "）…";
+            var blob = await svgToPng(currentPages[i]);
+            downloadBlob(blob, base + "_第" + (i + 1) + "页.png");
+            if (i + 1 < currentPages.length) await new Promise(function (r) { setTimeout(r, 400); });
+          }
+          statusEl.textContent = "已导出 " + currentPages.length + " 张 PNG（1654×2339）。多页时浏览器可能询问是否允许多个下载。";
+          statusEl.className = "status";
+        } catch (err) {
+          statusEl.textContent = "导出 PNG 失败：" + (err && err.message ? err.message : err);
+          statusEl.className = "status err";
+        } finally {
+          pngBtn.disabled = false;
+        }
+      });
+
+      loadState();
+      update();
+    })();
+  </script>
+</body>
+</html>

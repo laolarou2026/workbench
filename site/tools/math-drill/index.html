@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>口算题生成 · A4 打印练习</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="../../assets/theme.css" />
+  <script src="../../assets/theme.js" defer></script>
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      background: var(--wb-bg, #f2f5fa);
+      color: var(--wb-text, #1b1d21);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      padding: 24px 16px 40px; display: flex; justify-content: center;
+    }
+    .wrap { width: min(980px, 100%); }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    .sub { opacity: .6; font-size: 13px; margin: 0 0 16px; line-height: 1.6; }
+    .panel {
+      background: var(--wb-surface, #fff); border: 1px solid var(--wb-border, #d5dbe6);
+      border-radius: 14px; padding: 16px 18px 14px; margin-bottom: 18px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 0 0 12px; }
+    .row:last-child { margin-bottom: 4px; }
+    .row .lab { font-size: 13px; font-weight: 600; min-width: 64px; }
+    .row label { font-size: 13px; display: inline-flex; align-items: center; gap: 6px; }
+    .row select, .row input[type=number], .row input[type=text] {
+      background: var(--wb-surface, #fff); color: var(--wb-text, #1b1d21);
+      border: 1px solid var(--wb-border, #d5dbe6); border-radius: 9px; padding: 7px 9px; font-size: 13.5px;
+    }
+    .row input[type=number] { width: 76px; }
+    .row input[type=text] { width: 170px; }
+    .row input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--wb-accent, #2563eb); }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .chip {
+      border: 1px solid var(--wb-border, #d5dbe6); background: var(--wb-surface, #fff);
+      color: var(--wb-text, #1b1d21); border-radius: 999px; padding: 7px 16px; font-size: 13.5px; cursor: pointer;
+    }
+    .chip.on { background: var(--wb-accent, #2563eb); border-color: var(--wb-accent, #2563eb); color: #fff; }
+    .preset-desc { font-size: 12.5px; opacity: .65; }
+    .hint { font-size: 12px; opacity: .55; margin: 2px 0 10px; line-height: 1.65; }
+    .actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+    .btn {
+      background: var(--wb-accent, #2563eb); color: #fff; border: 0; border-radius: 11px;
+      padding: 11px 22px; font-size: 15px; cursor: pointer;
+    }
+    .btn.ghost {
+      background: transparent; color: var(--wb-text, #1b1d21);
+      border: 1px solid var(--wb-border, #d5dbe6); font-size: 13.5px; padding: 10px 16px;
+    }
+    .status { font-size: 13px; opacity: .85; }
+    .status.warn { color: #b45309; opacity: 1; }
+    html[data-theme="dark"] .status.warn { color: #f0b35e; }
+
+    /* ---- A4 纸面预览 ---- */
+    .stage { overflow-x: auto; padding: 4px 0 8px; }
+    .preview { display: flex; flex-direction: column; align-items: center; gap: 24px; }
+    .sheet {
+      width: 210mm; height: 297mm; flex: none; background: #fff; color: #111;
+      position: relative; overflow: hidden; padding: 14mm 15mm 12mm;
+      box-shadow: 0 2px 14px rgba(20,30,50,.16);
+      font-family: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", "SimSun", "宋体", serif;
+    }
+    .sheet-head { height: 24mm; }
+    .sheet-title {
+      height: 11mm; line-height: 11mm; text-align: center; font-size: 6.2mm; font-weight: 700;
+      letter-spacing: 1mm; white-space: nowrap; overflow: hidden;
+      font-family: "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    .sheet-info {
+      height: 9mm; margin-top: 4mm; padding-bottom: 1.6mm; border-bottom: .45mm solid #111;
+      display: flex; justify-content: space-between; align-items: flex-end;
+      font-size: 4.2mm; white-space: nowrap;
+    }
+    .sheet-info .blank { display: inline-block; width: 24mm; border-bottom: .3mm solid #555; height: 5mm; vertical-align: bottom; }
+    .sheet-info .blank.short { width: 16mm; }
+    .problems { display: grid; }
+    .prob { position: relative; overflow: hidden; }
+    .prob .num { font-size: 3.6mm; color: #444; font-variant-numeric: tabular-nums; }
+    .prob.h { display: flex; align-items: flex-start; gap: 2mm; padding-top: 2.2mm; }
+    .prob.h .num { flex: none; width: 8mm; padding-top: .7mm; }
+    .prob.h .expr { white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: .2mm; }
+    .prob.v .num { position: absolute; left: 0; top: 1mm; }
+    .vert { display: inline-block; min-width: 22mm; margin-left: 11mm; margin-top: 1mm; font-size: 5.4mm; line-height: 1.3; font-variant-numeric: tabular-nums; }
+    .vert .v-a { text-align: right; }
+    .vert .v-b { display: flex; justify-content: space-between; gap: 5mm; border-bottom: .4mm solid #111; padding-bottom: .6mm; }
+    .vert .v-blank { height: 11mm; }
+    .vert .v-blank.tall { height: 16mm; }
+    .answers { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 9mm; }
+    .ans { font-size: 4.2mm; padding-top: 1.6mm; white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; }
+    .ans .num { font-size: 3.6mm; color: #444; margin-right: 2mm; }
+    .sheet-foot {
+      position: absolute; left: 0; right: 0; bottom: 6mm; text-align: center;
+      font-size: 3.4mm; color: #666; letter-spacing: .5mm;
+      font-family: "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    @page { size: A4; margin: 0; }
+    @media print {
+      html, body { background: #fff; height: auto; }
+      body { padding: 0; display: block; }
+      .wrap { width: auto; }
+      .no-print { display: none !important; }
+      .stage { overflow: visible; padding: 0; }
+      .preview { zoom: 1 !important; display: block; }
+      .sheet { box-shadow: none; margin: 0; height: 297mm; break-after: page; page-break-after: always; }
+      .sheet:last-child { break-after: auto; page-break-after: auto; }
+      body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="no-print">
+      <h1>口算题生成 · A4 打印练习</h1>
+      <p class="sub">选年级自动配好范围和题型，也可以改下方自定义参数；点「换一套」重新出题，打印时可选附答案页。全部在本机浏览器生成，不上传。</p>
+
+      <div class="panel" id="panel">
+        <div class="row">
+          <span class="lab">年级预设</span>
+          <div class="chips" id="presets"></div>
+          <span class="preset-desc" id="presetDesc"></span>
+        </div>
+        <div class="row">
+          <span class="lab">运算</span>
+          <label><input type="checkbox" id="opAdd" /> ＋ 加</label>
+          <label><input type="checkbox" id="opSub" /> － 减</label>
+          <label><input type="checkbox" id="opMul" /> × 乘</label>
+          <label><input type="checkbox" id="opDiv" /> ÷ 除</label>
+        </div>
+        <div class="row">
+          <span class="lab">题型</span>
+          <label><input type="checkbox" id="integerOn" /> 整数运算</label>
+          <label><input type="checkbox" id="decimalOn" /> 小数运算</label>
+          <label><input type="checkbox" id="fractionOn" /> 分数运算</label>
+          <label><input type="checkbox" id="percentOn" /> 百分数</label>
+          <label>分数范围
+            <select id="fracMode">
+              <option value="addsub">加减</option>
+              <option value="muldiv">乘除</option>
+              <option value="all">四则</option>
+            </select>
+          </label>
+          <label><input type="checkbox" id="mixedOn" /> 两步混合运算</label>
+        </div>
+        <div class="row">
+          <span class="lab">加减范围</span>
+          <label><input type="number" id="addMin" min="0" step="1" /> – <input type="number" id="addMax" min="1" step="1" /></label>
+          <label>进位
+            <select id="carry">
+              <option value="any">不限</option>
+              <option value="yes">要进位</option>
+              <option value="no">不进位</option>
+            </select>
+          </label>
+          <label>退位
+            <select id="borrow">
+              <option value="any">不限</option>
+              <option value="yes">要退位</option>
+              <option value="no">不退位</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <span class="lab">乘法范围</span>
+          <label><input type="number" id="mulAMin" min="0" step="1" /> – <input type="number" id="mulAMax" min="0" step="1" /></label>
+          <span>×</span>
+          <label><input type="number" id="mulBMin" min="0" step="1" /> – <input type="number" id="mulBMax" min="0" step="1" /></label>
+        </div>
+        <div class="row">
+          <span class="lab">除法范围</span>
+          <label>除数 <input type="number" id="divMin" min="1" step="1" /> – <input type="number" id="divMax" min="1" step="1" /></label>
+          <label>商 <input type="number" id="quoMin" min="0" step="1" /> – <input type="number" id="quoMax" min="0" step="1" /></label>
+          <label><input type="checkbox" id="remainderOn" /> 带余数</label>
+        </div>
+        <div class="row">
+          <span class="lab">小数 / 分数</span>
+          <label>小数位数
+            <select id="decPlaces">
+              <option value="1">1 位</option>
+              <option value="2">2 位</option>
+            </select>
+          </label>
+          <label>小数上限 <input type="number" id="decMax" min="1" step="1" /></label>
+          <label>分数分母上限 <input type="number" id="fracDenMax" min="3" max="30" step="1" /></label>
+        </div>
+        <div class="row">
+          <span class="lab">版式</span>
+          <label>标题 <input type="text" id="title" maxlength="30" /></label>
+          <label>总题量 <input type="number" id="count" min="1" max="500" step="1" /></label>
+          <label>列数
+            <select id="cols">
+              <option value="2">2 列</option>
+              <option value="3">3 列</option>
+              <option value="4">4 列</option>
+            </select>
+          </label>
+          <label>形式
+            <select id="vertical">
+              <option value="h">横式</option>
+              <option value="v">竖式</option>
+            </select>
+          </label>
+          <label><input type="checkbox" id="answerPage" /> 附答案页</label>
+        </div>
+        <p class="hint" id="note"></p>
+        <div class="actions">
+          <button class="btn" id="regen" type="button">换一套</button>
+          <button class="btn ghost" id="printBtn" type="button">打印 / 存 PDF</button>
+          <span class="status" id="status"></span>
+        </div>
+      </div>
+    </div>
+
+    <main class="stage" id="stage">
+      <div class="preview" id="preview"></div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /*MATH-CORE-START*/
+      // 生成核心：纯函数，不依赖 DOM，可抽出在 Node 中测试。
+      // cfg 字段：ops（['+','-','×','÷'] 子集）、addMin/addMax（加减范围：加法和不超过
+      //   addMax、减法被减数不超过 addMax、两个数都不小于 addMin、结果不为负）、
+      //   mulAMin/mulAMax × mulBMin/mulBMax、divMin/divMax（除数）、quoMin/quoMax（商，
+      //   被除数由除数×商[+余数]生成）、count、carry/borrow（'any'|'yes'|'no'）、
+      //   remainder（带余数，答案格式「商……余数」）、mixed（两步混合）、vertical（竖式版式标记）、
+      //   integer/decimal/fraction/percent（题型开关）、fracMode（'addsub'|'muldiv'|'all'）、
+      //   decPlaces/decMax、fracDenMax。
+      // 返回 { problems:[{text, answer, op, a, b, kind, ...}], warning }，同一套不重复；
+      // 组合不足时生成尽可能多并在 warning 里说明实际题数，不死循环。
+      // 小数用整数缩放计算（0.1+0.2 精确），除法构造为可除尽到有限小数；
+      // 分数答案约分并统一用假分数（如 7/6，整除时写整数）；百分数答案精确。
+      var PRESETS = {
+        grade1: { name: "一年级", desc: "20 以内加减 · 横式口算",
+          ops: ["+", "-"], integer: true, decimal: false, fraction: false, percent: false,
+          addMin: 0, addMax: 20, mulAMin: 2, mulAMax: 9, mulBMin: 2, mulBMax: 9,
+          divMin: 2, divMax: 9, quoMin: 2, quoMax: 9,
+          carry: "any", borrow: "any", remainder: false, mixed: false, vertical: false,
+          fracMode: "addsub", decPlaces: 1, decMax: 20, fracDenMax: 9, count: 40, cols: 4 },
+        grade2: { name: "二年级", desc: "100 以内进退位加减 + 表内乘除 · 横式",
+          ops: ["+", "-", "×", "÷"], integer: true, decimal: false, fraction: false, percent: false,
+          addMin: 10, addMax: 100, mulAMin: 2, mulAMax: 9, mulBMin: 2, mulBMax: 9,
+          divMin: 2, divMax: 9, quoMin: 2, quoMax: 9,
+          carry: "yes", borrow: "yes", remainder: false, mixed: false, vertical: false,
+          fracMode: "addsub", decPlaces: 1, decMax: 20, fracDenMax: 9, count: 40, cols: 4 },
+        grade3: { name: "三年级", desc: "万以内加减 · 多位数乘一位数 · 一位数除法（带余数）· 竖式",
+          ops: ["+", "-", "×", "÷"], integer: true, decimal: false, fraction: false, percent: false,
+          addMin: 100, addMax: 10000, mulAMin: 101, mulAMax: 999, mulBMin: 2, mulBMax: 9,
+          divMin: 2, divMax: 9, quoMin: 20, quoMax: 99,
+          carry: "any", borrow: "any", remainder: true, mixed: false, vertical: true,
+          fracMode: "addsub", decPlaces: 1, decMax: 20, fracDenMax: 9, count: 21, cols: 3 },
+        grade4: { name: "四年级", desc: "大数加减 · 三位数乘两位数 · 两位数除法 · 两步混合 · 竖式+混合",
+          ops: ["+", "-", "×", "÷"], integer: true, decimal: false, fraction: false, percent: false,
+          addMin: 1000, addMax: 999999, mulAMin: 101, mulAMax: 999, mulBMin: 11, mulBMax: 99,
+          divMin: 11, divMax: 99, quoMin: 11, quoMax: 99,
+          carry: "any", borrow: "any", remainder: false, mixed: true, vertical: true,
+          fracMode: "addsub", decPlaces: 1, decMax: 20, fracDenMax: 9, count: 14, cols: 2 },
+        grade5: { name: "五年级", desc: "小数加减乘除 + 分数加减（约分）· 横式",
+          ops: ["+", "-", "×", "÷"], integer: false, decimal: true, fraction: true, percent: false,
+          addMin: 0, addMax: 100, mulAMin: 2, mulAMax: 9, mulBMin: 2, mulBMax: 9,
+          divMin: 2, divMax: 9, quoMin: 2, quoMax: 9,
+          carry: "any", borrow: "any", remainder: false, mixed: false, vertical: false,
+          fracMode: "addsub", decPlaces: 2, decMax: 100, fracDenMax: 12, count: 40, cols: 3 },
+        grade6: { name: "六年级", desc: "分数乘除与混合运算 + 百分数 · 横式",
+          ops: ["+", "-", "×", "÷"], integer: false, decimal: false, fraction: true, percent: true,
+          addMin: 0, addMax: 1000, mulAMin: 2, mulAMax: 99, mulBMin: 2, mulBMax: 9,
+          divMin: 2, divMax: 9, quoMin: 2, quoMax: 9,
+          carry: "any", borrow: "any", remainder: false, mixed: true, vertical: false,
+          fracMode: "muldiv", decPlaces: 2, decMax: 100, fracDenMax: 12, count: 40, cols: 3 }
+      };
+
+      function mathGcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a || 1; }
+      function mathRandInt(rng, lo, hi) { return lo + Math.floor(rng() * (hi - lo + 1)); }
+      function mathPick(rng, arr) { return arr[Math.floor(rng() * arr.length)]; }
+      // 进位：任一数位上两数数字相加满十；退位：任一数位上被减数数字小于减数数字
+      function mathHasCarry(a, b) {
+        while (a > 0 || b > 0) { if (a % 10 + b % 10 >= 10) return true; a = Math.floor(a / 10); b = Math.floor(b / 10); }
+        return false;
+      }
+      function mathHasBorrow(a, b) {
+        while (a > 0 || b > 0) { if (a % 10 < b % 10) return true; a = Math.floor(a / 10); b = Math.floor(b / 10); }
+        return false;
+      }
+      // 整数缩放格式化：n 为放大 10^digits 倍的整数，去掉末尾多余的 0
+      function mathFormatScaled(n, digits) {
+        var neg = n < 0; n = Math.abs(n);
+        var s = String(n);
+        while (s.length <= digits) s = "0" + s;
+        var intPart = digits ? s.slice(0, s.length - digits) : s;
+        var fracPart = digits ? s.slice(s.length - digits).replace(/0+$/, "") : "";
+        return (neg ? "-" : "") + intPart + (fracPart ? "." + fracPart : "");
+      }
+      function mathReduceFrac(n, d) { var g = mathGcd(n, d); return { n: n / g, d: d / g }; }
+      function mathFormatFrac(f) { var r = mathReduceFrac(f.n, f.d); return r.d === 1 ? String(r.n) : r.n + "/" + r.d; }
+
+      function mathNormalizeCfg(cfg) {
+        cfg = cfg || {};
+        var opMap = { "+": "+", "-": "-", "−": "-", "×": "×", "x": "×", "*": "×", "÷": "÷", "/": "÷" };
+        var ops = [];
+        (cfg.ops || ["+", "-", "×", "÷"]).forEach(function (o) {
+          var m = opMap[o]; if (m && ops.indexOf(m) < 0) ops.push(m);
+        });
+        function num(v, dflt) { v = Math.round(Number(v)); return isFinite(v) ? v : dflt; }
+        function range(lo, hi, dLo, dHi, minLo) {
+          lo = Math.max(minLo, num(lo, dLo)); hi = Math.max(minLo, num(hi, dHi));
+          if (lo > hi) { var t = lo; lo = hi; hi = t; }
+          return [lo, hi];
+        }
+        var add = range(cfg.addMin, cfg.addMax, 0, 100, 0);
+        var mulA = range(cfg.mulAMin, cfg.mulAMax, 2, 9, 0);
+        var mulB = range(cfg.mulBMin, cfg.mulBMax, 2, 9, 0);
+        var div = range(cfg.divMin, cfg.divMax, 2, 9, 1);
+        var quo = range(cfg.quoMin, cfg.quoMax, 2, 9, 0);
+        return {
+          ops: ops,
+          addMin: add[0], addMax: add[1],
+          mulAMin: mulA[0], mulAMax: mulA[1], mulBMin: mulB[0], mulBMax: mulB[1],
+          divMin: div[0], divMax: div[1], quoMin: quo[0], quoMax: quo[1],
+          count: Math.max(1, Math.min(2000, num(cfg.count, 40))),
+          carry: ["any", "yes", "no"].indexOf(cfg.carry) >= 0 ? cfg.carry : "any",
+          borrow: ["any", "yes", "no"].indexOf(cfg.borrow) >= 0 ? cfg.borrow : "any",
+          remainder: !!cfg.remainder, mixed: !!cfg.mixed, vertical: !!cfg.vertical,
+          integer: cfg.integer !== false, decimal: !!cfg.decimal,
+          fraction: !!cfg.fraction, percent: !!cfg.percent,
+          fracMode: ["addsub", "muldiv", "all"].indexOf(cfg.fracMode) >= 0 ? cfg.fracMode : "addsub",
+          decPlaces: Math.max(1, Math.min(3, num(cfg.decPlaces, 2))),
+          decMax: Math.max(1, Math.min(1000, num(cfg.decMax, 100))),
+          fracDenMax: Math.max(3, Math.min(30, num(cfg.fracDenMax, 12)))
+        };
+      }
+
+      function mathMakeInteger(cfg, rng, op) {
+        for (var t = 0; t < 80; t++) {
+          var a, b, ans;
+          if (op === "+") {
+            if (cfg.addMax < cfg.addMin * 2) return null;
+            var sum = mathRandInt(rng, cfg.addMin * 2, cfg.addMax);
+            a = mathRandInt(rng, cfg.addMin, sum - cfg.addMin); b = sum - a;
+            if (cfg.carry === "yes" && !mathHasCarry(a, b)) continue;
+            if (cfg.carry === "no" && mathHasCarry(a, b)) continue;
+            ans = sum;
+          } else if (op === "-") {
+            a = mathRandInt(rng, cfg.addMin, cfg.addMax);
+            b = mathRandInt(rng, cfg.addMin, a);
+            if (cfg.borrow === "yes" && !mathHasBorrow(a, b)) continue;
+            if (cfg.borrow === "no" && mathHasBorrow(a, b)) continue;
+            ans = a - b;
+          } else if (op === "×") {
+            a = mathRandInt(rng, cfg.mulAMin, cfg.mulAMax);
+            b = mathRandInt(rng, cfg.mulBMin, cfg.mulBMax);
+            ans = a * b;
+          } else { // ÷：被除数由除数×商[+余数]生成
+            b = mathRandInt(rng, cfg.divMin, cfg.divMax);
+            var q = mathRandInt(rng, cfg.quoMin, cfg.quoMax);
+            if (cfg.remainder) {
+              if (b < 2) continue;
+              var r = mathRandInt(rng, 1, b - 1);
+              a = b * q + r; ans = q + "……" + r;
+            } else { a = b * q; ans = q; }
+          }
+          var kind = op === "+" ? "add" : op === "-" ? "sub" : op === "×" ? "mul" : "div";
+          return { text: a + " " + op + " " + b + " = ___", answer: ans, op: op, a: a, b: b, kind: kind };
+        }
+        return null;
+      }
+
+      // 混合运算用较友好的量级（单步竖式仍按原范围），保证中间/最终结果非负、除法整除
+      function mathMixedTerm(cfg, rng) {
+        var hi = Math.min(cfg.addMax, 1000), lo = Math.min(cfg.addMin, 100);
+        if (hi <= lo) hi = lo + 10;
+        return mathRandInt(rng, lo, hi);
+      }
+      function mathMixedFactorA(cfg, rng) {
+        return cfg.mulAMax <= 9 ? mathRandInt(rng, Math.max(2, cfg.mulAMin), cfg.mulAMax)
+                                 : mathRandInt(rng, 12, 99);
+      }
+      function mathMixedFactorB(cfg, rng) {
+        return cfg.mulBMax <= 9 ? mathRandInt(rng, Math.max(2, cfg.mulBMin), cfg.mulBMax)
+                                 : mathRandInt(rng, 2, 9);
+      }
+      function mathMakeMixed(cfg, rng) {
+        var has = function (o) { return cfg.ops.indexOf(o) >= 0; };
+        var patterns = [];
+        if (has("+") && has("×")) patterns.push("addMul", "mulAdd");
+        if (has("-") && has("×")) patterns.push("subMul", "mulSub");
+        if (has("+") && has("÷")) patterns.push("addDiv", "divAdd");
+        if (has("-") && has("÷")) patterns.push("subDiv", "divSub");
+        if (has("+") && has("-")) patterns.push("addSub", "subAdd");
+        if (has("×") && has("÷")) patterns.push("divMul");
+        if (!patterns.length && cfg.ops.length) patterns.push("same" + cfg.ops[0]);
+        if (!patterns.length) return null;
+        for (var t = 0; t < 80; t++) {
+          var p = mathPick(rng, patterns), x, y, z, o1, o2, ans;
+          var prod, quot, d;
+          if (p === "addMul" || p === "subMul" || p === "mulAdd" || p === "mulSub") {
+            y = mathMixedFactorA(cfg, rng); z = mathMixedFactorB(cfg, rng); prod = y * z;
+            if (p === "addMul") { x = mathMixedTerm(cfg, rng); o1 = "+"; o2 = "×"; ans = x + prod; }
+            else if (p === "mulAdd") { x = y; y = z; z = mathMixedTerm(cfg, rng); o1 = "×"; o2 = "+"; ans = prod + z; }
+            else if (p === "subMul") { x = prod + mathMixedTerm(cfg, rng); o1 = "-"; o2 = "×"; ans = x - prod; }
+            else { x = y; y = z; z = mathRandInt(rng, 1, prod); o1 = "×"; o2 = "-"; ans = prod - z; }
+          } else if (p === "addDiv" || p === "subDiv" || p === "divAdd" || p === "divSub" || p === "divMul") {
+            d = cfg.divMax <= 9 ? mathRandInt(rng, Math.max(2, cfg.divMin), cfg.divMax) : mathRandInt(rng, 11, 50);
+            quot = mathRandInt(rng, 3, Math.max(3, Math.min(cfg.quoMax, 30)));
+            if (p === "addDiv") { x = mathMixedTerm(cfg, rng); y = d * quot; z = d; o1 = "+"; o2 = "÷"; ans = x + quot; }
+            else if (p === "subDiv") { x = quot + mathMixedTerm(cfg, rng); y = d * quot; z = d; o1 = "-"; o2 = "÷"; ans = x - quot; }
+            else if (p === "divAdd") { x = d * quot; y = d; z = mathMixedTerm(cfg, rng); o1 = "÷"; o2 = "+"; ans = quot + z; }
+            else if (p === "divSub") { x = d * quot; y = d; z = mathRandInt(rng, 1, quot); o1 = "÷"; o2 = "-"; ans = quot - z; }
+            else { x = d * quot; y = d; z = mathMixedFactorB(cfg, rng); o1 = "÷"; o2 = "×"; ans = quot * z; }
+          } else if (p === "addSub" || p === "subAdd") {
+            x = mathMixedTerm(cfg, rng); y = mathMixedTerm(cfg, rng);
+            if (p === "addSub") { z = mathRandInt(rng, 1, x + y); o1 = "+"; o2 = "-"; ans = x + y - z; }
+            else { if (y > x) { var tmp = x; x = y; y = tmp; } z = mathMixedTerm(cfg, rng); o1 = "-"; o2 = "+"; ans = x - y + z; }
+          } else { // 只有一种运算时的两步同运算
+            o1 = o2 = p.slice(4);
+            if (o1 === "+") { x = mathMixedTerm(cfg, rng); y = mathMixedTerm(cfg, rng); z = mathMixedTerm(cfg, rng); ans = x + y + z; }
+            else if (o1 === "-") { y = mathMixedTerm(cfg, rng); z = mathMixedTerm(cfg, rng); x = y + z + mathMixedTerm(cfg, rng); ans = x - y - z; }
+            else if (o1 === "×") { x = mathRandInt(rng, 2, 9); y = mathRandInt(rng, 2, 9); z = mathRandInt(rng, 2, 9); ans = x * y * z; }
+            else { y = mathRandInt(rng, 2, 9); z = mathRandInt(rng, 2, 9); quot = mathRandInt(rng, 2, 9); x = y * z * quot; ans = quot; }
+          }
+          if (ans < 0) continue;
+          return { text: x + " " + o1 + " " + y + " " + o2 + " " + z + " = ___", answer: ans,
+                   op: o1, a: x, b: y, kind: "mixed", operands: [x, y, z], ops: [o1, o2] };
+        }
+        return null;
+      }
+
+      function mathMakeDecimal(cfg, rng, op) {
+        var S = Math.pow(10, cfg.decPlaces);
+        for (var t = 0; t < 80; t++) {
+          var aS, bS, aD, bD, ansS, ansD; // 缩放整数 + 小数位数
+          if (op === "+" || op === "-") {
+            aS = mathRandInt(rng, 1, cfg.decMax * S); bS = mathRandInt(rng, 1, cfg.decMax * S);
+            if (aS % S === 0 && bS % S === 0) continue; // 至少一个带小数部分
+            if (op === "-") { if (aS < bS) { var tmp = aS; aS = bS; bS = tmp; } if (aS === bS) continue; }
+            aD = bD = ansD = cfg.decPlaces;
+            ansS = op === "+" ? aS + bS : aS - bS;
+          } else if (op === "×") {
+            aS = mathRandInt(rng, 1, Math.min(cfg.decMax, 20) * S); aD = cfg.decPlaces;
+            if (aS % S === 0) continue;
+            if (rng() < 0.5) { bS = mathRandInt(rng, 2, 9); bD = 0; }
+            else { bS = mathRandInt(rng, 11, 99); bD = 1; if (bS % 10 === 0) continue; }
+            ansS = aS * bS; ansD = aD + bD;
+          } else { // ÷：由商×除数构造被除数，保证除尽到有限小数
+            var qS = mathRandInt(rng, 1, Math.min(cfg.decMax, 20) * S);
+            if (qS % S === 0) continue;
+            if (rng() < 0.5) { bS = mathRandInt(rng, 2, 9); bD = 0; }
+            else { bS = mathRandInt(rng, 11, 99); bD = 1; if (bS % 10 === 0) continue; }
+            aS = qS * bS; aD = cfg.decPlaces + bD;
+            ansS = qS; ansD = cfg.decPlaces;
+          }
+          var a = mathFormatScaled(aS, aD), b = mathFormatScaled(bS, bD);
+          return { text: a + " " + op + " " + b + " = ___", answer: mathFormatScaled(ansS, ansD),
+                   op: op, a: a, b: b, kind: "decimal" };
+        }
+        return null;
+      }
+
+      function mathRandProperFrac(cfg, rng) {
+        for (var t = 0; t < 40; t++) {
+          var d = mathRandInt(rng, 2, cfg.fracDenMax);
+          var n = mathRandInt(rng, 1, d - 1);
+          if (mathGcd(n, d) === 1) return { n: n, d: d };
+        }
+        return { n: 1, d: 2 };
+      }
+      function mathRandGeneralFrac(cfg, rng) {
+        if (rng() < 0.25) return { n: mathRandInt(rng, 2, 9), d: 1 }; // 整数×/÷分数
+        for (var t = 0; t < 40; t++) {
+          var d = mathRandInt(rng, 2, cfg.fracDenMax);
+          var n = mathRandInt(rng, 1, 2 * d);
+          if (n !== d && mathGcd(n, d) === 1) return { n: n, d: d };
+        }
+        return { n: 3, d: 4 };
+      }
+      function mathFracCalc(x, op, y) {
+        if (op === "+") return mathReduceFrac(x.n * y.d + y.n * x.d, x.d * y.d);
+        if (op === "-") return mathReduceFrac(x.n * y.d - y.n * x.d, x.d * y.d);
+        if (op === "×") return mathReduceFrac(x.n * y.n, x.d * y.d);
+        return mathReduceFrac(x.n * y.d, x.d * y.n);
+      }
+      function mathMakeFraction(cfg, rng, op) {
+        for (var t = 0; t < 80; t++) {
+          var x, y;
+          if (op === "+" || op === "-") {
+            x = mathRandProperFrac(cfg, rng); y = mathRandProperFrac(cfg, rng);
+            if (op === "-") {
+              if (x.n * y.d < y.n * x.d) { var tmp = x; x = y; y = tmp; }
+              if (x.n * y.d === y.n * x.d) continue;
+            }
+          } else {
+            x = mathRandGeneralFrac(cfg, rng); y = mathRandGeneralFrac(cfg, rng);
+            if (x.d === 1 && y.d === 1) continue; // 至少一个是分数
+          }
+          var ans = mathFracCalc(x, op, y);
+          if (ans.n < 0) continue;
+          var a = mathFormatFrac(x), b = mathFormatFrac(y);
+          return { text: a + " " + op + " " + b + " = ___", answer: mathFormatFrac(ans),
+                   op: op, a: a, b: b, kind: "fraction" };
+        }
+        return null;
+      }
+      function mathMakeFractionMixed(cfg, rng) {
+        var patterns = [["+", "×"], ["-", "×"], ["×", "+"], ["÷", "-"], ["+", "÷"], ["×", "-"]];
+        for (var t = 0; t < 80; t++) {
+          var pat = mathPick(rng, patterns);
+          var x = mathRandProperFrac(cfg, rng), y = mathRandProperFrac(cfg, rng), z = mathRandProperFrac(cfg, rng);
+          var ans;
+          if (pat[1] === "×" || pat[1] === "÷") ans = mathFracCalc(x, pat[0], mathFracCalc(y, pat[1], z));
+          else ans = mathFracCalc(mathFracCalc(x, pat[0], y), pat[1], z);
+          if (ans.n < 0) continue;
+          var parts = [mathFormatFrac(x), mathFormatFrac(y), mathFormatFrac(z)];
+          return { text: parts[0] + " " + pat[0] + " " + parts[1] + " " + pat[1] + " " + parts[2] + " = ___",
+                   answer: mathFormatFrac(ans), op: pat[0], a: parts[0], b: parts[1],
+                   kind: "fraction-mixed", operands: parts, ops: pat.slice() };
+        }
+        return null;
+      }
+      function mathMakePercent(cfg, rng) {
+        var p = mathPick(rng, [5, 10, 20, 25, 30, 40, 50, 60, 75, 80, 90]);
+        var base = 20 * mathRandInt(rng, 1, 25); // 20 的倍数 × 5 的倍数百分数，答案为整数
+        var ans = base * p / 100;
+        if (rng() < 0.5) {
+          return { text: base + " 的 " + p + "% 是 ___", answer: ans, op: "%", a: base, b: p, kind: "percent" };
+        }
+        return { text: base + " × " + p + "% = ___", answer: ans, op: "%", a: base, b: p, kind: "percent" };
+      }
+
+      function generateProblems(cfg, rng) {
+        var c = mathNormalizeCfg(cfg);
+        rng = typeof rng === "function" ? rng : Math.random;
+        var slots = [];
+        if (c.integer) {
+          c.ops.forEach(function (op) { slots.push({ type: "int", op: op, w: 1 }); });
+          if (c.mixed && c.ops.length) slots.push({ type: "mixed", w: Math.max(0.8, c.ops.length * 0.4) });
+        }
+        if (c.decimal) c.ops.forEach(function (op) { slots.push({ type: "decimal", op: op, w: 1.2 }); });
+        if (c.fraction) {
+          var fops = c.fracMode === "addsub" ? ["+", "-"] : c.fracMode === "muldiv" ? ["×", "÷"] : ["+", "-", "×", "÷"];
+          fops.forEach(function (op) { slots.push({ type: "fraction", op: op, w: 1.2 }); });
+          if (c.mixed) slots.push({ type: "fraction-mixed", w: c.integer ? 0.8 : 1.2 });
+        }
+        if (c.percent) slots.push({ type: "percent", w: 1 });
+        if (!slots.length) {
+          return { problems: [], warning: "没有可出题的类型：请至少勾选一种运算和一种题型（整数 / 小数 / 分数 / 百分数）。" };
+        }
+        var totalW = slots.reduce(function (s, x) { return s + x.w; }, 0);
+        var problems = [], seen = {}, stall = 0, attempts = 0;
+        var maxAttempts = c.count * 300 + 12000;
+        while (problems.length < c.count && stall < 12000 && attempts < maxAttempts) {
+          attempts++;
+          var r = rng() * totalW, slot = slots[slots.length - 1];
+          for (var i = 0; i < slots.length; i++) { r -= slots[i].w; if (r <= 0) { slot = slots[i]; break; } }
+          var prob = slot.type === "int" ? mathMakeInteger(c, rng, slot.op)
+            : slot.type === "mixed" ? mathMakeMixed(c, rng)
+            : slot.type === "decimal" ? mathMakeDecimal(c, rng, slot.op)
+            : slot.type === "fraction" ? mathMakeFraction(c, rng, slot.op)
+            : slot.type === "fraction-mixed" ? mathMakeFractionMixed(c, rng)
+            : mathMakePercent(c, rng);
+          if (!prob || seen[prob.text]) { stall++; continue; }
+          seen[prob.text] = true;
+          problems.push(prob);
+          stall = 0;
+        }
+        var warning = "";
+        if (problems.length < c.count) {
+          warning = "实际生成 " + problems.length + " 题（目标 " + c.count +
+            " 题）：当前范围内的不重复组合不足或约束太严，已生成尽可能多的题目，可放宽范围或减少题量。";
+        }
+        return { problems: problems, warning: warning };
+      }
+      /*MATH-CORE-END*/
+
+      var $ = function (s) { return document.querySelector(s); };
+      var LS_KEY = "math-drill-settings-v1";
+      var PRESET_KEYS = ["grade1", "grade2", "grade3", "grade4", "grade5", "grade6"];
+      var state = { preset: "grade2", title: "口算练习", answerPage: true, problems: [], warning: "" };
+
+      var els = {
+        presets: $("#presets"), presetDesc: $("#presetDesc"), note: $("#note"), status: $("#status"),
+        preview: $("#preview"), stage: $("#stage"),
+        opAdd: $("#opAdd"), opSub: $("#opSub"), opMul: $("#opMul"), opDiv: $("#opDiv"),
+        integerOn: $("#integerOn"), decimalOn: $("#decimalOn"), fractionOn: $("#fractionOn"),
+        percentOn: $("#percentOn"), fracMode: $("#fracMode"), mixedOn: $("#mixedOn"),
+        addMin: $("#addMin"), addMax: $("#addMax"), carry: $("#carry"), borrow: $("#borrow"),
+        mulAMin: $("#mulAMin"), mulAMax: $("#mulAMax"), mulBMin: $("#mulBMin"), mulBMax: $("#mulBMax"),
+        divMin: $("#divMin"), divMax: $("#divMax"), quoMin: $("#quoMin"), quoMax: $("#quoMax"),
+        remainderOn: $("#remainderOn"), decPlaces: $("#decPlaces"), decMax: $("#decMax"),
+        fracDenMax: $("#fracDenMax"), title: $("#title"), count: $("#count"),
+        cols: $("#cols"), vertical: $("#vertical"), answerPage: $("#answerPage")
+      };
+
+      function numVal(el, dflt) { var v = parseInt(el.value, 10); return isFinite(v) ? v : dflt; }
+      function collectCfg() {
+        var ops = [];
+        if (els.opAdd.checked) ops.push("+");
+        if (els.opSub.checked) ops.push("-");
+        if (els.opMul.checked) ops.push("×");
+        if (els.opDiv.checked) ops.push("÷");
+        return {
+          ops: ops,
+          integer: els.integerOn.checked, decimal: els.decimalOn.checked,
+          fraction: els.fractionOn.checked, percent: els.percentOn.checked,
+          fracMode: els.fracMode.value, mixed: els.mixedOn.checked,
+          addMin: numVal(els.addMin, 0), addMax: numVal(els.addMax, 100),
+          carry: els.carry.value, borrow: els.borrow.value,
+          mulAMin: numVal(els.mulAMin, 2), mulAMax: numVal(els.mulAMax, 9),
+          mulBMin: numVal(els.mulBMin, 2), mulBMax: numVal(els.mulBMax, 9),
+          divMin: numVal(els.divMin, 2), divMax: numVal(els.divMax, 9),
+          quoMin: numVal(els.quoMin, 2), quoMax: numVal(els.quoMax, 9),
+          remainder: els.remainderOn.checked,
+          decPlaces: numVal(els.decPlaces, 2), decMax: numVal(els.decMax, 100),
+          fracDenMax: numVal(els.fracDenMax, 12),
+          count: Math.max(1, Math.min(500, numVal(els.count, 40))),
+          cols: numVal(els.cols, 3), vertical: els.vertical.value === "v"
+        };
+      }
+      function applyCfg(cfg) {
+        var ops = cfg.ops || [];
+        els.opAdd.checked = ops.indexOf("+") >= 0;
+        els.opSub.checked = ops.indexOf("-") >= 0;
+        els.opMul.checked = ops.indexOf("×") >= 0;
+        els.opDiv.checked = ops.indexOf("÷") >= 0;
+        els.integerOn.checked = cfg.integer !== false;
+        els.decimalOn.checked = !!cfg.decimal;
+        els.fractionOn.checked = !!cfg.fraction;
+        els.percentOn.checked = !!cfg.percent;
+        els.fracMode.value = cfg.fracMode || "addsub";
+        els.mixedOn.checked = !!cfg.mixed;
+        els.addMin.value = cfg.addMin; els.addMax.value = cfg.addMax;
+        els.carry.value = cfg.carry || "any"; els.borrow.value = cfg.borrow || "any";
+        els.mulAMin.value = cfg.mulAMin; els.mulAMax.value = cfg.mulAMax;
+        els.mulBMin.value = cfg.mulBMin; els.mulBMax.value = cfg.mulBMax;
+        els.divMin.value = cfg.divMin; els.divMax.value = cfg.divMax;
+        els.quoMin.value = cfg.quoMin; els.quoMax.value = cfg.quoMax;
+        els.remainderOn.checked = !!cfg.remainder;
+        els.decPlaces.value = String(cfg.decPlaces || 2);
+        els.decMax.value = cfg.decMax; els.fracDenMax.value = cfg.fracDenMax;
+        els.count.value = cfg.count || 40;
+        els.cols.value = String(cfg.cols || 3);
+        els.vertical.value = cfg.vertical ? "v" : "h";
+      }
+      function syncPresetChips() {
+        Array.prototype.forEach.call(els.presets.children, function (chip) {
+          chip.classList.toggle("on", chip.dataset.key === state.preset);
+        });
+        els.presetDesc.textContent = state.preset && PRESETS[state.preset]
+          ? PRESETS[state.preset].desc
+          : "自定义（已手动修改参数）";
+      }
+      function syncNote(cfg) {
+        var notes = [];
+        if (cfg.vertical) notes.push("竖式模式：加、减、乘列竖式；除法和两步混合运算以横式呈现。");
+        if (cfg.decimal || cfg.fraction || cfg.percent) {
+          notes.push("小数、分数、百分数题以横式呈现（小数竖式对齐不做）；分数答案已约分并统一用假分数（如 7/6，整除时写整数），题面写作 a/b。");
+        }
+        if (cfg.remainder) notes.push("带余数除法答案格式为「商……余数」，如 12……3。");
+        notes.push("加减范围：加法和不超过上限、减法被减数不超过上限；除法被除数由除数×商" +
+          (cfg.remainder ? "+余数" : "") + "生成。打印时边距选「无」、取消「页眉页脚」。");
+        els.note.textContent = notes.join(" ");
+      }
+      function persist() {
+        try {
+          localStorage.setItem(LS_KEY, JSON.stringify({
+            preset: state.preset, title: els.title.value,
+            answerPage: els.answerPage.checked, cfg: collectCfg()
+          }));
+        } catch (e) { /* 本地存储不可用时忽略 */ }
+      }
+
+      // ---- 纸面渲染：A4 210×297mm，内边距 14/15/12mm，题头高 24mm ----
+      function paginate(items, cols, rowMm, isAnswer) {
+        var perRow = isAnswer ? 4 : cols;
+        var rowsFirst = Math.max(1, Math.floor(247 / rowMm));
+        var rowsRest = Math.max(1, Math.floor(271 / rowMm));
+        var pages = [], i = 0, first = true;
+        while (i < items.length || pages.length === 0) {
+          var cap = (first ? rowsFirst : rowsRest) * perRow;
+          pages.push(items.slice(i, i + cap));
+          i += cap; first = false;
+          if (i >= items.length) break;
+        }
+        return pages;
+      }
+      function makeHead(titleText, withInfo) {
+        var head = document.createElement("div"); head.className = "sheet-head";
+        var t = document.createElement("div"); t.className = "sheet-title"; t.textContent = titleText;
+        head.appendChild(t);
+        var info = document.createElement("div"); info.className = "sheet-info";
+        if (withInfo) {
+          ["姓名", "班级", "日期", "用时", "得分"].forEach(function (label, idx) {
+            var span = document.createElement("span");
+            span.textContent = label + " ";
+            var blank = document.createElement("span");
+            blank.className = "blank" + (idx >= 3 ? " short" : "");
+            span.appendChild(blank);
+            info.appendChild(span);
+          });
+        }
+        head.appendChild(info);
+        return head;
+      }
+      function makeProblemCell(prob, idx, cfg) {
+        var cell = document.createElement("div");
+        var num = document.createElement("span"); num.className = "num"; num.textContent = (idx + 1) + ".";
+        var canVertical = cfg.vertical && (prob.kind === "add" || prob.kind === "sub" || prob.kind === "mul");
+        if (canVertical) {
+          cell.className = "prob v";
+          cell.appendChild(num);
+          var vert = document.createElement("div"); vert.className = "vert";
+          var va = document.createElement("div"); va.className = "v-a"; va.textContent = prob.a;
+          var vb = document.createElement("div"); vb.className = "v-b";
+          var opSpan = document.createElement("span"); opSpan.textContent = prob.op;
+          var bSpan = document.createElement("span"); bSpan.textContent = prob.b;
+          vb.appendChild(opSpan); vb.appendChild(bSpan);
+          var blank = document.createElement("div");
+          blank.className = "v-blank" + (prob.kind === "mul" && (prob.b >= 10 || prob.a >= 1000) ? " tall" : "");
+          vert.appendChild(va); vert.appendChild(vb); vert.appendChild(blank);
+          cell.appendChild(vert);
+        } else {
+          cell.className = "prob h";
+          cell.appendChild(num);
+          var expr = document.createElement("span"); expr.className = "expr";
+          expr.textContent = prob.text;
+          var fs = cfg.vertical ? 4.8 : (cfg.cols >= 4 ? 4.6 : cfg.cols === 3 ? 5 : 5.5);
+          if (prob.text.length > 24) fs = Math.min(fs, 3.9);
+          else if (prob.text.length > 19) fs = Math.min(fs, 4.3);
+          else if (prob.text.length > 16) fs = Math.min(fs, 4.7);
+          expr.style.fontSize = fs + "mm";
+          cell.appendChild(expr);
+        }
+        return cell;
+      }
+      function render() {
+        var cfg = collectCfg();
+        var titleText = (els.title.value || "").trim() || "口算练习";
+        var rowMm = cfg.vertical ? 34 : 13;
+        var indexed = state.problems.map(function (p, i) { return { p: p, i: i }; });
+        var probPages = paginate(indexed, cfg.cols, rowMm, false);
+        var ansPages = els.answerPage.checked && state.problems.length
+          ? paginate(indexed, cfg.cols, 9, true) : [];
+        var totalPages = probPages.length + ansPages.length;
+        els.preview.innerHTML = "";
+        var pageNo = 0;
+        function addSheet(buildBody) {
+          pageNo++;
+          var sheet = document.createElement("section"); sheet.className = "sheet";
+          buildBody(sheet, pageNo);
+          var foot = document.createElement("div"); foot.className = "sheet-foot";
+          foot.textContent = "第 " + pageNo + " 页 / 共 " + totalPages + " 页";
+          sheet.appendChild(foot);
+          els.preview.appendChild(sheet);
+        }
+        probPages.forEach(function (page, pi) {
+          addSheet(function (sheet) {
+            if (pi === 0) sheet.appendChild(makeHead(titleText, true));
+            var grid = document.createElement("div"); grid.className = "problems";
+            grid.style.gridTemplateColumns = "repeat(" + cfg.cols + ", 1fr)";
+            grid.style.gridAutoRows = rowMm + "mm";
+            page.forEach(function (item) { grid.appendChild(makeProblemCell(item.p, item.i, cfg)); });
+            sheet.appendChild(grid);
+          });
+        });
+        ansPages.forEach(function (page, pi) {
+          addSheet(function (sheet) {
+            if (pi === 0) sheet.appendChild(makeHead(titleText + " · 答案", false));
+            var grid = document.createElement("div"); grid.className = "answers";
+            page.forEach(function (item) {
+              var cell = document.createElement("div"); cell.className = "ans";
+              var num = document.createElement("span"); num.className = "num";
+              num.textContent = (item.i + 1) + ".";
+              cell.appendChild(num);
+              cell.appendChild(document.createTextNode(String(item.p.answer)));
+              grid.appendChild(cell);
+            });
+            sheet.appendChild(grid);
+          });
+        });
+        var msg = "共 " + state.problems.length + " 题 · " + totalPages + " 页" +
+          (ansPages.length ? "（含答案页 " + ansPages.length + " 页）" : "");
+        if (state.warning) msg += "；" + state.warning;
+        els.status.textContent = msg;
+        els.status.className = "status" + (state.warning ? " warn" : "");
+        syncNote(cfg);
+        applyZoom();
+      }
+      function regenerate() {
+        var result = generateProblems(collectCfg());
+        state.problems = result.problems;
+        state.warning = result.warning;
+        render();
+      }
+      function applyZoom() {
+        var avail = els.stage.clientWidth - 8;
+        var sheetPx = 210 * 96 / 25.4;
+        var z = Math.max(0.3, Math.min(1, avail / sheetPx));
+        els.preview.style.zoom = z < 1 ? z.toFixed(3) : "";
+      }
+
+      // ---- 年级预设按钮 ----
+      PRESET_KEYS.forEach(function (key) {
+        var chip = document.createElement("button");
+        chip.type = "button"; chip.className = "chip"; chip.dataset.key = key;
+        chip.textContent = PRESETS[key].name;
+        chip.addEventListener("click", function () {
+          state.preset = key;
+          applyCfg(PRESETS[key]);
+          syncPresetChips();
+          persist();
+          regenerate();
+        });
+        els.presets.appendChild(chip);
+      });
+
+      // ---- 自定义改动：取消年级高亮、存设置、重新出题（标题/列数/答案页只重排版）----
+      var regenTimer = null;
+      $("#panel").addEventListener("input", function (e) {
+        var id = e.target.id || "";
+        if (id === "title" || id === "cols" || id === "answerPage") {
+          if (id === "cols") { state.preset = null; syncPresetChips(); }
+          persist(); render(); return;
+        }
+        state.preset = null;
+        syncPresetChips();
+        persist();
+        clearTimeout(regenTimer);
+        regenTimer = setTimeout(regenerate, 250);
+      });
+      $("#regen").addEventListener("click", regenerate);
+      $("#printBtn").addEventListener("click", function () { render(); window.print(); });
+      window.addEventListener("resize", applyZoom);
+
+      // ---- 初始化：恢复设置（无记录时用二年级预设），题目每次打开重新生成 ----
+      (function init() {
+        var saved = null;
+        try { saved = JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch (e) { saved = null; }
+        if (saved && saved.cfg) {
+          state.preset = saved.preset && PRESETS[saved.preset] ? saved.preset : null;
+          applyCfg(saved.cfg);
+          els.title.value = saved.title || "口算练习";
+          els.answerPage.checked = saved.answerPage !== false;
+        } else {
+          state.preset = "grade2";
+          applyCfg(PRESETS.grade2);
+          els.title.value = "口算练习";
+          els.answerPage.checked = true;
+        }
+        syncPresetChips();
+        regenerate();
+      })();
+    })();
+  </script>
+</body>
+</html>
