@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>错题整理 · 框选错题攒成错题本</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="../../assets/theme.css" />
+  <script src="../../assets/theme.js" defer></script>
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; background: var(--wb-bg, #f2f5fa); color: var(--wb-text, #1b1d21);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      padding: 24px; display: flex; justify-content: center;
+    }
+    .wrap { width: min(1080px, 100%); }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    .sub { opacity: .6; font-size: 13px; margin: 0 0 18px; line-height: 1.6; }
+    .card {
+      background: var(--wb-surface, #fff); border: 1px solid var(--wb-border, #d5dbe6);
+      border-radius: 14px; padding: 18px; margin-bottom: 16px;
+    }
+    .card h2 { font-size: 15px; margin: 0 0 6px; }
+    .desc { font-size: 12.5px; opacity: .6; margin: 0 0 12px; line-height: 1.6; }
+    .drop { border: 1.5px dashed var(--wb-border, #d5dbe6); border-radius: 14px; padding: 22px; text-align: center; cursor: pointer; opacity: .85; transition: .15s; font-size: 14px; }
+    .drop:hover, .drop.drag { border-color: var(--wb-accent, #2563eb); opacity: 1; }
+    .btn { background: var(--wb-accent, #2563eb); color: #fff; border: 0; border-radius: 10px; padding: 9px 16px; font-size: 13.5px; cursor: pointer; }
+    .btn.ghost { background: transparent; color: var(--wb-text); border: 1px solid var(--wb-border); }
+    .btn.danger { background: transparent; color: #d64545; border: 1px solid #d64545; }
+    .btn.small { padding: 6px 12px; font-size: 12.5px; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .row label { font-size: 13px; display: flex; align-items: center; gap: 7px; }
+    select, input[type=text], input[type=date] {
+      background: var(--wb-surface, #fff); color: var(--wb-text, #1b1d21);
+      border: 1px solid var(--wb-border, #d5dbe6); border-radius: 9px; padding: 8px 10px; font-size: 13.5px;
+      font-family: inherit;
+    }
+    .check { display: flex; align-items: center; gap: 7px; font-size: 13px; cursor: pointer; }
+    .check input { width: 16px; height: 16px; accent-color: var(--wb-accent, #2563eb); }
+    .status { font-size: 13px; opacity: .85; line-height: 1.6; }
+    .status.error { color: #d64545; opacity: 1; }
+    .hint { font-size: 12px; opacity: .55; margin: 8px 0 0; line-height: 1.6; }
+    .empty { opacity: .55; font-size: 13px; padding: 8px 0; line-height: 1.8; }
+    .steps { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0 2px; }
+    .step { flex: 1; min-width: 180px; border: 1px solid var(--wb-border, #d5dbe6); border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.6; }
+    .step b { color: var(--wb-accent, #2563eb); }
+
+    /* 原图列表 */
+    .srclist { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .srcitem { position: relative; width: 92px; height: 92px; border: 2px solid var(--wb-border, #d5dbe6); border-radius: 10px; overflow: hidden; cursor: pointer; background: #e9edf3; }
+    .srcitem.on { border-color: var(--wb-accent, #2563eb); box-shadow: 0 0 0 1px var(--wb-accent, #2563eb); }
+    .srcitem img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .srcitem .n { position: absolute; left: 5px; top: 5px; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; border-radius: 6px; padding: 1px 7px; }
+
+    /* 裁剪区 */
+    .cropwrap { margin-top: 14px; }
+    .cropstage { position: relative; display: inline-block; max-width: 100%; line-height: 0; background: #e9edf3; border-radius: 10px; overflow: hidden; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+    .cropstage img { max-width: 100%; max-height: 70vh; display: block; pointer-events: none; }
+    .selbox { position: absolute; border: 2px solid var(--wb-accent, #2563eb); box-shadow: 0 0 0 9999px rgba(10,16,30,.45); display: none; pointer-events: none; }
+    .selbox.on { display: block; }
+    .selbox .tag { position: absolute; left: 0; top: -24px; background: var(--wb-accent, #2563eb); color: #fff; font-size: 11px; line-height: 1; padding: 4px 7px; border-radius: 6px; white-space: nowrap; }
+
+    /* 错题列表 */
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .chip { border: 1px solid var(--wb-border, #d5dbe6); background: var(--wb-surface, #fff); color: var(--wb-text, #1b1d21); border-radius: 999px; padding: 6px 14px; font-size: 13px; cursor: pointer; }
+    .chip.on { background: var(--wb-accent, #2563eb); border-color: var(--wb-accent, #2563eb); color: #fff; }
+    .mlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-top: 14px; }
+    .mitem { border: 1px solid var(--wb-border, #d5dbe6); border-radius: 12px; overflow: hidden; background: var(--wb-surface, #fff); display: flex; flex-direction: column; }
+    .mitem.dragging { opacity: .45; }
+    .mitem.mastered { opacity: .72; }
+    .mitem .mhead { display: flex; align-items: center; gap: 6px; padding: 6px 8px; cursor: grab; font-size: 12px; }
+    .mitem .mhead .grip { opacity: .45; letter-spacing: 1px; }
+    .mitem .mhead .idx { font-weight: 700; }
+    .mitem .mhead .badge { font-size: 11px; background: #2e9e5b; color: #fff; border-radius: 6px; padding: 1px 7px; }
+    .mitem .mhead .del { margin-left: auto; border: 1px solid var(--wb-border); background: transparent; color: var(--wb-text); border-radius: 7px; font-size: 12px; padding: 3px 9px; cursor: pointer; }
+    .mitem .mhead .del:hover { background: #d64545; border-color: #d64545; color: #fff; }
+    .mitem .mimg { background: #fff; border-top: 1px solid var(--wb-border, #d5dbe6); border-bottom: 1px solid var(--wb-border, #d5dbe6); }
+    .mitem .mimg img { width: 100%; max-height: 220px; object-fit: contain; display: block; }
+    .mitem .mform { padding: 9px 10px 11px; display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .mitem .mform select, .mitem .mform input { width: 100%; padding: 6px 8px; font-size: 12.5px; border-radius: 8px; }
+    .mitem .mform .wide { grid-column: 1 / -1; }
+
+    /* A4 预览 */
+    .preview { display: flex; flex-direction: column; align-items: center; gap: 24px; margin-top: 16px; }
+    .sheet { width: min(100%, 210mm); aspect-ratio: 210 / 297; background: #fff; color: #1b1d21; flex: none; box-shadow: 0 2px 14px rgba(20,30,50,.16); position: relative; overflow: hidden; }
+    .sheet .inner { position: absolute; inset: 0; padding: 12mm 14mm 14mm; display: flex; flex-direction: column; }
+    .sheet .stitle { text-align: center; font-size: 19px; font-weight: 700; margin: 0 0 4px; }
+    .sheet .smeta { display: flex; justify-content: space-between; font-size: 12.5px; color: #444; border-bottom: 1.5px solid #333; padding-bottom: 6px; margin-bottom: 10px; }
+    .qitem { margin-bottom: 6mm; }
+    .qitem .qlabel { font-size: 12.5px; font-weight: 600; margin: 0 0 4px; }
+    .qitem .qlabel .qmeta { font-weight: 400; color: #555; }
+    .qitem img { display: block; max-width: 100%; margin: 0 auto; }
+    .aline { border-bottom: 1px solid #b9c2d0; height: 8mm; }
+    .sheet .pageno { position: absolute; bottom: 7mm; left: 0; right: 0; text-align: center; font-size: 11px; color: #888; }
+
+    @page { size: A4; margin: 0; }
+    @media print {
+      html, body { background: #fff; }
+      body { padding: 0; display: block; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .wrap { width: auto; }
+      .no-print, .wb-appearance { display: none !important; }
+      .preview { display: block; margin: 0; }
+      .sheet { width: 210mm; height: 297mm; aspect-ratio: auto; box-shadow: none; margin: 0; break-after: page; page-break-after: always; }
+      .sheet:last-child { break-after: auto; page-break-after: auto; }
+    }
+    @media screen and (max-width: 640px) { body { padding: 14px; } .card { padding: 14px; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="no-print">
+      <h1>错题整理</h1>
+      <p class="sub">把试卷、作业照片里的错题框出来，攒成错题本，打印出来重做。全部在本机浏览器处理，图片不上传。</p>
+    </div>
+
+    <section class="card no-print">
+      <h2>1. 添加试卷 / 作业照片，框选错题</h2>
+      <div class="steps" id="steps">
+        <div class="step"><b>第一步</b>　添加照片：拍照或截图的试卷拖进来，或 Ctrl+V 粘贴。</div>
+        <div class="step"><b>第二步</b>　框选错题：在大图上拖出矩形，一张照片可裁多道题。</div>
+        <div class="step"><b>第三步</b>　打印重做：排版成 A4 错题本，打印或下载 PDF。</div>
+      </div>
+      <div class="drop" id="drop" style="margin-top:14px;">点击选择照片，或把多张照片拖到这里，也可直接 Ctrl+V 粘贴图片（支持多选）<input type="file" id="file" accept="image/*" multiple hidden /></div>
+      <div class="srclist" id="srcList"></div>
+      <div class="cropwrap" id="cropWrap" hidden>
+        <p class="desc" id="cropDesc">在图上按住拖动，框出一道错题；不满意可重新拖。框好后点「添加这道错题」，可继续框下一道。</p>
+        <div class="cropstage" id="cropStage">
+          <img id="cropImg" alt="待裁剪的原图" draggable="false" />
+          <div class="selbox" id="selBox"><span class="tag" id="selTag"></span></div>
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <button class="btn" id="addCropBtn" type="button">添加这道错题</button>
+          <button class="btn ghost" id="addWholeBtn" type="button">整图添加</button>
+          <button class="btn ghost" id="rotateBtn" type="button">旋转原图 90°</button>
+          <button class="btn ghost" id="clearSelBtn" type="button">清除选区</button>
+          <label>新题科目
+            <select id="newSubject">
+              <option>数学</option><option>语文</option><option>英语</option><option>其他</option>
+            </select>
+          </label>
+          <span class="status" id="cropStatus"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card no-print">
+      <h2>2. 错题列表</h2>
+      <p class="desc">错题保存在这台设备的浏览器里（IndexedDB），刷新、关掉重开都还在；但清浏览器缓存会丢，建议定期导出 PDF 备份。拖卡片顶部可调顺序。</p>
+      <div class="row">
+        <div class="chips" id="filterChips">
+          <button type="button" class="chip on" data-subject="">全部</button>
+          <button type="button" class="chip" data-subject="语文">语文</button>
+          <button type="button" class="chip" data-subject="数学">数学</button>
+          <button type="button" class="chip" data-subject="英语">英语</button>
+          <button type="button" class="chip" data-subject="其他">其他</button>
+        </div>
+        <label class="check"><input type="checkbox" id="filterUnmastered" />只看未掌握</label>
+        <span class="status" id="stats"></span>
+        <button class="btn danger small" id="clearAllBtn" type="button" style="margin-left:auto;">清空错题本</button>
+      </div>
+      <div class="mlist" id="mList"></div>
+      <p class="empty" id="mEmpty">还没有错题。先在上面添加一张试卷照片，框出一道错题试试。</p>
+      <p class="hint" id="storageHint"></p>
+    </section>
+
+    <section class="card no-print">
+      <h2>3. 排版导出 A4</h2>
+      <div class="row">
+        <label>标题 <input type="text" id="bookTitle" value="错题本" style="width:130px;" /></label>
+        <label>姓名 <input type="text" id="bookName" placeholder="可空" style="width:110px;" /></label>
+        <label>每页题数
+          <select id="perPage">
+            <option value="auto">自动按高度排</option>
+            <option value="2">固定 2 题</option>
+            <option value="3">固定 3 题</option>
+            <option value="4">固定 4 题</option>
+          </select>
+        </label>
+        <label>每题答题空白
+          <select id="answerLines">
+            <option value="0">不留</option>
+            <option value="2">2 行</option>
+            <option value="4" selected>4 行</option>
+            <option value="6">6 行</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="onlyUnmastered" checked />只导出未掌握</label>
+        <label class="check"><input type="checkbox" id="showLabels" checked />显示科目/日期/知识点</label>
+      </div>
+      <div class="row" style="margin-top:14px;">
+        <button class="btn" id="printBtn" type="button">打印 / 存 PDF</button>
+        <button class="btn ghost" id="pdfBtn" type="button">下载 PDF</button>
+        <span class="status" id="exportStatus"></span>
+      </div>
+      <p class="hint">打印时边距选「无」、取消页眉页脚，就是标准 A4。导出范围跟随当前筛选（科目 + 只看未掌握勾选时再叠加「只导出未掌握」）。</p>
+      <p class="hint" id="capHint" hidden>有题目图片太高，已限制高度等比缩小显示，打印出来可能偏小；建议把这类题拆成两道分别框选。</p>
+    </section>
+
+    <div class="preview" id="preview"></div>
+  </div>
+
+  <script src="../pdf-sign/vendor/pdf-lib.min.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      /* CORE-START 纯逻辑（不依赖 DOM，可抽出单测） */
+      function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+      // 两点（可反向拖）→ 归一化矩形
+      function normalizeRect(x1, y1, x2, y2) {
+        return {
+          x: Math.min(x1, x2), y: Math.min(y1, y2),
+          w: Math.abs(x2 - x1), h: Math.abs(y2 - y1)
+        };
+      }
+
+      // 显示坐标选区 → 原图真实像素选区（越界钳制；太小返回 tooSmall）
+      function displayToNatural(rect, dispW, dispH, natW, natH) {
+        if (!dispW || !dispH || !natW || !natH) return null;
+        var sx = natW / dispW, sy = natH / dispH;
+        var x = clamp(Math.round(rect.x * sx), 0, natW - 1);
+        var y = clamp(Math.round(rect.y * sy), 0, natH - 1);
+        var w = clamp(Math.round(rect.w * sx), 0, natW - x);
+        var h = clamp(Math.round(rect.h * sy), 0, natH - y);
+        return { x: x, y: y, w: w, h: h, tooSmall: w < 24 || h < 24 };
+      }
+
+      // 等比缩到最长边 maxEdge 以内（已够小则原样）
+      function fitSize(w, h, maxEdge) {
+        var m = Math.max(w, h);
+        if (m <= maxEdge) return { w: w, h: h, scale: 1 };
+        var s = maxEdge / m;
+        return { w: Math.max(1, Math.round(w * s)), h: Math.max(1, Math.round(h * s)), scale: s };
+      }
+
+      function filterMistakes(list, subject, onlyUnmastered) {
+        return list.filter(function (m) {
+          if (subject && m.subject !== subject) return false;
+          if (onlyUnmastered && m.mastered) return false;
+          return true;
+        });
+      }
+
+      function mistakeStats(list) {
+        var un = 0;
+        list.forEach(function (m) { if (!m.mastered) un++; });
+        return { total: list.length, unmastered: un, mastered: list.length - un };
+      }
+
+      // A4 排版尺寸（mm）：页边距 14，内容宽 182；首页有标题头
+      var PAGE = { contentW: 182, contentH: 297 - 12 - 14, headH: 18, labelH: 7, gapH: 6, lineH: 8, maxImgH: 118 };
+
+      // 一道题在纸面上的高度；fixedPerPage>0 时图片限高按每页题数均分
+      function itemLayout(m, opts) {
+        var labelH = opts.showLabels ? PAGE.labelH : 5;
+        var linesH = (opts.answerLines || 0) * PAGE.lineH;
+        var imgH = PAGE.contentW * (m.h / m.w);
+        var cap = PAGE.maxImgH;
+        if (opts.perPage && opts.perPage > 0) {
+          cap = Math.min(cap, (PAGE.contentH - PAGE.headH) / opts.perPage - labelH - linesH - PAGE.gapH);
+          cap = Math.max(cap, 24);
+        }
+        var capped = imgH > cap;
+        if (capped) imgH = cap;
+        return { imgH: imgH, capped: capped, totalH: labelH + imgH + linesH + PAGE.gapH };
+      }
+
+      // 分页：返回 [[下标...], ...]；auto 按高度装，fixed 按题数切
+      function paginate(list, opts) {
+        var pages = [];
+        if (!list.length) return pages;
+        if (opts.perPage && opts.perPage > 0) {
+          // 固定题数是上限；答题行多/图高导致装不下时顺延下一页，不溢出纸面
+          var curF = [], usedF = PAGE.headH;
+          list.forEach(function (m, idx) {
+            var h = itemLayout(m, opts).totalH;
+            if (curF.length && (curF.length >= opts.perPage || usedF + h > PAGE.contentH)) {
+              pages.push(curF); curF = []; usedF = 0;
+            }
+            curF.push(idx); usedF += h;
+          });
+          if (curF.length) pages.push(curF);
+          return pages;
+        }
+        var cur = [], used = PAGE.headH;
+        list.forEach(function (m, idx) {
+          var h = itemLayout(m, opts).totalH;
+          if (cur.length && used + h > PAGE.contentH) {
+            pages.push(cur); cur = []; used = 0;
+          }
+          cur.push(idx); used += h;
+        });
+        if (cur.length) pages.push(cur);
+        return pages;
+      }
+      /* CORE-END */
+
+      var $ = function (s) { return document.querySelector(s); };
+      var drop = $("#drop"), fileInput = $("#file"), srcListEl = $("#srcList"),
+          cropWrap = $("#cropWrap"), cropStage = $("#cropStage"), cropImg = $("#cropImg"),
+          selBox = $("#selBox"), selTag = $("#selTag"), cropStatus = $("#cropStatus"),
+          mListEl = $("#mList"), mEmpty = $("#mEmpty"), statsEl = $("#stats"),
+          previewEl = $("#preview"), exportStatus = $("#exportStatus");
+
+      var sources = [];        // {id, canvas, thumb, name}
+      var curSrc = null;       // 当前裁剪的原图
+      var sel = null;          // 显示坐标选区 {x,y,w,h}
+      var mistakes = [];       // {id,img,w,h,subject,date,note,mastered,order}
+      var filterSubject = "";
+      var seq = 0;
+      var storageMode = "idb"; // idb | local
+
+      function todayStr() {
+        var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; };
+        return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+      }
+      function setCropStatus(m, err) { cropStatus.textContent = m || ""; cropStatus.className = "status" + (err ? " error" : ""); }
+      function setExportStatus(m, err) { exportStatus.textContent = m || ""; exportStatus.className = "status" + (err ? " error" : ""); }
+      function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+      // ---------- 存储：IndexedDB 优先，失败回退 localStorage ----------
+      var DB_NAME = "wb-mistake-book", STORE = "mistakes", LS_KEY = "wb_mistakes_v1";
+      function idbOpen() {
+        return new Promise(function (resolve, reject) {
+          if (!window.indexedDB) { reject(new Error("no idb")); return; }
+          var req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = function () { req.result.createObjectStore(STORE, { keyPath: "id" }); };
+          req.onsuccess = function () { resolve(req.result); };
+          req.onerror = function () { reject(req.error); };
+        });
+      }
+      function idbTx(mode, fn) {
+        return idbOpen().then(function (db) {
+          return new Promise(function (resolve, reject) {
+            var tx = db.transaction(STORE, mode);
+            var req = fn(tx.objectStore(STORE));
+            tx.oncomplete = function () { db.close(); resolve(req && req.result); };
+            tx.onerror = function () { db.close(); reject(tx.error); };
+          });
+        });
+      }
+      function storageLoad() {
+        return idbTx("readonly", function (st) { return st.getAll(); }).then(function (rows) {
+          storageMode = "idb";
+          return rows || [];
+        }).catch(function () {
+          storageMode = "local";
+          try { return JSON.parse(localStorage.getItem(LS_KEY) || "[]"); } catch (e) { return []; }
+        });
+      }
+      function storageSaveAll() {
+        var rows = mistakes.slice();
+        if (storageMode === "local") {
+          try { localStorage.setItem(LS_KEY, JSON.stringify(rows)); }
+          catch (e) { setExportStatus("本机存储空间不足，错题可能没存上，请先导出 PDF 备份并删掉一些。", true); }
+          return Promise.resolve();
+        }
+        return idbTx("readwrite", function (st) {
+          st.clear();
+          rows.forEach(function (m) { st.put(m); });
+        }).catch(function (e) {
+          console.error(e);
+          setExportStatus("保存到本机失败，请先导出 PDF 备份。", true);
+        });
+      }
+      function updateStorageHint() {
+        $("#storageHint").textContent = storageMode === "idb"
+          ? "存储方式：IndexedDB（容量较大）。换浏览器/换设备看不到这本错题本，导出 PDF 才是备份。"
+          : "存储方式：localStorage（当前浏览器不支持 IndexedDB，容量有限，题多时可能存不下，请勤导出 PDF 备份）。";
+      }
+
+      // ---------- 设置持久化 ----------
+      var SET_KEY = "wb_mistake_settings";
+      var setEls = {
+        title: $("#bookTitle"), name: $("#bookName"), perPage: $("#perPage"),
+        answerLines: $("#answerLines"), onlyUnmastered: $("#onlyUnmastered"),
+        showLabels: $("#showLabels"), newSubject: $("#newSubject")
+      };
+      function saveSettings() {
+        try {
+          localStorage.setItem(SET_KEY, JSON.stringify({
+            title: setEls.title.value, name: setEls.name.value, perPage: setEls.perPage.value,
+            answerLines: setEls.answerLines.value, onlyUnmastered: setEls.onlyUnmastered.checked,
+            showLabels: setEls.showLabels.checked, newSubject: setEls.newSubject.value
+          }));
+        } catch (e) { /* 忽略 */ }
+      }
+      function loadSettings() {
+        try {
+          var s = JSON.parse(localStorage.getItem(SET_KEY) || "null");
+          if (!s) return;
+          if (s.title) setEls.title.value = s.title;
+          if (s.name) setEls.name.value = s.name;
+          if (s.perPage) setEls.perPage.value = s.perPage;
+          if (s.answerLines != null) setEls.answerLines.value = s.answerLines;
+          setEls.onlyUnmastered.checked = s.onlyUnmastered !== false;
+          setEls.showLabels.checked = s.showLabels !== false;
+          if (s.newSubject) setEls.newSubject.value = s.newSubject;
+        } catch (e) { /* 忽略 */ }
+      }
+
+      // ---------- 原图载入（EXIF 方向自动校正） ----------
+      async function loadBitmap(file) {
+        if (window.createImageBitmap) {
+          try { return await createImageBitmap(file, { imageOrientation: "from-image" }); }
+          catch (e1) {
+            try { return await createImageBitmap(file); } catch (e2) { /* 回退 Image */ }
+          }
+        }
+        var url = URL.createObjectURL(file);
+        return await new Promise(function (res, rej) {
+          var im = new Image();
+          im.onload = function () { res(im); };
+          im.onerror = rej;
+          im.src = url;
+        });
+      }
+      function bitmapToCanvas(bmp) {
+        var w = bmp.naturalWidth || bmp.width, h = bmp.naturalHeight || bmp.height;
+        var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+        var ctx = cv.getContext("2d");
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(bmp, 0, 0);
+        return cv;
+      }
+      function thumbOf(canvas, maxEdge) {
+        var f = fitSize(canvas.width, canvas.height, maxEdge || 220);
+        var cv = document.createElement("canvas"); cv.width = f.w; cv.height = f.h;
+        cv.getContext("2d").drawImage(canvas, 0, 0, f.w, f.h);
+        return cv.toDataURL("image/jpeg", 0.8);
+      }
+
+      async function addFiles(fileList) {
+        var arr = Array.prototype.slice.call(fileList).filter(function (f) { return /^image\//.test(f.type || ""); });
+        if (!arr.length) { setCropStatus("没有可用的图片文件。", true); return; }
+        setCropStatus("正在读取照片…");
+        var added = 0;
+        for (var i = 0; i < arr.length; i++) {
+          try {
+            var bmp = await loadBitmap(arr[i]);
+            var canvas = bitmapToCanvas(bmp);
+            if (bmp.close) bmp.close();
+            sources.push({ id: ++seq, canvas: canvas, thumb: thumbOf(canvas), name: arr[i].name || "照片" });
+            added++;
+          } catch (e) { console.error(e); }
+        }
+        if (added) {
+          selectSource(sources[sources.length - added]);
+          setCropStatus("已添加 " + added + " 张照片，在大图上拖动框选错题。");
+        } else setCropStatus("图片读取失败，换一张试试。", true);
+        renderSources();
+      }
+
+      function renderSources() {
+        srcListEl.innerHTML = "";
+        sources.forEach(function (s, i) {
+          var d = document.createElement("div");
+          d.className = "srcitem" + (curSrc && curSrc.id === s.id ? " on" : "");
+          d.title = s.name;
+          d.innerHTML = '<img alt="" /><span class="n">' + (i + 1) + "</span>";
+          d.querySelector("img").src = s.thumb;
+          d.addEventListener("click", function () { selectSource(s); renderSources(); });
+          srcListEl.appendChild(d);
+        });
+      }
+      function selectSource(s) {
+        curSrc = s; sel = null; drawSel();
+        cropWrap.hidden = !s;
+        if (s) cropImg.src = s.canvas.toDataURL("image/jpeg", 0.9);
+      }
+
+      drop.addEventListener("click", function () { fileInput.click(); });
+      drop.addEventListener("dragover", function (e) { e.preventDefault(); drop.classList.add("drag"); });
+      drop.addEventListener("dragleave", function () { drop.classList.remove("drag"); });
+      drop.addEventListener("drop", function (e) { e.preventDefault(); drop.classList.remove("drag"); if (e.dataTransfer.files) addFiles(e.dataTransfer.files); });
+      fileInput.addEventListener("change", function () { if (fileInput.files.length) addFiles(fileInput.files); fileInput.value = ""; });
+
+      // ---- Ctrl+V / Cmd+V 粘贴图片（与其他图片工具同一套写法）----
+      function isEditableTarget(t) {
+        return !!(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "")));
+      }
+      function pastedImageFiles(e) {
+        var cd = e.clipboardData; if (!cd) return [];
+        var raw = [];
+        if (cd.files && cd.files.length) raw = Array.prototype.slice.call(cd.files);
+        else if (cd.items) {
+          for (var i = 0; i < cd.items.length; i++) {
+            if (cd.items[i].kind === "file") { var f = cd.items[i].getAsFile(); if (f) raw.push(f); }
+          }
+        }
+        var imgs = raw.filter(function (f) { return /^image\//.test(f.type || ""); });
+        if (!imgs.length) return [];
+        var d = new Date(), pad = function (n) { return (n < 10 ? "0" : "") + n; };
+        var stamp = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "_" + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+        var exts = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "image/bmp": "bmp", "image/avif": "avif", "image/svg+xml": "svg" };
+        return imgs.map(function (f, idx) {
+          if (f.name && !/^image\.[a-z0-9]+$/i.test(f.name)) return f;
+          var name = "粘贴图片_" + stamp + (imgs.length > 1 ? "_" + (idx + 1) : "") + "." + (exts[f.type] || "png");
+          try { return new File([f], name, { type: f.type, lastModified: Date.now() }); } catch (err) { return f; }
+        });
+      }
+      document.addEventListener("paste", function (e) {
+        if (isEditableTarget(e.target)) return;
+        var files = pastedImageFiles(e);
+        if (!files.length) return;
+        e.preventDefault();
+        addFiles(files);
+      });
+
+      // ---------- 裁剪选区（鼠标 + 触摸，Pointer Events） ----------
+      var dragStart = null;
+      function stagePoint(e) {
+        var r = cropImg.getBoundingClientRect();
+        return {
+          x: clamp(e.clientX - r.left, 0, r.width),
+          y: clamp(e.clientY - r.top, 0, r.height),
+          dispW: r.width, dispH: r.height
+        };
+      }
+      function drawSel() {
+        if (!sel || sel.w < 2 || sel.h < 2) { selBox.className = "selbox"; return; }
+        selBox.className = "selbox on";
+        selBox.style.left = sel.x + "px"; selBox.style.top = sel.y + "px";
+        selBox.style.width = sel.w + "px"; selBox.style.height = sel.h + "px";
+        if (curSrc) {
+          var r = cropImg.getBoundingClientRect();
+          var n = displayToNatural(sel, r.width, r.height, curSrc.canvas.width, curSrc.canvas.height);
+          selTag.textContent = n ? (n.w + " × " + n.h) : "";
+        }
+      }
+      cropStage.addEventListener("pointerdown", function (e) {
+        if (!curSrc) return;
+        e.preventDefault();
+        cropStage.setPointerCapture(e.pointerId);
+        var p = stagePoint(e);
+        dragStart = p; sel = { x: p.x, y: p.y, w: 0, h: 0 };
+        drawSel();
+      });
+      cropStage.addEventListener("pointermove", function (e) {
+        if (!dragStart) return;
+        var p = stagePoint(e);
+        sel = normalizeRect(dragStart.x, dragStart.y, p.x, p.y);
+        drawSel();
+      });
+      function endDrag() {
+        if (!dragStart) return;
+        dragStart = null;
+        if (sel && (sel.w < 6 || sel.h < 6)) { sel = null; drawSel(); }
+      }
+      cropStage.addEventListener("pointerup", endDrag);
+      cropStage.addEventListener("pointercancel", endDrag);
+
+      $("#clearSelBtn").addEventListener("click", function () { sel = null; drawSel(); });
+      $("#rotateBtn").addEventListener("click", function () {
+        if (!curSrc) return;
+        var old = curSrc.canvas;
+        var cv = document.createElement("canvas");
+        cv.width = old.height; cv.height = old.width;
+        var ctx = cv.getContext("2d");
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+        ctx.translate(cv.width / 2, cv.height / 2);
+        ctx.rotate(Math.PI / 2);
+        ctx.drawImage(old, -old.width / 2, -old.height / 2);
+        curSrc.canvas = cv; curSrc.thumb = thumbOf(cv);
+        selectSource(curSrc); renderSources();
+        setCropStatus("原图已旋转 90°，重新框选即可。");
+      });
+
+      // 裁出区域 → 压缩到最长边 1400 / JPEG 0.85 → 入库
+      function cropToMistake(nat) {
+        var f = fitSize(nat.w, nat.h, 1400);
+        var cv = document.createElement("canvas"); cv.width = f.w; cv.height = f.h;
+        var ctx = cv.getContext("2d");
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, f.w, f.h);
+        ctx.drawImage(curSrc.canvas, nat.x, nat.y, nat.w, nat.h, 0, 0, f.w, f.h);
+        return {
+          id: "m" + Date.now().toString(36) + (++seq),
+          img: cv.toDataURL("image/jpeg", 0.85),
+          w: f.w, h: f.h,
+          subject: setEls.newSubject.value || "数学",
+          date: todayStr(), note: "", mastered: false,
+          order: mistakes.length
+        };
+      }
+      function addMistake(m) {
+        mistakes.push(m);
+        storageSaveAll();
+        renderList(); renderPreview();
+      }
+      $("#addCropBtn").addEventListener("click", function () {
+        if (!curSrc) { setCropStatus("先添加一张照片。", true); return; }
+        if (!sel) { setCropStatus("先在图上拖动框出一道错题，再点添加。", true); return; }
+        var r = cropImg.getBoundingClientRect();
+        var nat = displayToNatural(sel, r.width, r.height, curSrc.canvas.width, curSrc.canvas.height);
+        if (!nat || nat.tooSmall) { setCropStatus("框得太小了，把选区拖大一点。", true); return; }
+        addMistake(cropToMistake(nat));
+        sel = null; drawSel();
+        setCropStatus("已加入错题本（共 " + mistakes.length + " 题），可继续框下一道。");
+      });
+      $("#addWholeBtn").addEventListener("click", function () {
+        if (!curSrc) { setCropStatus("先添加一张照片。", true); return; }
+        addMistake(cropToMistake({ x: 0, y: 0, w: curSrc.canvas.width, h: curSrc.canvas.height }));
+        setCropStatus("整图已加入错题本（共 " + mistakes.length + " 题）。");
+      });
+
+      // ---------- 错题列表 ----------
+      function visibleMistakes() {
+        return filterMistakes(mistakes, filterSubject, $("#filterUnmastered").checked);
+      }
+      function exportMistakes() {
+        return filterMistakes(mistakes, filterSubject, $("#filterUnmastered").checked || setEls.onlyUnmastered.checked);
+      }
+
+      function renderList() {
+        var st = mistakeStats(mistakes);
+        statsEl.textContent = mistakes.length
+          ? "共 " + st.total + " 题，未掌握 " + st.unmastered + " 题，已掌握 " + st.mastered + " 题"
+          : "";
+        $("#clearAllBtn").disabled = !mistakes.length;
+        var vis = visibleMistakes();
+        mEmpty.hidden = vis.length > 0;
+        mEmpty.textContent = mistakes.length
+          ? "当前筛选下没有错题，换个科目或取消「只看未掌握」看看。"
+          : "还没有错题。先在上面添加一张试卷照片，框出一道错题试试。";
+        mListEl.innerHTML = "";
+        vis.forEach(function (m) {
+          var globalIdx = mistakes.indexOf(m);
+          var card = document.createElement("div");
+          card.className = "mitem" + (m.mastered ? " mastered" : "");
+          card.setAttribute("draggable", "true");
+          card.dataset.id = m.id;
+          card.innerHTML =
+            '<div class="mhead"><span class="grip">⠿</span><span class="idx">第 ' + (globalIdx + 1) + ' 题</span>' +
+            (m.mastered ? '<span class="badge">已掌握</span>' : "") +
+            '<button type="button" class="del">删除</button></div>' +
+            '<div class="mimg"><img alt="错题图片" /></div>' +
+            '<div class="mform">' +
+              '<select class="f-subject">' +
+                ["语文", "数学", "英语", "其他"].map(function (s) {
+                  return '<option' + (s === m.subject ? " selected" : "") + ">" + s + "</option>";
+                }).join("") +
+              "</select>" +
+              '<input type="date" class="f-date" value="' + esc(m.date) + '" />' +
+              '<input type="text" class="f-note wide" placeholder="知识点 / 错因（可空）" value="' + esc(m.note) + '" />' +
+              '<label class="check wide"><input type="checkbox" class="f-mastered"' + (m.mastered ? " checked" : "") + " />已掌握</label>" +
+            "</div>";
+          card.querySelector(".mimg img").src = m.img;
+          card.querySelector(".del").addEventListener("click", function () {
+            if (!confirm("删除这道错题？删了就找不回来了。")) return;
+            mistakes = mistakes.filter(function (x) { return x.id !== m.id; });
+            renumber(); storageSaveAll(); renderList(); renderPreview();
+          });
+          card.querySelector(".f-subject").addEventListener("change", function (e) {
+            m.subject = e.target.value; storageSaveAll(); renderList(); renderPreview();
+          });
+          card.querySelector(".f-date").addEventListener("change", function (e) {
+            m.date = e.target.value; storageSaveAll(); renderPreview();
+          });
+          card.querySelector(".f-note").addEventListener("change", function (e) {
+            m.note = e.target.value.trim(); storageSaveAll(); renderPreview();
+          });
+          card.querySelector(".f-mastered").addEventListener("change", function (e) {
+            m.mastered = e.target.checked; storageSaveAll(); renderList(); renderPreview();
+          });
+          card.addEventListener("dragstart", function (e) {
+            if (isEditableTarget(e.target) || /^(BUTTON|LABEL)$/.test(e.target.tagName || "")) { e.preventDefault(); return; }
+            card.classList.add("dragging");
+            e.dataTransfer.effectAllowed = "move";
+            try { e.dataTransfer.setData("text/plain", m.id); } catch (err) { void err; }
+          });
+          card.addEventListener("dragend", function () { card.classList.remove("dragging"); renderList(); });
+          mListEl.appendChild(card);
+        });
+      }
+      function renumber() { mistakes.forEach(function (m, i) { m.order = i; }); }
+
+      // 列表拖拽调序（与 PDF 工具箱同一套；筛选状态下只重排可见题的位置）
+      mListEl.addEventListener("dragover", function (e) {
+        e.preventDefault();
+        var dragging = mListEl.querySelector(".dragging"); if (!dragging) return;
+        e.dataTransfer.dropEffect = "move";
+        var after = getDragAfter(e.clientX, e.clientY, dragging);
+        if (after == null) mListEl.appendChild(dragging);
+        else if (after !== dragging) mListEl.insertBefore(dragging, after);
+      });
+      mListEl.addEventListener("drop", function (e) {
+        e.preventDefault();
+        var domIds = Array.prototype.map.call(mListEl.querySelectorAll(".mitem"), function (c) { return c.dataset.id; });
+        var byId = {};
+        mistakes.forEach(function (m) { byId[m.id] = m; });
+        var visNew = domIds.map(function (id) { return byId[id]; }).filter(Boolean);
+        var visIds = {};
+        visNew.forEach(function (m) { visIds[m.id] = true; });
+        var k = 0;
+        mistakes = mistakes.map(function (m) { return visIds[m.id] ? visNew[k++] : m; });
+        renumber(); storageSaveAll(); renderList(); renderPreview();
+      });
+      function getDragAfter(x, y, dragging) {
+        var els = Array.prototype.slice.call(mListEl.querySelectorAll(".mitem:not(.dragging)"));
+        var best = null, bestD = Infinity, bestRect = null;
+        els.forEach(function (el) {
+          var b = el.getBoundingClientRect();
+          var d = Math.hypot(x - (b.left + b.width / 2), y - (b.top + b.height / 2));
+          if (d < bestD) { bestD = d; best = el; bestRect = b; }
+        });
+        if (!best) return null;
+        var before = y < bestRect.top ? true
+          : y > bestRect.bottom ? false
+          : x <= bestRect.left + bestRect.width / 2;
+        if (before) return best;
+        var nxt = best.nextElementSibling;
+        while (nxt && nxt === dragging) nxt = nxt.nextElementSibling;
+        return nxt;
+      }
+
+      $("#filterChips").addEventListener("click", function (e) {
+        var btn = e.target.closest(".chip"); if (!btn) return;
+        filterSubject = btn.dataset.subject || "";
+        Array.prototype.forEach.call(this.querySelectorAll(".chip"), function (c) {
+          c.classList.toggle("on", c === btn);
+        });
+        renderList(); renderPreview();
+      });
+      $("#filterUnmastered").addEventListener("change", function () { renderList(); renderPreview(); });
+      $("#clearAllBtn").addEventListener("click", function () {
+        if (!mistakes.length) return;
+        if (!confirm("清空整个错题本（共 " + mistakes.length + " 题）？此操作不可恢复，建议先导出 PDF 备份。")) return;
+        mistakes = [];
+        storageSaveAll(); renderList(); renderPreview();
+        setExportStatus("错题本已清空。");
+      });
+
+      // ---------- A4 排版预览 ----------
+      function layoutOpts() {
+        var pp = setEls.perPage.value;
+        return {
+          perPage: pp === "auto" ? 0 : parseInt(pp, 10),
+          answerLines: parseInt(setEls.answerLines.value, 10) || 0,
+          showLabels: setEls.showLabels.checked
+        };
+      }
+      function qLabel(m, num, showLabels) {
+        if (!showLabels) return "第 " + num + " 题";
+        var parts = [m.subject, m.date, m.note].filter(Boolean).join(" · ");
+        return "第 " + num + ' 题 <span class="qmeta">' + esc(parts) + "</span>";
+      }
+      function renderPreview() {
+        var list = exportMistakes();
+        var opts = layoutOpts();
+        previewEl.innerHTML = "";
+        $("#capHint").hidden = true;
+        if (!list.length) {
+          setExportStatus(mistakes.length ? "当前筛选/设置下没有可导出的错题。" : "");
+          return;
+        }
+        var pages = paginate(list, opts);
+        var anyCapped = false;
+        pages.forEach(function (pageIdxs, pi) {
+          var sheet = document.createElement("div"); sheet.className = "sheet";
+          var inner = document.createElement("div"); inner.className = "inner";
+          if (pi === 0) {
+            var head = document.createElement("div");
+            head.innerHTML = '<p class="stitle">' + esc(setEls.title.value || "错题本") + "</p>" +
+              '<div class="smeta"><span>姓名：' + esc(setEls.name.value || "＿＿＿＿") + "</span>" +
+              "<span>日期：" + todayStr() + "</span><span>共 " + list.length + " 题</span></div>";
+            inner.appendChild(head);
+          }
+          pageIdxs.forEach(function (idx) {
+            var m = list[idx];
+            var lay = itemLayout(m, opts);
+            if (lay.capped) anyCapped = true;
+            var q = document.createElement("div"); q.className = "qitem";
+            var lab = document.createElement("p"); lab.className = "qlabel";
+            lab.innerHTML = qLabel(m, idx + 1, opts.showLabels);
+            q.appendChild(lab);
+            var img = document.createElement("img");
+            img.src = m.img; img.alt = "第 " + (idx + 1) + " 题";
+            img.style.maxHeight = lay.imgH + "mm";
+            if (lay.capped) img.style.width = "auto";
+            else img.style.width = "100%";
+            q.appendChild(img);
+            for (var i = 0; i < opts.answerLines; i++) {
+              var line = document.createElement("div"); line.className = "aline";
+              q.appendChild(line);
+            }
+            inner.appendChild(q);
+          });
+          sheet.appendChild(inner);
+          var pn = document.createElement("div"); pn.className = "pageno";
+          pn.textContent = "第 " + (pi + 1) + " 页 / 共 " + pages.length + " 页";
+          sheet.appendChild(pn);
+          previewEl.appendChild(sheet);
+        });
+        $("#capHint").hidden = !anyCapped;
+        setExportStatus("将导出 " + list.length + " 题，共 " + pages.length + " 页。");
+      }
+
+      ["title", "name"].forEach(function (k) {
+        setEls[k].addEventListener("input", function () { saveSettings(); renderPreview(); });
+      });
+      ["perPage", "answerLines", "onlyUnmastered", "showLabels", "newSubject"].forEach(function (k) {
+        setEls[k].addEventListener("change", function () { saveSettings(); renderPreview(); });
+      });
+
+      // ---------- 打印 / 下载 PDF ----------
+      $("#printBtn").addEventListener("click", function () {
+        if (!exportMistakes().length) { setExportStatus("没有可打印的错题，先添加并框选。", true); return; }
+        window.print();
+      });
+
+      function loadImg(src) {
+        return new Promise(function (res, rej) {
+          var im = new Image();
+          im.onload = function () { res(im); };
+          im.onerror = rej;
+          im.src = src;
+        });
+      }
+      // 把一页渲染到 canvas（150dpi），再用 pdf-lib 组装
+      async function renderPageCanvas(list, pageIdxs, pi, pageCount, opts) {
+        var W = 1240, H = 1754, S = W / 210; // px per mm
+        var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+        var ctx = cv.getContext("2d");
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#1b1d21"; ctx.strokeStyle = "#333";
+        var x0 = 14 * S, contentW = PAGE.contentW * S, y = 12 * S;
+        var font = function (px, bold) {
+          ctx.font = (bold ? "700 " : "") + px + 'px -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+        };
+        if (pi === 0) {
+          font(34, true); ctx.textAlign = "center";
+          ctx.fillText(setEls.title.value || "错题本", W / 2, y + 30);
+          y += 48;
+          font(21, false); ctx.fillStyle = "#444";
+          ctx.textAlign = "left"; ctx.fillText("姓名：" + (setEls.name.value || "＿＿＿＿"), x0, y + 18);
+          ctx.textAlign = "center"; ctx.fillText("日期：" + todayStr(), W / 2, y + 18);
+          ctx.textAlign = "right"; ctx.fillText("共 " + list.length + " 题", x0 + contentW, y + 18);
+          y += 30;
+          ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + contentW, y); ctx.stroke();
+          y += 16;
+        }
+        for (var k = 0; k < pageIdxs.length; k++) {
+          var idx = pageIdxs[k], m = list[idx];
+          var lay = itemLayout(m, opts);
+          font(22, true); ctx.fillStyle = "#1b1d21"; ctx.textAlign = "left";
+          var label = "第 " + (idx + 1) + " 题";
+          if (opts.showLabels) {
+            var parts = [m.subject, m.date, m.note].filter(Boolean).join(" · ");
+            if (parts) label += "　" + parts;
+          }
+          ctx.fillText(label, x0, y + 20);
+          y += (opts.showLabels ? PAGE.labelH : 5) * S;
+          var im = await loadImg(m.img);
+          var imgHpx = lay.imgH * S;
+          var imgWpx = lay.capped ? imgHpx * (m.w / m.h) : contentW;
+          ctx.drawImage(im, x0 + (contentW - imgWpx) / 2, y, imgWpx, imgHpx);
+          y += imgHpx;
+          ctx.strokeStyle = "#b9c2d0"; ctx.lineWidth = 1.2;
+          for (var i = 0; i < opts.answerLines; i++) {
+            y += PAGE.lineH * S;
+            ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + contentW, y); ctx.stroke();
+          }
+          y += PAGE.gapH * S;
+        }
+        font(19, false); ctx.fillStyle = "#888"; ctx.textAlign = "center";
+        ctx.fillText("第 " + (pi + 1) + " 页 / 共 " + pageCount + " 页", W / 2, H - 9 * S);
+        return cv;
+      }
+
+      $("#pdfBtn").addEventListener("click", async function () {
+        var list = exportMistakes();
+        if (!list.length) { setExportStatus("没有可导出的错题，先添加并框选。", true); return; }
+        var btn = this; btn.disabled = true;
+        try {
+          var opts = layoutOpts();
+          var pages = paginate(list, opts);
+          var doc = await PDFLib.PDFDocument.create();
+          for (var pi = 0; pi < pages.length; pi++) {
+            setExportStatus("正在生成 PDF " + (pi + 1) + " / " + pages.length + " 页…");
+            var cv = await renderPageCanvas(list, pages[pi], pi, pages.length, opts);
+            var blob = await new Promise(function (res) { cv.toBlob(res, "image/jpeg", 0.92); });
+            var bytes = new Uint8Array(await blob.arrayBuffer());
+            var emb = await doc.embedJpg(bytes);
+            var page = doc.addPage([595.28, 841.89]);
+            page.drawImage(emb, { x: 0, y: 0, width: 595.28, height: 841.89 });
+          }
+          var out = await doc.save();
+          var url = URL.createObjectURL(new Blob([out], { type: "application/pdf" }));
+          var a = document.createElement("a");
+          var title = (setEls.title.value || "错题本").replace(/[\\/:*?"<>|]/g, "");
+          a.href = url; a.download = title + "_" + todayStr().replace(/-/g, "") + ".pdf";
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+          setExportStatus("PDF 已生成（" + list.length + " 题、" + pages.length + " 页），开始下载。");
+        } catch (err) {
+          console.error(err);
+          setExportStatus("生成 PDF 失败：" + (err && err.message ? err.message : "未知错误") + "，可改用「打印 / 存 PDF」。", true);
+        } finally { btn.disabled = false; }
+      });
+
+      // ---------- 初始化 ----------
+      loadSettings();
+      storageLoad().then(function (rows) {
+        mistakes = (rows || []).filter(function (m) { return m && m.img; })
+          .sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+        renumber();
+        updateStorageHint();
+        renderList(); renderPreview();
+        if (mistakes.length) setCropStatus("已载入本机保存的 " + mistakes.length + " 道错题。");
+      });
+      renderList(); renderPreview();
+    })();
+  </script>
+</body>
+</html>

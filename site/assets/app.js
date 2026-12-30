@@ -27,6 +27,14 @@
       path: "tools/math-drill/index.html"
     },
     {
+      id: "mistake-book",
+      name: "错题整理",
+      tag: "练习",
+      icon: "错",
+      desc: "框选试卷照片里的错题攒成错题本，按科目筛选，排版 A4 打印重做。",
+      path: "tools/mistake-book/index.html"
+    },
+    {
       id: "image-cut",
       name: "图片切割",
       tag: "图片",
