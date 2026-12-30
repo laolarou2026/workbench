@@ -27,6 +27,14 @@
       path: "tools/pdf-sign/index.html"
     },
     {
+      id: "pdf-toolbox",
+      name: "PDF 工具箱",
+      tag: "PDF",
+      icon: "箱",
+      desc: "合并、拆分、删页、调序、旋转 PDF，还能转图片与压缩扫描件。",
+      path: "tools/pdf-toolbox/index.html"
+    },
+    {
       id: "img2pdf",
       name: "图片转 PDF",
       tag: "PDF",
