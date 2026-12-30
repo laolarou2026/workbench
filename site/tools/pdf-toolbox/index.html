@@ -45,7 +45,9 @@
     .hint { font-size: 12px; opacity: .55; margin: 8px 0 0; line-height: 1.6; }
     .warn { font-size: 12.5px; line-height: 1.6; border: 1px solid var(--wb-border, #d5dbe6); border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; margin-top: 12px; }
-    .page { position: relative; border: 1px solid var(--wb-border, #d5dbe6); border-radius: 12px; overflow: hidden; background: var(--wb-surface, #fff); display: flex; flex-direction: column; }
+    .page { position: relative; border: 1px solid var(--wb-border, #d5dbe6); border-radius: 12px; overflow: hidden; background: var(--wb-surface, #fff); display: flex; flex-direction: column; cursor: grab; }
+    .page.dragging { opacity: .45; cursor: grabbing; }
+    .page .thumbbox img { -webkit-user-drag: none; user-select: none; }
     .page.selected { border-color: var(--wb-accent, #2563eb); box-shadow: 0 0 0 1px var(--wb-accent, #2563eb); }
     .page .thumbbox { height: 150px; display: grid; place-items: center; background: #e9edf3; overflow: hidden; cursor: pointer; }
     .page .thumbbox img { max-width: 100%; max-height: 100%; display: block; }
@@ -97,7 +99,7 @@
         <span class="status" id="selStatus"></span>
       </div>
       <div class="grid" id="pageGrid"></div>
-      <p class="hint">点缩略图或勾选框选中页面；每页下方 ↑ ↓ 可调序。删除/旋转/调序只影响导出的整理结果，不改动原文件。</p>
+      <p class="hint">点缩略图或勾选框选中页面；拖动缩略图可自由调整顺序，也可用每页下方 ↑ ↓ 微调。删除/旋转/调序只影响导出的整理结果，不改动原文件。</p>
     </section>
 
     <section class="card">
@@ -506,6 +508,18 @@
         pages.forEach(function (p, i) {
           var card = document.createElement("div");
           card.className = "page" + (p.selected ? " selected" : "");
+          card.setAttribute("draggable", busy ? "false" : "true");
+          card.dataset.idx = String(i);
+          card.addEventListener("dragstart", function (e) {
+            if (busy) { e.preventDefault(); return; }
+            card.classList.add("dragging");
+            e.dataTransfer.effectAllowed = "move";
+            try { e.dataTransfer.setData("text/plain", String(i)); } catch (err) { void err; }
+          });
+          card.addEventListener("dragend", function () {
+            card.classList.remove("dragging");
+            renderPages(); syncButtons(); // 拖到网格外松手时恢复原顺序显示
+          });
           var box = document.createElement("div");
           box.className = "thumbbox";
           box.dataset.src = String(p.src); box.dataset.rot = String(p.rot);
@@ -555,6 +569,45 @@
         if (j < 0 || j >= pages.length) return;
         var t = pages[i]; pages[i] = pages[j]; pages[j] = t;
         renderPages(); syncButtons();
+      }
+
+      // 网格内自由拖拽调序（与图片转 PDF 工具同一套做法）
+      pageGrid.addEventListener("dragover", function (e) {
+        e.preventDefault();
+        var dragging = pageGrid.querySelector(".dragging"); if (!dragging) return;
+        e.dataTransfer.dropEffect = "move";
+        var after = getDragAfter(e.clientX, e.clientY, dragging);
+        if (after == null) pageGrid.appendChild(dragging);
+        else if (after !== dragging) pageGrid.insertBefore(dragging, after);
+      });
+      pageGrid.addEventListener("drop", function (e) {
+        e.preventDefault();
+        var domIds = Array.prototype.map.call(pageGrid.querySelectorAll(".page"), function (c) { return parseInt(c.dataset.idx, 10); });
+        var next = domIds.map(function (i) { return pages[i]; });
+        if (next.length === pages.length && next.every(function (p) { return p; })) {
+          var changed = next.some(function (p, i) { return p !== pages[i]; });
+          pages = next;
+          if (changed) setStatus("页面顺序已调整，导出时按新顺序排列。");
+        }
+        renderPages(); syncButtons();
+      });
+      function getDragAfter(x, y, dragging) {
+        var els = Array.prototype.slice.call(pageGrid.querySelectorAll(".page:not(.dragging)"));
+        var best = null, bestD = Infinity, bestRect = null;
+        els.forEach(function (el) {
+          var b = el.getBoundingClientRect();
+          var d = Math.hypot(x - (b.left + b.width / 2), y - (b.top + b.height / 2));
+          if (d < bestD) { bestD = d; best = el; bestRect = b; }
+        });
+        if (!best) return null;
+        // 指针在最近卡片中心左侧（或上方一行）时插到它前面，否则插到它后面
+        var before = y < bestRect.top ? true
+          : y > bestRect.bottom ? false
+          : x <= bestRect.left + bestRect.width / 2;
+        if (before) return best;
+        var nxt = best.nextElementSibling;
+        while (nxt && nxt === dragging) nxt = nxt.nextElementSibling;
+        return nxt; // null 表示放到最后
       }
 
       $("#selAll").addEventListener("click", function () { pages.forEach(function (p) { p.selected = true; }); renderPages(); syncButtons(); });
