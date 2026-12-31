@@ -68,6 +68,8 @@
     }
     .handle::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #fff; }
     .handle.dragging { transform: scale(1.35); cursor: grabbing; background: #d64545; }
+    .handle.found { animation: handle-found .45s ease-in-out 3; background: #2f9e44; }
+    @keyframes handle-found { 0%,100% { transform: scale(1); } 50% { transform: scale(1.45); } }
 
     /* 增强模式 */
     .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -103,7 +105,7 @@
 
     <section class="card">
       <h2>2. 四角矫正</h2>
-      <p class="desc">把四个圆点拖到纸张的四个角上，下方预览会实时拉正。纸张在深色桌面上时可先试「自动找边」，找不准再手动拖。</p>
+      <p class="desc">把四个圆点拖到纸张的四个角上，下方预览会实时拉正。可先点「自动找边」定位纸张四角，再拖动圆点微调。</p>
       <div class="row">
         <button class="btn ghost small" id="autoBtn" disabled>自动找边</button>
         <button class="btn ghost small" id="resetBtn" disabled>重置角点</button>
@@ -442,8 +444,11 @@
         return { data: new Uint8ClampedArray(img.data), width: img.width, height: img.height };
       }
 
-      // 自动找边（尽力而为）：降采样灰度 Otsu 二值化，两种极性各取最大连通域，
-      // 用极值点估四角并校验。成功返回归一化四角 [{x,y}×4]，失败返回 null。
+      // 自动找边 v2：多候选生成（多阈值二值化双极性 / 光照归一化 / Sobel 边缘围合区域）
+      // → 轮廓凸包 + 四边形逼近 → 轮廓点边线拟合（TLS）求交点定角
+      // → 按边缘梯度支持度、内外亮度差、面积、内角、长宽比、填充率评分择优
+      // → 沿边法线搜最强梯度精修边线。分数太低返回 null，不硬给错角。
+      // 成功返回归一化四角 [{x,y}×4]（左上/右上/右下/左下），失败返回 null。
       function otsuThreshold(gray) {
         var hist = new Uint32Array(256), n = gray.length;
         for (var i = 0; i < n; i++) hist[clamp(Math.round(gray[i]), 0, 255)]++;
@@ -462,6 +467,71 @@
         }
         return thr;
       }
+      function boxBlurGray(g, w, h, r) {
+        var tmp = new Float32Array(w * h), out = new Float32Array(w * h), x, y, k, acc;
+        for (y = 0; y < h; y++) {
+          acc = 0;
+          for (k = -r; k <= r; k++) acc += g[y * w + clamp(k, 0, w - 1)];
+          for (x = 0; x < w; x++) {
+            tmp[y * w + x] = acc / (2 * r + 1);
+            acc += g[y * w + clamp(x + r + 1, 0, w - 1)] - g[y * w + clamp(x - r, 0, w - 1)];
+          }
+        }
+        var colAcc = new Float32Array(w);
+        for (k = -r; k <= r; k++) {
+          var rowOff = clamp(k, 0, h - 1) * w;
+          for (x = 0; x < w; x++) colAcc[x] += tmp[rowOff + x];
+        }
+        for (y = 0; y < h; y++) {
+          var outOff = y * w;
+          for (x = 0; x < w; x++) out[outOff + x] = colAcc[x] / (2 * r + 1);
+          var addOff = clamp(y + r + 1, 0, h - 1) * w, subOff = clamp(y - r, 0, h - 1) * w;
+          for (x = 0; x < w; x++) colAcc[x] += tmp[addOff + x] - tmp[subOff + x];
+        }
+        return out;
+      }
+      function downscaleGray(g, w, h, maxEdge) {
+        var f = Math.min(1, maxEdge / Math.max(w, h));
+        if (f >= 1) return { g: g, w: w, h: h };
+        var nw = Math.max(8, Math.round(w * f)), nh = Math.max(8, Math.round(h * f));
+        var out = new Float32Array(nw * nh);
+        for (var y = 0; y < nh; y++) {
+          var y0 = Math.floor(y / f), y1 = Math.min(h, Math.max(y0 + 1, Math.floor((y + 1) / f)));
+          for (var x = 0; x < nw; x++) {
+            var x0 = Math.floor(x / f), x1 = Math.min(w, Math.max(x0 + 1, Math.floor((x + 1) / f)));
+            var acc = 0, cnt = 0;
+            for (var yy = y0; yy < y1; yy++) for (var xx = x0; xx < x1; xx++) { acc += g[yy * w + xx]; cnt++; }
+            out[y * nw + x] = acc / cnt;
+          }
+        }
+        return { g: out, w: nw, h: nh };
+      }
+      function sobelGrad(g, w, h) {
+        var gx = new Float32Array(w * h), gy = new Float32Array(w * h), mag = new Float32Array(w * h);
+        for (var y = 1; y < h - 1; y++) {
+          for (var x = 1; x < w - 1; x++) {
+            var i = y * w + x;
+            var vx = (g[i - w + 1] + 2 * g[i + 1] + g[i + w + 1]) - (g[i - w - 1] + 2 * g[i - 1] + g[i + w - 1]);
+            var vy = (g[i + w - 1] + 2 * g[i + w] + g[i + w + 1]) - (g[i - w - 1] + 2 * g[i - w] + g[i - w + 1]);
+            gx[i] = vx / 4; gy[i] = vy / 4;
+            mag[i] = Math.sqrt(vx * vx + vy * vy) / 4;
+          }
+        }
+        return { gx: gx, gy: gy, mag: mag };
+      }
+      function percentileOf(arr, p) {
+        var step = Math.max(1, Math.floor(arr.length / 20000)), vals = [];
+        for (var i = 0; i < arr.length; i += step) vals.push(arr[i]);
+        vals.sort(function (a, b) { return a - b; });
+        return vals[clamp(Math.floor(vals.length * p), 0, vals.length - 1)] || 1;
+      }
+      function sampleBilinear(arr, w, h, x, y) {
+        x = clamp(x, 0, w - 1.001); y = clamp(y, 0, h - 1.001);
+        var x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+        var i = y0 * w + x0;
+        return (arr[i] * (1 - fx) + arr[i + 1] * fx) * (1 - fy) +
+               (arr[i + w] * (1 - fx) + arr[i + w + 1] * fx) * fy;
+      }
       function largestComponent(mask, w, h) {
         var seen = new Uint8Array(w * h), best = null;
         for (var start = 0; start < w * h; start++) {
@@ -472,62 +542,648 @@
             var cur = stack.pop();
             pts.push(cur);
             var cx = cur % w, cy = (cur / w) | 0;
-            var nb = [cx > 0 ? cur - 1 : -1, cx < w - 1 ? cur + 1 : -1,
-                      cy > 0 ? cur - w : -1, cy < h - 1 ? cur + w : -1];
-            for (var k = 0; k < 4; k++) {
-              var ni = nb[k];
-              if (ni >= 0 && mask[ni] && !seen[ni]) { seen[ni] = 1; stack.push(ni); }
-            }
+            if (cx > 0 && mask[cur - 1] && !seen[cur - 1]) { seen[cur - 1] = 1; stack.push(cur - 1); }
+            if (cx < w - 1 && mask[cur + 1] && !seen[cur + 1]) { seen[cur + 1] = 1; stack.push(cur + 1); }
+            if (cy > 0 && mask[cur - w] && !seen[cur - w]) { seen[cur - w] = 1; stack.push(cur - w); }
+            if (cy < h - 1 && mask[cur + w] && !seen[cur + w]) { seen[cur + w] = 1; stack.push(cur + w); }
           }
           if (!best || pts.length > best.length) best = pts;
         }
         return best;
       }
+      // 把 mask 内部的洞填上（纸面文字造成的洞），返回新 mask
+      function fillHoles(mask, w, h) {
+        var outside = new Uint8Array(w * h), stack = [], x, y, i;
+        for (x = 0; x < w; x++) { stack.push(x); stack.push((h - 1) * w + x); }
+        for (y = 0; y < h; y++) { stack.push(y * w); stack.push(y * w + w - 1); }
+        while (stack.length) {
+          i = stack.pop();
+          if (outside[i] || mask[i]) continue;
+          outside[i] = 1;
+          var cx = i % w, cy = (i / w) | 0;
+          if (cx > 0 && !outside[i - 1] && !mask[i - 1]) stack.push(i - 1);
+          if (cx < w - 1 && !outside[i + 1] && !mask[i + 1]) stack.push(i + 1);
+          if (cy > 0 && !outside[i - w] && !mask[i - w]) stack.push(i - w);
+          if (cy < h - 1 && !outside[i + w] && !mask[i + w]) stack.push(i + w);
+        }
+        var out = new Uint8Array(w * h);
+        for (i = 0; i < w * h; i++) out[i] = (mask[i] || !outside[i]) ? 1 : 0;
+        return out;
+      }
+      function morphClose(mask, w, h, r) {
+        function horiz(src, dilate) {
+          var out = new Uint8Array(w * h);
+          for (var y = 0; y < h; y++) {
+            var acc = 0, k, x;
+            for (k = -r; k <= r; k++) acc += src[y * w + clamp(k, 0, w - 1)];
+            for (x = 0; x < w; x++) {
+              var lo = Math.max(0, x - r), hi = Math.min(w - 1, x + r);
+              out[y * w + x] = dilate ? (acc > 0 ? 1 : 0) : (acc >= hi - lo + 1 ? 1 : 0);
+              acc += src[y * w + clamp(x + r + 1, 0, w - 1)] - src[y * w + clamp(x - r, 0, w - 1)];
+            }
+          }
+          return out;
+        }
+        function vert(src, dilate) {
+          var out = new Uint8Array(w * h);
+          var colAcc = new Int32Array(w), x, y, k;
+          for (k = -r; k <= r; k++) {
+            var rowOff = clamp(k, 0, h - 1) * w;
+            for (x = 0; x < w; x++) colAcc[x] += src[rowOff + x];
+          }
+          for (y = 0; y < h; y++) {
+            var lo = Math.max(0, y - r), hi = Math.min(h - 1, y + r), winH = hi - lo + 1;
+            var outOff = y * w;
+            for (x = 0; x < w; x++) {
+              out[outOff + x] = dilate ? (colAcc[x] > 0 ? 1 : 0) : (colAcc[x] >= winH ? 1 : 0);
+            }
+            var addOff = clamp(y + r + 1, 0, h - 1) * w, subOff = clamp(y - r, 0, h - 1) * w;
+            for (x = 0; x < w; x++) colAcc[x] += src[addOff + x] - src[subOff + x];
+          }
+          return out;
+        }
+        var dilated = vert(horiz(mask, true), true);
+        return vert(horiz(dilated, false), false);
+      }
       function quadArea(p) {
         var a = 0;
-        for (var i = 0; i < 4; i++) {
-          var q = p[(i + 1) % 4];
+        for (var i = 0; i < p.length; i++) {
+          var q = p[(i + 1) % p.length];
           a += p[i].x * q.y - q.x * p[i].y;
         }
         return Math.abs(a) / 2;
       }
-      function autoFindCorners(img) {
-        var w = img.width, h = img.height;
-        if (w < 40 || h < 40) return null;
-        var gray = toGray(img);
-        var thr = otsuThreshold(gray);
-        var bestQuad = null, bestScore = 0;
-        for (var pol = 0; pol < 2; pol++) {
-          var mask = new Uint8Array(w * h);
-          for (var i = 0; i < w * h; i++) mask[i] = (pol === 0 ? gray[i] > thr : gray[i] <= thr) ? 1 : 0;
-          var comp = largestComponent(mask, w, h);
-          if (!comp) continue;
-          var ratio = comp.length / (w * h);
-          if (ratio < 0.18 || ratio > 0.94) continue;
-          var tl = null, tr = null, br = null, bl = null;
-          var minS = 1e9, maxS = -1e9, minD = 1e9, maxD = -1e9;
-          for (var j = 0; j < comp.length; j++) {
-            var px = comp[j] % w, py = (comp[j] / w) | 0;
-            var s2 = px + py, d2 = px - py;
-            if (s2 < minS) { minS = s2; tl = { x: px, y: py }; }
-            if (s2 > maxS) { maxS = s2; br = { x: px, y: py }; }
-            if (d2 > maxD) { maxD = d2; tr = { x: px, y: py }; }
-            if (d2 < minD) { minD = d2; bl = { x: px, y: py }; }
+      function convexHull(points) {
+        var pts = points.slice().sort(function (a, b) { return a.x - b.x || a.y - b.y; });
+        var uniq = [];
+        for (var i = 0; i < pts.length; i++) {
+          if (!uniq.length || uniq[uniq.length - 1].x !== pts[i].x || uniq[uniq.length - 1].y !== pts[i].y) uniq.push(pts[i]);
+        }
+        if (uniq.length < 4) return uniq;
+        function cross(o, a, b) { return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x); }
+        var lower = [], upper = [], j;
+        for (j = 0; j < uniq.length; j++) {
+          while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], uniq[j]) <= 0) lower.pop();
+          lower.push(uniq[j]);
+        }
+        for (j = uniq.length - 1; j >= 0; j--) {
+          while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], uniq[j]) <= 0) upper.pop();
+          upper.push(uniq[j]);
+        }
+        lower.pop(); upper.pop();
+        return lower.concat(upper);
+      }
+      // 凸包迭代删点（最小三角形面积损失）逼近四边形
+      function approxQuadFromHull(hull) {
+        if (!hull || hull.length < 4) return null;
+        var pts = hull.slice();
+        if (pts.length > 240) {
+          var step = Math.ceil(pts.length / 240), sampled = [];
+          for (var i = 0; i < pts.length; i += step) sampled.push(pts[i]);
+          pts = sampled;
+        }
+        while (pts.length > 4) {
+          var bestIdx = 0, bestArea = Infinity;
+          for (var j = 0; j < pts.length; j++) {
+            var a = pts[(j + pts.length - 1) % pts.length], b = pts[j], c = pts[(j + 1) % pts.length];
+            var area = Math.abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) / 2;
+            if (area < bestArea) { bestArea = area; bestIdx = j; }
           }
-          var quad = [tl, tr, br, bl];
-          if (!isConvexQuad(quad)) continue;
-          var qa = quadArea(quad) / (w * h);
-          if (qa < 0.15 || qa > 0.98) continue;
-          // 四边形面积应接近连通域面积（纸张接近矩形），差太多说明抓错了东西
-          var fill = comp.length / Math.max(1, quadArea(quad));
-          if (fill < 0.72) continue;
-          var score = fill * (1 - Math.abs(ratio - 0.6));
-          if (score > bestScore) {
-            bestScore = score;
-            bestQuad = quad.map(function (p) { return { x: p.x / (w - 1), y: p.y / (h - 1) }; });
+          pts.splice(bestIdx, 1);
+        }
+        return orderQuad(pts);
+      }
+      function orderQuad(pts) {
+        var cx = 0, cy = 0, i;
+        for (i = 0; i < 4; i++) { cx += pts[i].x; cy += pts[i].y; }
+        cx /= 4; cy /= 4;
+        var sorted = pts.slice().sort(function (a, b) {
+          return Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx);
+        });
+        // atan2 升序在 y 向下坐标系里是顺时针；旋转到左上（x+y 最小）开头
+        var start = 0;
+        for (i = 1; i < 4; i++) if (sorted[i].x + sorted[i].y < sorted[start].x + sorted[start].y) start = i;
+        var out = [];
+        for (i = 0; i < 4; i++) out.push({ x: sorted[(start + i) % 4].x, y: sorted[(start + i) % 4].y });
+        return out;
+      }
+      // 总最小二乘直线拟合，返回 {nx,ny,c}（nx·x+ny·y=c，法线单位长）
+      function fitLineTLS(pts) {
+        var n = pts.length, mx = 0, my = 0, i;
+        for (i = 0; i < n; i++) { mx += pts[i].x; my += pts[i].y; }
+        mx /= n; my /= n;
+        var sxx = 0, syy = 0, sxy = 0;
+        for (i = 0; i < n; i++) {
+          var dx = pts[i].x - mx, dy = pts[i].y - my;
+          sxx += dx * dx; syy += dy * dy; sxy += dx * dy;
+        }
+        var theta = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+        var dirx = Math.cos(theta), diry = Math.sin(theta);
+        // 主方向应对应较大特征值，必要时转 90°
+        var varAlong = sxx * dirx * dirx + 2 * sxy * dirx * diry + syy * diry * diry;
+        var varPerp = sxx * diry * diry - 2 * sxy * dirx * diry + syy * dirx * dirx;
+        if (varPerp > varAlong) { var t = dirx; dirx = -diry; diry = t; }
+        var nx = -diry, ny = dirx;
+        return { nx: nx, ny: ny, c: nx * mx + ny * my };
+      }
+      function edgeLine(a, b) {
+        var dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+        var nx = -dy / len, ny = dx / len;
+        return { nx: nx, ny: ny, c: nx * a.x + ny * a.y };
+      }
+      function intersectLines(l1, l2) {
+        var det = l1.nx * l2.ny - l2.nx * l1.ny;
+        if (Math.abs(det) < 1e-9) return null;
+        return {
+          x: (l1.c * l2.ny - l2.c * l1.ny) / det,
+          y: (l1.nx * l2.c - l2.nx * l1.c) / det
+        };
+      }
+      function quadFromLines(lines) {
+        var pts = [];
+        for (var i = 0; i < 4; i++) {
+          var p = intersectLines(lines[(i + 3) % 4], lines[i]);
+          if (!p) return null;
+          pts.push(p);
+        }
+        return pts;
+      }
+      // 用轮廓点拟合四条边线，交点定角（抗锯齿/圆角/极值点偏差）
+      function refineQuadByContour(quad, contour, w, h) {
+        var diag = Math.hypot(w, h), cur = quad;
+        for (var iter = 0; iter < 2; iter++) {
+          var groups = [[], [], [], []];
+          var lines0 = [];
+          for (var e = 0; e < 4; e++) lines0.push(edgeLine(cur[e], cur[(e + 1) % 4]));
+          for (var i = 0; i < contour.length; i++) {
+            var p = contour[i], bestE = -1, bestD = Infinity;
+            for (var e2 = 0; e2 < 4; e2++) {
+              var a = cur[e2], b = cur[(e2 + 1) % 4];
+              var dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy || 1;
+              var t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / len2;
+              if (t < 0.04 || t > 0.96) continue;
+              var d = Math.abs(lines0[e2].nx * p.x + lines0[e2].ny * p.y - lines0[e2].c);
+              if (d < bestD) { bestD = d; bestE = e2; }
+            }
+            if (bestE >= 0 && bestD < Math.max(5, diag * 0.02)) groups[bestE].push(p);
+          }
+          var lines = [];
+          for (var e3 = 0; e3 < 4; e3++) {
+            lines.push(groups[e3].length >= 8 ? fitLineTLS(groups[e3]) : lines0[e3]);
+          }
+          var next = quadFromLines(lines);
+          if (!next || !isConvexQuad(next)) break;
+          var moved = 0;
+          for (var k = 0; k < 4; k++) moved = Math.max(moved, dist(next[k], cur[k]));
+          if (moved > diag * 0.08) break;
+          cur = orderQuad(next);
+          if (moved < 0.3) break;
+        }
+        return cur;
+      }
+      function scoreQuad(quad, ctx, fillRatio) {
+        var w = ctx.w, h = ctx.h;
+        if (!isConvexQuad(quad)) return -1;
+        var areaRatio = quadArea(quad) / (w * h);
+        if (areaRatio < 0.10 || areaRatio > 0.985) return -1;
+        var diag0 = Math.hypot(w, h);
+        for (var bi = 0; bi < 4; bi++) {
+          if (quad[bi].x < -diag0 * 0.02 || quad[bi].y < -diag0 * 0.02 ||
+              quad[bi].x > w + diag0 * 0.02 || quad[bi].y > h + diag0 * 0.02) return -1;
+        }
+        var cx = 0, cy = 0, i, e;
+        for (i = 0; i < 4; i++) { cx += quad[i].x; cy += quad[i].y; }
+        cx /= 4; cy /= 4;
+        var angleScore = 0, sides = [];
+        for (i = 0; i < 4; i++) {
+          var a = quad[(i + 3) % 4], b = quad[i], c = quad[(i + 1) % 4];
+          var v1x = a.x - b.x, v1y = a.y - b.y, v2x = c.x - b.x, v2y = c.y - b.y;
+          var cosA = (v1x * v2x + v1y * v2y) / ((Math.hypot(v1x, v1y) * Math.hypot(v2x, v2y)) || 1);
+          var ang = Math.acos(clamp(cosA, -1, 1)) * 180 / Math.PI;
+          if (ang < 32 || ang > 152) return -1;
+          angleScore += 1 - clamp(Math.abs(ang - 90) / 58, 0, 1);
+          sides.push(dist(quad[i], quad[(i + 1) % 4]));
+        }
+        angleScore /= 4;
+        var ratio = Math.max((sides[0] + sides[2]) / 2, (sides[1] + sides[3]) / 2) /
+                    Math.max(1, Math.min((sides[0] + sides[2]) / 2, (sides[1] + sides[3]) / 2));
+        if (ratio > 2.6) return -1;
+        var aspectScore = Math.max(0.2, Math.exp(-Math.pow(Math.log(ratio / 1.414), 2) / (2 * 0.55 * 0.55)));
+        var areaScore = 1 - clamp(Math.abs(Math.log(areaRatio / 0.62)) / 1.15, 0, 1);
+        var delta = Math.max(3, Math.min(w, h) * 0.014);
+        var support = 0, contrast = 0, samples = 0, edgeSupports = [], edgeContrasts = [], edgeDiffMeans = [];
+        for (e = 0; e < 4; e++) {
+          var p0 = quad[e], p1 = quad[(e + 1) % 4];
+          var ex = p1.x - p0.x, ey = p1.y - p0.y, elen = Math.hypot(ex, ey) || 1;
+          var nx = -ey / elen, ny = ex / elen;
+          var mx = (p0.x + p1.x) / 2, my = (p0.y + p1.y) / 2;
+          if (nx * (cx - mx) + ny * (cy - my) < 0) { nx = -nx; ny = -ny; } // 法线指向内
+          var diffs = [], edgeSupport = 0;
+          for (var sIdx = 0; sIdx < 26; sIdx++) {
+            var t = 0.07 + 0.86 * sIdx / 25;
+            var px = p0.x + ex * t, py = p0.y + ey * t;
+            var mag = sampleBilinear(ctx.mag, w, h, px, py);
+            var gxv = sampleBilinear(ctx.gx, w, h, px, py);
+            var gyv = sampleBilinear(ctx.gy, w, h, px, py);
+            var align = mag > 0.5 ? Math.abs(gxv * nx + gyv * ny) / mag : 0;
+            var sup = Math.min(1, mag / ctx.magRef) * (0.3 + 0.7 * align);
+            support += sup; edgeSupport += sup;
+            var vin = (sampleBilinear(ctx.gray, w, h, px + nx * delta, py + ny * delta) +
+                       sampleBilinear(ctx.gray, w, h, px + nx * delta * 2.4, py + ny * delta * 2.4)) / 2;
+            var vout = (sampleBilinear(ctx.gray, w, h, px - nx * delta, py - ny * delta) +
+                        sampleBilinear(ctx.gray, w, h, px - nx * delta * 2.4, py - ny * delta * 2.4)) / 2;
+            diffs.push(vin - vout);
+            samples++;
+          }
+          var mean = 0, meanAbs = 0;
+          for (var dIdx = 0; dIdx < diffs.length; dIdx++) { mean += diffs[dIdx]; meanAbs += Math.abs(diffs[dIdx]); }
+          mean /= diffs.length; meanAbs /= diffs.length;
+          var consistency = meanAbs > 0.5 ? Math.abs(mean) / meanAbs : 0;
+          var edgeContrast = clamp(meanAbs / 42, 0, 1) * (0.35 + 0.65 * consistency);
+          contrast += edgeContrast;
+          edgeSupports.push(edgeSupport / 26);
+          edgeContrasts.push(edgeContrast);
+          edgeDiffMeans.push(mean);
+        }
+        support /= samples;
+        contrast /= 4;
+        // 一条边不对，整体就不可信：均值与最弱边混合
+        support = 0.55 * support + 0.45 * Math.min.apply(null, edgeSupports);
+        contrast = 0.55 * contrast + 0.45 * Math.min.apply(null, edgeContrasts);
+        // 四边内外明暗方向应一致；吸到阴影边时该边方向与其它边相反
+        var diffSum = 0, diffAbsSum = 0;
+        for (i = 0; i < 4; i++) { diffSum += edgeDiffMeans[i]; diffAbsSum += Math.abs(edgeDiffMeans[i]); }
+        if (diffAbsSum > 1) contrast *= 0.45 + 0.55 * (Math.abs(diffSum) / diffAbsSum);
+        var fillScore = clamp(fillRatio, 0, 1);
+        if (fillRatio > 1.03) fillScore = Math.max(0, 1 - (fillRatio - 1.03) * 2);
+        var borderTouch = 0;
+        for (i = 0; i < 4; i++) {
+          if (quad[i].x < 2.5 || quad[i].y < 2.5 || quad[i].x > w - 3.5 || quad[i].y > h - 3.5) borderTouch++;
+        }
+        // 边与画面边框长段重合的（渐变切出的竖条等）重罚，纸边很少正好贴满边框
+        var borderEdge = 0, borderSamples = 0;
+        for (e = 0; e < 4; e++) {
+          for (var bs = 0; bs <= 10; bs++) {
+            var bt = bs / 10;
+            var bx2 = quad[e].x + (quad[(e + 1) % 4].x - quad[e].x) * bt;
+            var by2 = quad[e].y + (quad[(e + 1) % 4].y - quad[e].y) * bt;
+            if (bx2 < 3 || by2 < 3 || bx2 > w - 4 || by2 > h - 4) borderEdge++;
+            borderSamples++;
           }
         }
-        return bestQuad;
+        var score = 0.20 * support + 0.36 * contrast + 0.12 * fillScore +
+                    0.10 * angleScore + 0.08 * aspectScore + 0.14 * areaScore -
+                    0.035 * borderTouch - 0.30 * (borderEdge / borderSamples);
+        return score;
+      }
+      function candidateFromMask(rawMask, ctx) {
+        var w = ctx.w, h = ctx.h;
+        if (ctx.seenMask) {
+          var sig = [];
+          for (var gy = 0; gy < 24; gy++) {
+            for (var gx = 0; gx < 32; gx++) {
+              sig.push(rawMask[Math.floor((gy + 0.5) * h / 24) * w + Math.floor((gx + 0.5) * w / 32)]);
+            }
+          }
+          for (var mi = 0; mi < ctx.seenMask.length; mi++) {
+            var diffBits = 0, prev = ctx.seenMask[mi];
+            for (var bi2 = 0; bi2 < sig.length; bi2++) if (sig[bi2] !== prev[bi2]) diffBits++;
+            if (diffBits < 14) return null;
+          }
+          ctx.seenMask.push(sig);
+        }
+        var mask = fillHoles(morphClose(rawMask, w, h, 3), w, h);
+        var comp = largestComponent(mask, w, h);
+        if (!comp) return null;
+        if (ctx.seenCand) {
+          var minX = w, maxX = 0, minY = h, maxY = 0;
+          for (var ci2 = 0; ci2 < comp.length; ci2 += 17) {
+            var cxx = comp[ci2] % w, cyy = (comp[ci2] / w) | 0;
+            if (cxx < minX) minX = cxx; if (cxx > maxX) maxX = cxx;
+            if (cyy < minY) minY = cyy; if (cyy > maxY) maxY = cyy;
+          }
+          var key = Math.round(comp.length / 350) + "|" + Math.round(minX / 5) + "," + Math.round(minY / 5) +
+                    "," + Math.round(maxX / 5) + "," + Math.round(maxY / 5);
+          if (ctx.seenCand[key]) return null;
+          ctx.seenCand[key] = 1;
+        }
+        var ratio = comp.length / (w * h);
+        if (ratio < 0.10 || ratio > 0.985) return null;
+        var compMask = new Uint8Array(w * h);
+        for (var i = 0; i < comp.length; i++) compMask[comp[i]] = 1;
+        var contour = [];
+        for (var j = 0; j < comp.length; j++) {
+          var idx = comp[j], px = idx % w, py = (idx / w) | 0;
+          if (px === 0 || py === 0 || px === w - 1 || py === h - 1 ||
+              !compMask[idx - 1] || !compMask[idx + 1] || !compMask[idx - w] || !compMask[idx + w]) {
+            contour.push({ x: px, y: py });
+          }
+        }
+        if (contour.length < 40) return null;
+        var hull = convexHull(contour);
+        var quad = approxQuadFromHull(hull);
+        if (!quad || !isConvexQuad(quad)) return null;
+        quad = refineQuadByContour(quad, contour, w, h);
+        var qa = quadArea(quad);
+        if (qa < 1) return null;
+        var fill = comp.length / qa;
+        var score = scoreQuad(quad, ctx, fill);
+        if (score < 0) return null;
+        return { quad: quad, score: score };
+      }
+      // 沿边法线搜最强梯度精修边线位置，再拟合求交点
+      function refineQuadByGradient(quad, ctx, rOpt) {
+        var w = ctx.w, h = ctx.h;
+        var cx = 0, cy = 0, i, e;
+        for (i = 0; i < 4; i++) { cx += quad[i].x; cy += quad[i].y; }
+        cx /= 4; cy /= 4;
+        var R = rOpt || Math.max(5, Math.round(Math.min(w, h) * 0.016));
+        var lines = [];
+        for (e = 0; e < 4; e++) {
+          var p0 = quad[e], p1 = quad[(e + 1) % 4];
+          var ex = p1.x - p0.x, ey = p1.y - p0.y, elen = Math.hypot(ex, ey) || 1;
+          var nx = -ey / elen, ny = ex / elen;
+          var mx = (p0.x + p1.x) / 2, my = (p0.y + p1.y) / 2;
+          if (nx * (cx - mx) + ny * (cy - my) < 0) { nx = -nx; ny = -ny; }
+          var pts = [];
+          for (var sIdx = 0; sIdx < 34; sIdx++) {
+            var t = 0.10 + 0.80 * sIdx / 33;
+            var bx = p0.x + ex * t, by = p0.y + ey * t;
+            var bestOff = 0, bestVal = -1, vals = [];
+            for (var off = -R; off <= R; off++) {
+              var px = bx + nx * off, py = by + ny * off;
+              var mag = sampleBilinear(ctx.mag, w, h, px, py);
+              var gxv = sampleBilinear(ctx.gx, w, h, px, py);
+              var gyv = sampleBilinear(ctx.gy, w, h, px, py);
+              var align = mag > 0.5 ? Math.abs(gxv * nx + gyv * ny) / mag : 0;
+              var val = mag * (0.25 + 0.75 * align) * (1 - Math.abs(off) / (R * 3.2));
+              vals.push(val);
+              if (val > bestVal) { bestVal = val; bestOff = off; }
+            }
+            if (bestVal < ctx.magRef * 0.10) continue;
+            // 抛物线插值亚像素偏移
+            var bi = bestOff + R, sub = 0;
+            if (bi > 0 && bi < vals.length - 1) {
+              var denom = vals[bi - 1] - 2 * vals[bi] + vals[bi + 1];
+              if (Math.abs(denom) > 1e-9) sub = clamp(0.5 * (vals[bi - 1] - vals[bi + 1]) / denom, -1, 1);
+            }
+            pts.push({ x: bx + nx * (bestOff + sub), y: by + ny * (bestOff + sub) });
+          }
+          lines.push(pts.length >= 8 ? fitLineTLS(pts) : edgeLine(p0, p1));
+        }
+        var next = quadFromLines(lines);
+        if (!next || !isConvexQuad(next)) return quad;
+        var diag = Math.hypot(w, h);
+        for (i = 0; i < 4; i++) if (dist(next[i], quad[i]) > Math.max(diag * 0.045, R * 1.3)) return quad;
+        return orderQuad(next);
+      }
+      // 直方图谷值阈值：找主要峰（文字/桌面/纸面）之间的谷，比 Otsu/分位数更贴合多峰场景
+      function histogramValleys(gray) {
+        var hist = new Float32Array(256), n = gray.length, i, v;
+        for (i = 0; i < n; i++) hist[clamp(Math.round(gray[i]), 0, 255)]++;
+        var smooth = new Float32Array(256);
+        for (v = 0; v < 256; v++) {
+          var acc = 0, cnt = 0;
+          for (var k = -5; k <= 5; k++) {
+            var vv = v + k;
+            if (vv >= 0 && vv < 256) { acc += hist[vv] * (6 - Math.abs(k)); cnt += 6 - Math.abs(k); }
+          }
+          smooth[v] = acc / cnt;
+        }
+        var maxH = 0;
+        for (v = 0; v < 256; v++) maxH = Math.max(maxH, smooth[v]);
+        var peaks = [];
+        for (v = 3; v < 253; v++) {
+          if (smooth[v] < maxH * 0.045) continue;
+          var isMax = true;
+          for (var k2 = -7; k2 <= 7; k2++) if (smooth[v + k2] > smooth[v]) { isMax = false; break; }
+          if (isMax) peaks.push(v);
+        }
+        peaks.sort(function (a, b) { return smooth[b] - smooth[a]; });
+        var chosen = [];
+        for (i = 0; i < peaks.length && chosen.length < 5; i++) {
+          var far = true;
+          for (var j = 0; j < chosen.length; j++) if (Math.abs(chosen[j] - peaks[i]) < 20) far = false;
+          if (far) chosen.push(peaks[i]);
+        }
+        chosen.sort(function (a, b) { return a - b; });
+        var valleys = [];
+        for (i = 0; i + 1 < chosen.length; i++) {
+          var bestV = chosen[i], bestH = Infinity;
+          for (v = chosen[i]; v <= chosen[i + 1]; v++) {
+            if (smooth[v] < bestH) { bestH = smooth[v]; bestV = v; }
+          }
+          valleys.push(bestV);
+        }
+        return valleys;
+      }
+      // Hough 长直线候选：纸的四条边是长直强边，方向性投票找线，两对近平行线围四边形
+      function houghCandidates(ctx) {
+        var w = ctx.w, h = ctx.h, diag = Math.hypot(w, h);
+        var eth = Math.max(5, percentileOf(ctx.mag, 0.88));
+        var rhoStep = 2, rhoBins = Math.ceil(diag * 2 / rhoStep) + 1;
+        var acc = new Float32Array(180 * rhoBins);
+        var cosT = [], sinT = [], t;
+        for (t = 0; t < 180; t++) { cosT.push(Math.cos(t * Math.PI / 180)); sinT.push(Math.sin(t * Math.PI / 180)); }
+        for (var y = 1; y < h - 1; y++) {
+          for (var x = 1; x < w - 1; x++) {
+            var i = y * w + x, mag = ctx.mag[i];
+            if (mag < eth) continue;
+            var phi = Math.atan2(ctx.gy[i], ctx.gx[i]) * 180 / Math.PI;
+            phi = ((phi % 180) + 180) % 180;
+            var t0 = Math.round(phi) % 180;
+            for (var dt = -1; dt <= 1; dt++) {
+              var tt = (t0 + dt + 180) % 180;
+              var rho = x * cosT[tt] + y * sinT[tt];
+              var rb = Math.round((rho + diag) / rhoStep);
+              if (rb >= 0 && rb < rhoBins) acc[tt * rhoBins + rb] += Math.min(mag, 42) * (1 - Math.abs(dt) * 0.35);
+            }
+          }
+        }
+        var order = [];
+        for (var bi = 0; bi < acc.length; bi++) if (acc[bi] > 0) order.push(bi);
+        order.sort(function (a, b) { return acc[b] - acc[a]; });
+        var lines = [];
+        for (var oi = 0; oi < order.length && lines.length < 22; oi++) {
+          var idx = order[oi], theta = Math.floor(idx / rhoBins), rb2 = idx % rhoBins;
+          var rho2 = rb2 * rhoStep - diag, vote = acc[idx];
+          var suppressed = false;
+          for (var li = 0; li < lines.length; li++) {
+            var dTheta = Math.abs(lines[li].theta - theta);
+            dTheta = Math.min(dTheta, 180 - dTheta);
+            if (dTheta <= 5 && Math.abs(lines[li].c - rho2) <= 13) { suppressed = true; break; }
+          }
+          if (!suppressed) {
+            lines.push({ theta: theta, nx: cosT[theta], ny: sinT[theta], c: rho2, vote: vote });
+          }
+        }
+        if (lines.length < 4) return [];
+        var maxVote = lines[0].vote, out = [];
+        function angleDiff(a, b) {
+          var d = Math.abs(a.theta - b.theta) % 180;
+          return Math.min(d, 180 - d);
+        }
+        function tryQuad(pairA, pairB, voteSum) {
+          var pts = [];
+          var combos = [[pairA[0], pairB[0]], [pairA[0], pairB[1]], [pairA[1], pairB[1]], [pairA[1], pairB[0]]];
+          for (var ci = 0; ci < 4; ci++) {
+            var p = intersectLines(combos[ci][0], combos[ci][1]);
+            if (!p) return;
+            pts.push(p);
+          }
+          var quad = orderQuad(pts);
+          if (!isConvexQuad(quad)) return;
+          var ar = quadArea(quad) / (w * h);
+          if (ar < 0.10 || ar > 0.985) return;
+          var score = scoreQuad(quad, ctx, 0.93);
+          if (score < 0) return;
+          score *= 0.86 + 0.14 * clamp(voteSum / (4 * maxVote), 0, 1);
+          out.push({ quad: quad, score: score });
+        }
+        var n = lines.length;
+        for (var a = 0; a < n; a++) for (var b = a + 1; b < n; b++)
+        for (var c2 = b + 1; c2 < n; c2++) for (var d2 = c2 + 1; d2 < n; d2++) {
+          var four = [lines[a], lines[b], lines[c2], lines[d2]];
+          var pairings = [
+            [[four[0], four[1]], [four[2], four[3]]],
+            [[four[0], four[2]], [four[1], four[3]]],
+            [[four[0], four[3]], [four[1], four[2]]]
+          ];
+          for (var pi = 0; pi < 3; pi++) {
+            var pA = pairings[pi][0], pB = pairings[pi][1];
+            if (angleDiff(pA[0], pA[1]) > 24 || angleDiff(pB[0], pB[1]) > 24) continue;
+            var between = angleDiff(pA[0], pB[0]);
+            if (between < 52 || between > 128) continue;
+            if (Math.abs(pA[0].c - pA[1].c) < Math.min(w, h) * 0.28) continue;
+            if (Math.abs(pB[0].c - pB[1].c) < Math.min(w, h) * 0.28) continue;
+            tryQuad(pA, pB, four[0].vote + four[1].vote + four[2].vote + four[3].vote);
+          }
+        }
+        out.sort(function (x, y) { return y.score - x.score; });
+        return out.slice(0, 6);
+      }
+      // 边线吸附：逐边平行扫描偏移×角度（尤其贴边框的假边），角点取边线交点
+      function snapQuadEdges(quad, ctx) {
+        var cur = quad, curScore = scoreQuad(cur, ctx, 0.93);
+        if (curScore < 0) return { quad: cur, score: curScore };
+        var passes = [
+          { offsets: [-36, -20, -10, -4, 4, 10, 18, 28, 40, 55, 72, 92, 115, 140], angles: [-7, 0, 7] },
+          { offsets: [-14, -9, -5, -2, 2, 5, 9, 14], angles: [-3, 0, 3] }
+        ];
+        for (var pass = 0; pass < passes.length; pass++) {
+        var offsets = passes[pass].offsets, angles = passes[pass].angles;
+        for (var e = 0; e < 4; e++) {
+          var cx = 0, cy = 0, i;
+          for (i = 0; i < 4; i++) { cx += cur[i].x; cy += cur[i].y; }
+          cx /= 4; cy /= 4;
+          var lines = [];
+          for (i = 0; i < 4; i++) lines.push(edgeLine(cur[i], cur[(i + 1) % 4]));
+          var base = lines[e];
+          var mx = (cur[e].x + cur[(e + 1) % 4].x) / 2, my = (cur[e].y + cur[(e + 1) % 4].y) / 2;
+          var inward = (base.nx * (cx - mx) + base.ny * (cy - my)) >= 0 ? 1 : -1;
+          var bestQuad = null, bestScore = curScore;
+          var nearBorder = Math.min(mx, my, ctx.w - mx, ctx.h - my) < 8;
+          for (var oi = 0; oi < offsets.length; oi++) {
+            // 大幅向内只救贴边框的假边，防止把真边吸到纸内文字行上
+            if (offsets[oi] > 18 && !nearBorder) continue;
+            for (var ai = 0; ai < angles.length; ai++) {
+              if (offsets[oi] < 0 && angles[ai] !== 0) continue;
+              var rad = angles[ai] * Math.PI / 180;
+              var nx = base.nx * Math.cos(rad) - base.ny * Math.sin(rad);
+              var ny = base.nx * Math.sin(rad) + base.ny * Math.cos(rad);
+              var trialLines = lines.slice();
+              trialLines[e] = { nx: nx, ny: ny, c: nx * mx + ny * my + inward * offsets[oi] };
+              var trial = quadFromLines(trialLines);
+              if (!trial || !isConvexQuad(trial)) continue;
+              trial = orderQuad(trial);
+              var sc = scoreQuad(trial, ctx, 0.93);
+              if (sc > bestScore + 0.035) { bestScore = sc; bestQuad = trial; }
+            }
+          }
+          if (bestQuad) { cur = bestQuad; curScore = bestScore; }
+        }
+        }
+        return { quad: cur, score: curScore };
+      }
+      function autoFindCorners(img) {
+        if (img.width < 40 || img.height < 40) return null;
+        var scaled = downscaleGray(toGray(img), img.width, img.height, 640);
+        var w = scaled.w, h = scaled.h;
+        var blurred = boxBlurGray(scaled.g, w, h, 2);
+        blurred = boxBlurGray(blurred, w, h, 1);
+        var grad = sobelGrad(blurred, w, h);
+        var ctx = {
+          w: w, h: h, gray: blurred,
+          gx: grad.gx, gy: grad.gy, mag: grad.mag,
+          magRef: Math.max(6, percentileOf(grad.mag, 0.95)), seenCand: {}, seenMask: []
+        };
+        var candidates = [];
+        function addCandidate(c) { if (c) candidates.push(c); }
+        // (a) 多阈值二值化 × 双极性
+        var thr0 = otsuThreshold(blurred);
+        var thrVals = [thr0 - 26, thr0, thr0 + 26].concat(histogramValleys(blurred));
+        var seenThr = [];
+        for (var oi = 0; oi < thrVals.length; oi++) {
+          var thr = clamp(Math.round(thrVals[oi]), 4, 251);
+          var dup = false;
+          for (var di = 0; di < seenThr.length; di++) if (Math.abs(seenThr[di] - thr) < 7) dup = true;
+          if (dup) continue;
+          seenThr.push(thr);
+          for (var pol = 0; pol < 2; pol++) {
+            var mask = new Uint8Array(w * h);
+            for (var i = 0; i < w * h; i++) mask[i] = (pol === 0 ? blurred[i] > thr : blurred[i] <= thr) ? 1 : 0;
+            addCandidate(candidateFromMask(mask, ctx));
+          }
+        }
+        // 阈值候选已经很可信时跳过边缘/Hough，省时间
+        var earlyBest = candidates.reduce(function (m, c) { return Math.max(m, c.score); }, 0);
+        if (earlyBest < 0.80) {
+        // (b) Sobel 边缘围合区域：边缘膨胀后从边界洪泛，内部即纸张候选
+        [0.92, 0.96].forEach(function (p) {
+          var eth = Math.max(7, percentileOf(grad.mag, p));
+          var edge = new Uint8Array(w * h);
+          for (var i3 = 0; i3 < w * h; i3++) edge[i3] = grad.mag[i3] > eth ? 1 : 0;
+          for (var dil = 0; dil < 2; dil++) {
+            var srcE = edge.slice();
+            for (var y = 1; y < h - 1; y++) {
+              for (var x = 1; x < w - 1; x++) {
+                var idx = y * w + x;
+                if (srcE[idx - 1] || srcE[idx + 1] || srcE[idx - w] || srcE[idx + w]) edge[idx] = 1;
+              }
+            }
+          }
+          var interior = new Uint8Array(w * h);
+          for (var i4 = 0; i4 < w * h; i4++) interior[i4] = edge[i4] ? 0 : 1;
+          // interior 里含桌面外围，candidateFromMask 取最大连通域可能抓到桌面；
+          // 纸张内部通常是第二大或最大，评分会靠对比/填充区分，这里两个都试：
+          addCandidate(candidateFromMask(interior, ctx));
+          var comp = largestComponent(fillHoles(interior, w, h), w, h);
+          if (comp) {
+            var rest = interior.slice();
+            for (var ci = 0; ci < comp.length; ci++) rest[comp[ci]] = 0;
+            addCandidate(candidateFromMask(rest, ctx));
+          }
+        });
+        // (c) Hough 长直线候选
+        houghCandidates(ctx).forEach(addCandidate);
+        }
+        if (!candidates.length) return null;
+        candidates.sort(function (a, b) { return b.score - a.score; });
+        var snapped = [];
+        for (var si2 = 0; si2 < Math.min(3, candidates.length); si2++) {
+          var sn = snapQuadEdges(candidates[si2].quad, ctx);
+          if (sn.score > candidates[si2].score + 0.02) snapped.push(sn);
+        }
+        candidates = candidates.concat(snapped);
+        candidates.sort(function (a, b) { return b.score - a.score; });
+        var best = candidates[0];
+        if (best.score < 0.46) return null;
+        var refined = refineQuadByGradient(best.quad, ctx);
+        var refinedScore = scoreQuad(refined, ctx, 0.97);
+        var finalQuad = (refinedScore >= best.score - 0.06) ? refined : best.quad;
+        return finalQuad.map(function (p) {
+          return { x: clamp(p.x / (w - 1), 0, 1), y: clamp(p.y / (h - 1), 0, 1) };
+        });
       }
       /* CORE-END */
 
@@ -864,7 +1520,7 @@
         if (!cur || busy) return;
         setStatus(cornerStatus, "正在找纸张边缘…");
         setTimeout(function () {
-          var f = fitSize(cur.canvas.width, cur.canvas.height, 320);
+          var f = fitSize(cur.canvas.width, cur.canvas.height, 640);
           var cv = document.createElement("canvas"); cv.width = f.w; cv.height = f.h;
           var ctx = cv.getContext("2d");
           ctx.drawImage(cur.canvas, 0, 0, f.w, f.h);
@@ -873,7 +1529,9 @@
           if (found && isConvexQuad(found)) {
             cur.corners = found;
             drawQuad();
-            setStatus(cornerStatus, "已自动找到纸张四角，不准可手动微拖。");
+            setStatus(cornerStatus, "已自动定位纸张四角，可拖动圆点微调。");
+            handles.forEach(function (hd) { hd.classList.remove("found"); void hd.offsetWidth; hd.classList.add("found"); });
+            setTimeout(function () { handles.forEach(function (hd) { hd.classList.remove("found"); }); }, 1400);
             schedulePreview(0);
           } else {
             setStatus(cornerStatus, "没找到清晰的纸张边缘（纸和桌面颜色太接近或纸占满画面），请手动拖四个角点。", true);
