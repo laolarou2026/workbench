@@ -88,7 +88,9 @@ select{flex:1;min-width:0;font-family:var(--font-head);font-size:13px;padding:7p
 .q-opt{white-space:normal;}
 .q-blank{height:calc(var(--n) * var(--fs) * var(--lh));}
 .q-lines{margin-left:calc(2.2em + 6px);break-inside:avoid;}
-.q-line{height:calc(var(--fs) * var(--lh));border-bottom:1px solid #444;}
+.q-lines-inline{display:block;margin-left:0;}
+.q-blank-inline{display:block;}
+.q-line{display:block;height:calc(var(--fs) * var(--lh));border-bottom:1px solid #444;}
 .q-match{display:grid;grid-template-columns:1fr 1fr;column-gap:120px;row-gap:4px;padding-left:calc(2.2em + 6px);margin-top:4px;}
 .m-left{text-align:right;padding-right:14px;position:relative;}
 .m-left::after{content:"·";position:absolute;right:0;color:#666;}
@@ -154,7 +156,10 @@ details.sec .opts{padding:10px 0 2px;border-bottom:0;}
 .writing-lines{display:block;margin:6px 0;}
 .writing-row{display:block;position:relative;height:36px;border-bottom:1px solid #8aa8d8;background:linear-gradient(to right,transparent 23px,rgba(217,45,32,.45) 23px,rgba(217,45,32,.45) 24px,transparent 24px),linear-gradient(to bottom,#8aa8d8 0,#8aa8d8 1px,transparent 1px,transparent 12px,rgba(138,168,216,.55) 12px,rgba(138,168,216,.55) 13px,transparent 13px,transparent 24px,rgba(138,168,216,.55) 24px,rgba(138,168,216,.55) 25px,transparent 25px);}
 .split-cont{margin-top:calc(-1 * var(--gap));}
+.split-cont.split-page-first{margin-top:0;}
+.split-page-first .essay-row{margin-top:0;}
 .split-cont .essay-paper,.split-cont .writing-lines,.split-cont .essay-grid{margin:0;}
+.split-cont .essay-row-first .essay-cell{border-top:1px solid #9db8a4;}
 .split-first .essay-paper,.split-first .writing-lines,.split-first .essay-grid{margin-bottom:0;}
 .q-pair{display:grid;grid-template-columns:1fr 1fr;gap:22px;}
 .seal{position:absolute;left:0;top:0;bottom:0;width:15mm;border-right:1.5px dashed #444;display:flex;align-items:center;justify-content:center;}
@@ -634,6 +639,12 @@ function punctBoxHtml(){
   return '<span class="punct-box"></span>';
 }
 
+// [线6]：整行答题横线（段落/续行里都能渲染，不以字面文本出现）
+function linesHtml(n){
+  const c = Math.max(1, Math.min(20, parseInt(n, 10) || 1));
+  return '<span class="q-lines q-lines-inline">' + '<span class="q-line"></span>'.repeat(c) + '</span>';
+}
+
 // [空线 6]：行内下划线空，宽度约 6 个字
 function inlineBlankHtml(n){
   const w = Math.max(1, Math.min(30, parseInt(n, 10) || 4));
@@ -691,6 +702,9 @@ function fmt(s, opts){
   h = h.replace(/\[\s*作文纸\s*([^\]]*)\]/g, (m, arg) => essayPaperHtml(arg));
   h = h.replace(/\[\s*作文线\s*([^\]]*)\]/g, (m, arg) => writingLinesHtml(arg));
   h = h.replace(/\[\s*作文\s*(\d{1,2})?\s*\]/g, (m, n) => essayHtml(n));
+  h = h.replace(/\[\s*线\s*(\d{1,2})?\s*\]/g, (m, n) => linesHtml(n));
+  h = h.replace(/\[\s*空\s*(\d{1,2})?\s*\]/g, (m, n) =>
+    '<span class="q-blank q-blank-inline" style="--n:' + Math.max(1, Math.min(20, parseInt(n, 10) || 3)) + '"></span>');
   h = h.replace(/\[(三角|正方|长方|圆|线段|箭头)(?:\s+(\d{1,3})\s*[x×*]\s*(\d{1,3}))?\]/g,
     (m, kind, w, hh) => geoSvg(kind, parseInt(w, 10), parseInt(hh, 10)));
   h = h.replace(/\[圈(?:\s+(\d{1,3}))?\]/g, (m, size) => circleMark(parseInt(size, 10)));
@@ -725,7 +739,7 @@ function extractLine(text){
   if (!m) return { text: text, lines: 0 };
   const n = m[1] ? parseInt(m[1], 10) : 1;
   const rest = (text.slice(0, m.index) + text.slice(m.index + m[0].length)).trimEnd();
-  return { text: rest, lines: Math.min(8, Math.max(1, n)) };
+  return { text: rest, lines: Math.min(20, Math.max(1, n)) };
 }
 
 function splitScore(text){
@@ -1161,7 +1175,9 @@ function scheduleBuild(){
 }
 
 // 作文纸/作文线/作文格按行拆成多个分页块，跨页时逐行续排，不整块溢出。
-// 首块保留题干与标题行，续块只留该行格线并取消块间距，视觉上仍是一整张格纸。
+// 首块保留题干/图片/要求与标题行；续块用全新容器只装格行，绝不克隆整块再删
+// 兄弟节点——旧做法删不掉文本节点，要求与作文纸同行/同段时要求会被每行复制一遍，
+// 残留的空格文本还会在 pre-wrap 下撑出空白行，格纸看起来像梳子。
 function splitWritingEl(el){
   const box = el.querySelector('.essay-paper,.writing-lines,.essay-grid');
   if (!box) return null;
@@ -1173,28 +1189,41 @@ function splitWritingEl(el){
   if (hasTitle && rows.length > 1){ groups.push([0, 1]); for (let i = 2; i < rows.length; i++) groups.push([i]); }
   else for (let i = 0; i < rows.length; i++) groups.push([i]);
 
+  // 格纸原本在续行里（有缩进）还是段落里（通栏），续块保持同一对齐
+  let indented = false;
+  for (let n = box.parentNode; n && n !== el; n = n.parentNode){
+    if (n.classList && n.classList.contains('q-cont')){ indented = true; break; }
+  }
+
   return groups.map((group, gi) => {
-    const clone = el.cloneNode(true);
-    const cbox = clone.querySelector('.essay-paper,.writing-lines,.essay-grid');
-    const crows = Array.from(cbox.children).filter(c =>
-      c.classList.contains('essay-row') || c.classList.contains('writing-row'));
-    crows.forEach((r, ri) => { if (!group.includes(ri)) r.remove(); });
-    if (gi > 0){
-      // 只保留格纸本身，去掉题干/选项等其余内容
-      let node = cbox;
-      while (node !== clone){
-        const parent = node.parentNode;
-        Array.from(parent.children).forEach(c => { if (c !== node) c.remove(); });
-        node = parent;
-      }
-      Array.from(cbox.children).forEach(c => {
-        if (!c.classList.contains('essay-row') && !c.classList.contains('writing-row')) c.remove();
-      });
-      clone.classList.add('split-cont');
-    } else {
+    if (gi === 0){
+      const clone = el.cloneNode(true);
+      const cbox = clone.querySelector('.essay-paper,.writing-lines,.essay-grid');
+      const crows = Array.from(cbox.children).filter(c =>
+        c.classList.contains('essay-row') || c.classList.contains('writing-row'));
+      crows.forEach((r, ri) => { if (!group.includes(ri)) r.remove(); });
       clone.classList.add('split-first');
+      return clone;
     }
-    return clone;
+    const wrap = document.createElement('div');
+    wrap.className = 'b-q split-cont';
+    const newBox = document.createElement('span');
+    newBox.className = box.className;
+    group.forEach(ri => {
+      const r = rows[ri].cloneNode(true);
+      // 续行首行补上边框：同页时与上一行底边重合，跨页时是完整顶边
+      r.classList.add('essay-row-first');
+      newBox.appendChild(r);
+    });
+    if (indented){
+      const cont = document.createElement('div');
+      cont.className = 'q-cont';
+      cont.appendChild(newBox);
+      wrap.appendChild(cont);
+    } else {
+      wrap.appendChild(newBox);
+    }
+    return wrap;
   });
 }
 
@@ -1246,7 +1275,11 @@ function buildItems(doc){
   return items;
 }
 
+let pendingPreviewRatio = null; // 插入题型后按源文本比例把预览滚到插入处
+
 function build(){
+  const savedTop = stage.scrollTop;
+  const savedLeft = stage.scrollLeft;
   const c = cfg();
   const doc = parseSource(srcEl.value);
   const head = renderHead(doc.title, doc.info);
@@ -1296,7 +1329,13 @@ function build(){
       const hd = renderHead(doc.title, doc.info);
       if (hd) body.appendChild(hd);
     }
-    for (const it of page) body.appendChild(it.el);
+    page.forEach((it, ii) => {
+      // 续块落在页首时不要用负边距抵消间距，顶边框完整露出
+      if (it.el.classList && it.el.classList.contains('split-cont')){
+        it.el.classList.toggle('split-page-first', ii === 0 && idx > 0);
+      }
+      body.appendChild(it.el);
+    });
 
     sheet.appendChild(body);
     if (pageFooter){
@@ -1320,6 +1359,16 @@ function build(){
   });
 
   applyZoom();
+
+  // 重建预览后恢复滚动位置，编辑时右侧不跳回顶部；插入题型则滚到插入处附近
+  if (pendingPreviewRatio != null){
+    const max = Math.max(0, stage.scrollHeight - stage.clientHeight);
+    stage.scrollTop = Math.round(pendingPreviewRatio * max);
+    pendingPreviewRatio = null;
+  } else {
+    stage.scrollTop = savedTop;
+    stage.scrollLeft = savedLeft;
+  }
 }
 
 function applyZoom(){
@@ -1404,13 +1453,47 @@ function nextQuestionNum(){
 }
 
 function insertSkeleton(tpl){
+  // 编辑器没聚焦时 insertText 会把光标移到末尾，先同步再算前后文，避免隔离判断错位
+  if (document.activeElement !== srcEl){
+    srcEl.focus();
+    const len = srcEl.value.length;
+    srcEl.setSelectionRange(len, len);
+  }
   let text = tpl.replace(/\{n\}/g, String(nextQuestionNum()));
   const at = text.indexOf('§');
   text = text.replace('§', '');
-  const before = srcEl.value.slice(0, srcEl.selectionStart || 0);
-  const prefix = before && !before.endsWith('\n') ? '\n' : '';
-  const full = prefix + text;
-  insertText(full, at >= 0 ? full.length - prefix.length - at : 0);
+  const start = srcEl.selectionStart == null ? srcEl.value.length : srcEl.selectionStart;
+  const end = srcEl.selectionEnd == null ? start : srcEl.selectionEnd;
+  const before = srcEl.value.slice(0, start);
+  const after = srcEl.value.slice(end);
+  // 多行骨架（题型）前后空行隔离；单行格纸/答题线类保证独占一行；
+  // 行内小件（空线、拼音等）不隔离，照常嵌进句子。
+  const isBlock = text.includes('\n');
+  const isOwnLine = !isBlock &&
+    /^\s*\[\s*(?:作文纸|作文线|作文\s*\d|线\s*\d|田|四线|板块|得分表|三列)/.test(text);
+  let prefix = '', suffix = '';
+  if (isBlock){
+    if (before && !before.endsWith('\n\n')) prefix = before.endsWith('\n') ? '\n' : '\n\n';
+    if (after && !after.startsWith('\n')) suffix = text.endsWith('\n') ? '\n' : '\n\n';
+    else if (after && !after.startsWith('\n\n') && !text.endsWith('\n')) suffix = '\n';
+  } else if (isOwnLine){
+    if (before && !before.endsWith('\n')) prefix = '\n';
+    if (after && !after.startsWith('\n')) suffix = '\n';
+  }
+  const full = prefix + text + suffix;
+  const target = prefix.length + (at >= 0 ? at : text.length);
+  // 预览滚到插入处附近（按光标在源文本中的比例估算），普通打字不触发
+  const totalLen = srcEl.value.length - (end - start) + full.length;
+  pendingPreviewRatio = totalLen ? (start + target) / totalLen : 0;
+  insertText(full, full.length - target);
+  // 编辑器滚到光标行
+  const pos = srcEl.selectionStart || 0;
+  const linesBefore = srcEl.value.slice(0, pos).split('\n').length;
+  const totalLines = srcEl.value.split('\n').length;
+  if (totalLines > 1){
+    const ratio = linesBefore / totalLines;
+    srcEl.scrollTop = Math.max(0, ratio * srcEl.scrollHeight - srcEl.clientHeight / 2);
+  }
 }
 
 function addKeyButton(box, label, title, action, cls){
