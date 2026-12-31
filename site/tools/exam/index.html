@@ -140,8 +140,22 @@ details.sec .opts{padding:10px 0 2px;border-bottom:0;}
 .four-box{display:block;margin:4px 0;}
 .four-row{display:block;position:relative;height:30px;border-bottom:1px solid #8aa8d8;background:linear-gradient(to bottom,#8aa8d8 0,#8aa8d8 1px,transparent 1px,transparent 10px,rgba(138,168,216,.55) 10px,rgba(138,168,216,.55) 11px,transparent 11px,transparent 20px,rgba(138,168,216,.55) 20px,rgba(138,168,216,.55) 21px,transparent 21px);}
 .four-word{position:absolute;left:10px;bottom:6px;font-family:"Comic Sans MS","Segoe Print",cursive;font-size:19px;line-height:1;color:#222;}
-.essay-grid{display:grid;grid-template-columns:repeat(20,1fr);margin:6px 0;}
-.essay-cell{aspect-ratio:1;border:1px solid #9db8a4;margin:-0.5px 0 0 -0.5px;}
+.essay-grid{display:block;margin:6px 0;}
+.essay-paper{display:block;margin:6px 0;}
+.essay-meta,.writing-meta{display:flex;justify-content:space-between;font-family:var(--font-head);font-size:11px;color:#7b8290;margin-bottom:3px;line-height:1.4;}
+.essay-row{position:relative;display:grid;margin-top:-1px;}
+.essay-row-first{margin-top:0;}
+.essay-cell{aspect-ratio:1;border:1px solid #9db8a4;border-top:0;margin-left:-1px;}
+.essay-cell:first-child{margin-left:0;}
+.essay-row-first .essay-cell{border-top:1px solid #9db8a4;}
+.essay-title-cell{background:#f4f8f4;}
+.essay-indent{background:radial-gradient(circle,rgba(127,176,105,.5) 1.6px,transparent 1.7px) center/100% 100% no-repeat;}
+.essay-count{position:absolute;left:calc(100% + 5px);bottom:1px;font-family:var(--font-head);font-size:10px;color:#8a94a6;white-space:nowrap;line-height:1;}
+.writing-lines{display:block;margin:6px 0;}
+.writing-row{display:block;position:relative;height:36px;border-bottom:1px solid #8aa8d8;background:linear-gradient(to right,transparent 23px,rgba(217,45,32,.45) 23px,rgba(217,45,32,.45) 24px,transparent 24px),linear-gradient(to bottom,#8aa8d8 0,#8aa8d8 1px,transparent 1px,transparent 12px,rgba(138,168,216,.55) 12px,rgba(138,168,216,.55) 13px,transparent 13px,transparent 24px,rgba(138,168,216,.55) 24px,rgba(138,168,216,.55) 25px,transparent 25px);}
+.split-cont{margin-top:calc(-1 * var(--gap));}
+.split-cont .essay-paper,.split-cont .writing-lines,.split-cont .essay-grid{margin:0;}
+.split-first .essay-paper,.split-first .writing-lines,.split-first .essay-grid{margin-bottom:0;}
 .q-pair{display:grid;grid-template-columns:1fr 1fr;gap:22px;}
 .seal{position:absolute;left:0;top:0;bottom:0;width:15mm;border-right:1.5px dashed #444;display:flex;align-items:center;justify-content:center;}
 .seal span{writing-mode:vertical-rl;font-family:var(--font-head);font-size:13px;letter-spacing:2px;color:#26292e;}
@@ -499,11 +513,74 @@ function fourHtml(arg){
     '<span class="four-row"><span class="four-word">' + w + '</span></span>').join('') + '</span>';
 }
 
+function essayRowHtml(perRow, opts){
+  opts = opts || {};
+  let cells = '';
+  for (let i = 0; i < perRow; i++){
+    let cls = 'essay-cell';
+    if (opts.title) cls += ' essay-title-cell';
+    if (opts.indent && i < 2) cls += ' essay-indent';
+    cells += '<span class="' + cls + '"></span>';
+  }
+  const count = opts.count ? '<span class="essay-count">' + opts.count + '字</span>' : '';
+  return '<span class="essay-row' + (opts.first ? ' essay-row-first' : '') +
+    '" style="grid-template-columns:repeat(' + perRow + ',1fr)">' + cells + count + '</span>';
+}
+
 function essayHtml(n){
   n = Math.max(1, Math.min(30, parseInt(n, 10) || 10));
-  let cells = '';
-  for (let i = 0; i < n * 20; i++) cells += '<span class="essay-cell"></span>';
-  return '<span class="essay-grid">' + cells + '</span>';
+  let rows = '';
+  for (let r = 0; r < n; r++) rows += essayRowHtml(20, { first: r === 0 });
+  return '<span class="essay-grid" data-rows="' + n + '">' + rows + '</span>';
+}
+
+// [作文纸 300] / [作文纸 100 标题] / [作文纸 300 每行25]（参数顺序不限）
+function parseEssayPaper(arg){
+  const s = String(arg || '');
+  const per = s.match(/每行\s*(\d{1,2})/);
+  const perRow = Math.max(10, Math.min(30, per ? parseInt(per[1], 10) : 20));
+  const rest = s.replace(/每行\s*\d{1,2}/, ' ');
+  const wm = rest.match(/(\d{2,4})/);
+  const words = Math.max(50, Math.min(1000, wm ? parseInt(wm[1], 10) : 300));
+  const title = /标题|题目/.test(s);
+  const rows = Math.ceil(words / perRow) + 2;
+  return { words, perRow, title, rows };
+}
+
+function essayPaperHtml(arg){
+  const p = parseEssayPaper(arg);
+  let h = '<span class="essay-paper" data-words="' + p.words + '" data-rows="' + p.rows +
+    '" data-per-row="' + p.perRow + '">';
+  h += '<span class="essay-meta"><span>作文纸</span><span>不少于 ' + p.words + ' 字 · 每行 ' + p.perRow + ' 格</span></span>';
+  if (p.title) h += essayRowHtml(p.perRow, { first: true, title: true });
+  for (let r = 0; r < p.rows; r++){
+    const cum = (r + 1) * p.perRow;
+    h += essayRowHtml(p.perRow, {
+      first: r === 0 && !p.title,
+      indent: r === 0,
+      count: cum % 100 === 0 ? cum : 0
+    });
+  }
+  return h + '</span>';
+}
+
+// [作文线 10] / [作文线 10 50词] / [作文线 50词]
+function parseWritingLines(arg){
+  const s = String(arg || '');
+  const wm = s.match(/(\d{1,3})\s*(?:词|words?)/i);
+  const words = wm ? Math.max(10, Math.min(500, parseInt(wm[1], 10))) : 0;
+  const rest = wm ? s.replace(wm[0], ' ') : s;
+  const rm = rest.match(/(\d{1,2})/);
+  const rows = Math.max(1, Math.min(30, rm ? parseInt(rm[1], 10) : 10));
+  return { rows, words };
+}
+
+function writingLinesHtml(arg){
+  const p = parseWritingLines(arg);
+  let h = '<span class="writing-lines" data-rows="' + p.rows + '" data-words="' + p.words + '">';
+  if (p.words) h += '<span class="writing-meta"><span>Writing</span><span>不少于 ' + p.words + ' 词</span></span>';
+  for (let i = 0; i < p.rows; i++) h += '<span class="writing-row"></span>';
+  return h + '</span>';
 }
 
 function fmt(s, opts){
@@ -514,6 +591,8 @@ function fmt(s, opts){
   h = h.replace(/\[\s*分数\s*([^\s\/\]]+)\s*\/\s*([^\s\]]+)\s*\]/g, (m, a, b) => fracHtml(a, b));
   h = h.replace(/\[\s*田(?:字格)?\s*(\d{1,2})?\s*\]/g, (m, n) => tianHtml(n));
   h = h.replace(/\[\s*四线\s*([^\]]*)\]/g, (m, arg) => fourHtml(arg));
+  h = h.replace(/\[\s*作文纸\s*([^\]]*)\]/g, (m, arg) => essayPaperHtml(arg));
+  h = h.replace(/\[\s*作文线\s*([^\]]*)\]/g, (m, arg) => writingLinesHtml(arg));
   h = h.replace(/\[\s*作文\s*(\d{1,2})?\s*\]/g, (m, n) => essayHtml(n));
   h = h.replace(/\[(三角|正方|长方|圆|线段|箭头)(?:\s+(\d{1,3})\s*[x×*]\s*(\d{1,3}))?\]/g,
     (m, kind, w, hh) => geoSvg(kind, parseInt(w, 10), parseInt(hh, 10)));
@@ -908,7 +987,8 @@ function paginate(items, c, headH){
   let page = [];
   let h = headH ? headH + c.gap : 0;
 
-  const sum = arr => arr.reduce((s, x, i) => s + (i ? c.gap : 0) + x.h, 0);
+  const gapOf = x => (x.gapBefore != null ? x.gapBefore : c.gap);
+  const sum = arr => arr.reduce((s, x, i) => s + (i ? gapOf(x) : 0) + x.h, 0);
 
   for (const it of items){
     if (it.breakBefore && page.length){
@@ -916,7 +996,7 @@ function paginate(items, c, headH){
       page = [];
       h = 0;
     }
-    const nh = page.length ? h + c.gap + it.h : h + it.h;
+    const nh = page.length ? h + gapOf(it) + it.h : h + it.h;
     if (page.length && nh > c.contentH){
       let carry = null;
       if (page[page.length - 1].type === 'section' && it.type === 'question'){
@@ -925,7 +1005,7 @@ function paginate(items, c, headH){
       if (page.length) pages.push(page);
       page = carry ? [carry] : [];
       h = sum(page);
-      h = page.length ? h + c.gap + it.h : h + it.h;
+      h = page.length ? h + gapOf(it) + it.h : h + it.h;
     } else {
       h = nh;
     }
@@ -944,12 +1024,56 @@ function scheduleBuild(){
   buildTimer = setTimeout(build, 60);
 }
 
+// 作文纸/作文线/作文格按行拆成多个分页块，跨页时逐行续排，不整块溢出。
+// 首块保留题干与标题行，续块只留该行格线并取消块间距，视觉上仍是一整张格纸。
+function splitWritingEl(el){
+  const box = el.querySelector('.essay-paper,.writing-lines,.essay-grid');
+  if (!box) return null;
+  const rows = Array.from(box.children).filter(c =>
+    c.classList.contains('essay-row') || c.classList.contains('writing-row'));
+  if (rows.length <= 1) return null;
+  const hasTitle = rows[0].querySelector('.essay-title-cell') != null;
+  const groups = [];
+  if (hasTitle && rows.length > 1){ groups.push([0, 1]); for (let i = 2; i < rows.length; i++) groups.push([i]); }
+  else for (let i = 0; i < rows.length; i++) groups.push([i]);
+
+  return groups.map((group, gi) => {
+    const clone = el.cloneNode(true);
+    const cbox = clone.querySelector('.essay-paper,.writing-lines,.essay-grid');
+    const crows = Array.from(cbox.children).filter(c =>
+      c.classList.contains('essay-row') || c.classList.contains('writing-row'));
+    crows.forEach((r, ri) => { if (!group.includes(ri)) r.remove(); });
+    if (gi > 0){
+      // 只保留格纸本身，去掉题干/选项等其余内容
+      let node = cbox;
+      while (node !== clone){
+        const parent = node.parentNode;
+        Array.from(parent.children).forEach(c => { if (c !== node) c.remove(); });
+        node = parent;
+      }
+      Array.from(cbox.children).forEach(c => {
+        if (!c.classList.contains('essay-row') && !c.classList.contains('writing-row')) c.remove();
+      });
+      clone.classList.add('split-cont');
+    } else {
+      clone.classList.add('split-first');
+    }
+    return clone;
+  });
+}
+
+function hasWriting(b){
+  const text = b.type === 'question' ? (b.lines || []).join('\n') : (b.text || '');
+  return /\[\s*(?:作文纸|作文线|作文\s*\d)/.test(text);
+}
+
 function buildItems(doc){
   const items = [];
   const blocks = doc.blocks;
   for (let i = 0; i < blocks.length; i++){
     const b = blocks[i];
-    if (twoCol && b.type === 'question' && i + 1 < blocks.length && blocks[i + 1].type === 'question'){
+    if (twoCol && b.type === 'question' && i + 1 < blocks.length && blocks[i + 1].type === 'question' &&
+        !hasWriting(b) && !hasWriting(blocks[i + 1])){
       const pair = document.createElement('div');
       pair.className = 'q-pair';
       pair.appendChild(renderBlock(b));
@@ -957,7 +1081,15 @@ function buildItems(doc){
       items.push({ type: 'question', el: pair });
       i++;
     } else {
-      items.push({ type: b.type, el: renderBlock(b) });
+      const el = renderBlock(b);
+      const parts = splitWritingEl(el);
+      if (parts){
+        parts.forEach((part, pi) => items.push({
+          type: b.type, el: part, gapBefore: pi === 0 ? undefined : 0
+        }));
+      } else {
+        items.push({ type: b.type, el: el });
+      }
     }
   }
   if (answerPage){
@@ -1213,6 +1345,8 @@ function buildGridPane(box){
   addKeyButton(box, '四线格', '插入 [四线 3]：3 行四线三格', () => insertSkeleton('[四线 §3]'));
   addKeyButton(box, '四线带词', '插入 [四线 apple]：词写在四线格上', () => insertSkeleton('[四线 §apple]'));
   addKeyButton(box, '作文格', '插入 [作文 10]：10 行作文方格', () => insertSkeleton('[作文 §10]'));
+  addKeyButton(box, '作文纸', '插入 [作文纸 300 标题]：按不少于300字自动算方格行数，带百字刻度', () => insertSkeleton('[作文纸 §300 标题]'));
+  addKeyButton(box, '作文线', '插入 [作文线 10 50词]：10 组英语四线三格作文线', () => insertSkeleton('[作文线 §10 50词]'));
   addKeyButton(box, '答题线', '插入 [线2]：2 条答题线', () => insertSkeleton('[线§2]'));
   addKeyButton(box, '留空', '插入 [空4]：留 4 行空白', () => insertSkeleton('[空§4]'));
   addKeyButton(box, '答案', '插入 [答：]，默认不显示，开「显示答案」才出现', () => insertSkeleton('[答：§]'));
@@ -1303,7 +1437,9 @@ const SUBJECTS = {
       ['田字格', '{n}. 把生字写在田字格里。\n[田 8]\n'],
       ['连线题', '{n}. 把左右两边连起来。\n   § || \n    || \n    || \n'],
       ['阅读理解', '{n}. 读短文，完成练习。\n   §短文写在这里。\n   （1）\n   （2）\n'],
-      ['作文', '{n}. 题目：§\n   要求：语句通顺，内容具体。\n   [作文 12]\n']
+      ['看图写话', '{n}. 看图写话。§\n   ![图片](此处替换为图片地址){w=60%,a=center}\n   要求：仔细看图，写清时间、地点、人物和事情，不少于100字。\n   [作文纸 100 标题]\n'],
+      ['命题作文', '{n}. 题目：§\n   要求：以「」为主题，内容具体，语句通顺，不少于300字。\n   [作文纸 300 标题]\n'],
+      ['日记', '{n}. 写一篇日记。§\n   要求：写清日期、天气和事情的经过，不少于200字。\n   [作文纸 200 标题]\n']
     ]
   },
   math: {
@@ -1340,7 +1476,8 @@ const SUBJECTS = {
       ['连词成句', '{n}. §is / this / my / book / .[空2]\n'],
       ['句型转换', '{n}. §This is my book.（改为否定句）[线1]\n'],
       ['判断题', '{n}. §. （　　）[答：T]\n'],
-      ['阅读理解', '{n}. Read and choose.\n   §短文写在这里。\n   （1）\n   A.  B.  C. \n']
+      ['阅读理解', '{n}. Read and choose.\n   §短文写在这里。\n   （1）\n   A.  B.  C. \n'],
+      ['英语作文', '{n}. Writing. §\n   要求：不少于50词，书写工整。\n   [作文线 10 50词]\n']
     ]
   },
   generic: {
@@ -1379,7 +1516,7 @@ info: 姓名：________　班级：________　得分：________
 二、习作。（30分）
 1. 题目：美丽的春天
    要求：写清景物，语句通顺，不少于300字。
-   [作文 14]
+   [作文纸 300 标题]
 ` },
     { label: '看拼音写词语', text: `title: 看拼音写词语练习
 info: 姓名：________　班级：________　得分：________
@@ -1442,7 +1579,7 @@ info: Name: ________　Class: ________
 二、把单词抄写在四线格里。（共10分）
 1. [四线 apple banana orange]
 ` },
-    { label: '阅读理解', text: `title: 英语阅读理解练习
+    { label: '阅读理解 + 写作', text: `title: 英语阅读理解与写作练习
 info: Name: ________　Class: ________
 
 一、阅读短文，选择正确答案。（每题2分，共10分）
@@ -1455,6 +1592,10 @@ A. small    B. big    C. old
 二、判断正（T）误（F）。（每题2分，共6分）
 1. Amy likes her school. （　　）[答：T]
 2. There are fourteen classrooms. （　　）[答：F]
+
+三、Writing.（10分）
+1. 以“My school”为题写一段话，不少于50词。
+   [作文线 10 50词]
 ` }
   ],
   generic: [
@@ -1491,7 +1632,7 @@ const SUBJECT_HELP = {
   chinese: [
     ['zǎo chén（　　）', '拼音在上、括号在下', 'zǎo chén（　　）'],
     ['[田 8]', '一行 8 个田字格', '[田 8]'],
-    ['[作文 12]', '12 行作文方格', '[作文 12]'],
+    ['[作文纸 300 标题]', '按300字出方格，带刻度', '[作文纸 300 标题]'],
     ['[四线 3]', '3 行四线三格', '[四线 3]']
   ],
   math: [
@@ -1504,13 +1645,13 @@ const SUBJECT_HELP = {
     ['[四线 3]', '3 行四线三格', '[四线 3]'],
     ['[四线 apple]', '单词写在四线格', '[四线 apple]'],
     ['| Word | 中文 |', '单词表', '| §Word | 中文 |\n| --- | --- |\n|  |  |\n'],
-    ['____', '填空下划线', '____']
+    ['[作文线 10 50词]', '英语作文四线格', '[作文线 10 50词]']
   ],
   generic: [
     ['[分数 3/4]', '上下分数', '[分数 3/4]'],
     ['| 项目 | 内容 |', '表格（连续多行）', '| §项目 | 内容 |\n| --- | --- |\n|  |  |\n'],
     ['[田 8] / [四线 3]', '田字格 / 四线格', '[田 8]'],
-    ['[作文 12]', '作文方格纸', '[作文 12]'],
+    ['[作文纸 300] / [作文线 10]', '作文方格 / 英语作文线', '[作文纸 300 标题]'],
     ['![图](地址){w=50%}', '插入图片', '![图片](此处替换为图片地址){w=50%,a=center}']
   ]
 };
