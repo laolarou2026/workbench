@@ -103,6 +103,61 @@ select{flex:1;min-width:0;font-family:var(--font-head);font-size:13px;padding:7p
 .py{font-family:"Arial","Helvetica Neue","Liberation Sans",sans-serif;font-size:calc(var(--fs) - 2px);line-height:1.35;letter-spacing:.5px;white-space:nowrap;}
 .py-box{display:inline-flex;justify-content:space-between;align-items:center;min-width:var(--pyw);line-height:1.55;white-space:nowrap;}
 
+.subject-tabs{display:flex;gap:4px;padding:10px 16px 0;flex:none;}
+.subject-tabs button{flex:1;height:30px;border:1px solid #d5d9df;background:#fff;border-radius:7px;font-family:var(--font-head);font-size:14px;color:#5c6371;cursor:pointer;}
+.subject-tabs button.on{background:#1f6feb;border-color:#1f6feb;color:#fff;font-weight:700;}
+.sec{padding:10px 16px;border-bottom:1px solid #eef0f3;flex:none;}
+.sec-title{font-family:var(--font-head);font-size:12px;font-weight:700;color:#7b8290;letter-spacing:1px;margin-bottom:8px;}
+.sec .row{display:flex;gap:8px;align-items:center;}
+.sec .row + .row{margin-top:8px;}
+details.sec summary{cursor:pointer;font-family:var(--font-head);font-size:12px;font-weight:700;color:#7b8290;letter-spacing:1px;outline:none;}
+details.sec .opts{padding:10px 0 2px;border-bottom:0;}
+.toggles{display:flex;flex-wrap:wrap;gap:6px 14px;padding-top:8px;font-family:var(--font-head);font-size:13px;color:#26292e;}
+.toggles label{display:flex;align-items:center;gap:5px;cursor:pointer;}
+.toggles input{accent-color:#1f6feb;}
+.qtypes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+.qtypes button{height:26px;padding:0 10px;border:1px solid #c9d8f2;background:#eef4fc;border-radius:6px;font-family:var(--font-head);font-size:13px;color:#1a5fd0;cursor:pointer;}
+.qtypes button:hover{background:#dceafb;}
+.keys{padding:0;}
+.quick{display:flex;flex-direction:column;margin-top:8px;border:1px solid #eef0f3;border-radius:8px;overflow:hidden;}
+.quick-row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #f2f4f7;padding:6px 10px;cursor:pointer;font-family:var(--font-head);font-size:12px;color:#5c6371;}
+.quick-row:last-child{border-bottom:0;}
+.quick-row:hover{background:#f4f8fd;}
+.quick-row code{font-family:monospace;font-size:11.5px;color:#1a5fd0;background:#eef4fc;border-radius:4px;padding:1px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62%;}
+.print-hint{margin-top:8px;font-size:12px;color:#7b8290;}
+.ans{color:#d92d20;font-weight:700;}
+.q-ans{padding-left:calc(2.2em + 6px);color:#d92d20;font-weight:700;margin-top:2px;}
+.ans-item{color:#26292e;}
+.table-wrap{overflow-x:auto;}
+.b-table{border-collapse:collapse;width:100%;font-size:var(--fs);}
+.b-table th,.b-table td{border:1px solid #444;padding:5px 10px;text-align:center;line-height:1.5;}
+.b-table th{background:#f2f4f7;font-family:var(--font-head);}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 3px;line-height:1.25;font-size:.92em;}
+.frac-n{border-bottom:1.2px solid var(--ink);padding:0 5px;}
+.frac-d{padding:0 5px;}
+.tian-row{display:flex;flex-wrap:wrap;gap:0;margin:4px 0;}
+.tian-cell{width:34px;height:34px;border:1px solid #7fb069;margin:-0.5px 0 0 -0.5px;background:linear-gradient(to right,transparent calc(50% - .5px),rgba(127,176,105,.55) 50%,transparent calc(50% + .5px)),linear-gradient(to bottom,transparent calc(50% - .5px),rgba(127,176,105,.55) 50%,transparent calc(50% + .5px));}
+.four-box{display:block;margin:4px 0;}
+.four-row{display:block;position:relative;height:30px;border-bottom:1px solid #8aa8d8;background:linear-gradient(to bottom,#8aa8d8 0,#8aa8d8 1px,transparent 1px,transparent 10px,rgba(138,168,216,.55) 10px,rgba(138,168,216,.55) 11px,transparent 11px,transparent 20px,rgba(138,168,216,.55) 20px,rgba(138,168,216,.55) 21px,transparent 21px);}
+.four-word{position:absolute;left:10px;bottom:6px;font-family:"Comic Sans MS","Segoe Print",cursive;font-size:19px;line-height:1;color:#222;}
+.essay-grid{display:grid;grid-template-columns:repeat(20,1fr);margin:6px 0;}
+.essay-cell{aspect-ratio:1;border:1px solid #9db8a4;margin:-0.5px 0 0 -0.5px;}
+.q-pair{display:grid;grid-template-columns:1fr 1fr;gap:22px;}
+.seal{position:absolute;left:0;top:0;bottom:0;width:15mm;border-right:1.5px dashed #444;display:flex;align-items:center;justify-content:center;}
+.seal span{writing-mode:vertical-rl;font-family:var(--font-head);font-size:13px;letter-spacing:2px;color:#26292e;}
+.seal .seal-note{position:absolute;right:1mm;top:50%;transform:translateY(-50%);font-size:10px;color:#7b8290;letter-spacing:3px;}
+
+
+.help .quick{margin-top:8px;padding:0;background:#fff;}
+.help .print-hint{background:none;border:0;padding:0;margin-top:8px;}
+.kpane{max-height:112px;overflow-y:auto;}
+html[data-theme="dark"] .subject-tabs button,html[data-theme="dark"] .quick-row{background:#1a1f2b;border-color:#2f394b;color:#c7cfdb;}
+html[data-theme="dark"] .subject-tabs button.on{background:#4f8cff;border-color:#4f8cff;color:#fff;}
+html[data-theme="dark"] .qtypes button{background:#1d2a44;border-color:#33507e;color:#9db9e8;}
+html[data-theme="dark"] .quick{border-color:#2f394b;}
+html[data-theme="dark"] .quick-row{border-bottom-color:#232b3a;}
+html[data-theme="dark"] .quick-row code{background:#1d2a44;color:#9db9e8;}
+
 #measure{position:absolute;left:-10000px;top:0;visibility:hidden;pointer-events:none;}
 
 @page{size:A4;margin:0;}
@@ -135,61 +190,60 @@ select{flex:1;min-width:0;font-family:var(--font-head);font-size:13px;padding:7p
       <button id="print" class="btn primary">打印 / 导出 PDF</button>
     </div>
 
-    <div class="opts">
-      <div class="opt"><span>字号</span><input id="fs" type="range" min="12" max="20" step="1" value="15"><b id="fsv">15</b></div>
-      <div class="opt"><span>行距</span><input id="lh" type="range" min="1.4" max="2.2" step="0.1" value="1.75"><b id="lhv">1.75</b></div>
-      <div class="opt"><span>题距</span><input id="gap" type="range" min="4" max="24" step="1" value="10"><b id="gapv">10</b></div>
-      <div class="opt"><span>边距</span><input id="pad" type="range" min="12" max="24" step="1" value="16"><b id="padv">16</b></div>
-      <div class="opt"><span>注音</span><input id="pyw" type="range" min="4" max="9" step="0.2" value="5.4"><b id="pywv">5.4</b></div>
+    <div class="subject-tabs" id="subjectTabs">
+      <button type="button" data-subject="chinese">语文</button>
+      <button type="button" data-subject="math">数学</button>
+      <button type="button" data-subject="english">英语</button>
+      <button type="button" data-subject="generic">通用</button>
     </div>
 
-    <div class="keys">
-      <div class="ktabs" id="ktabs">
-        <button type="button" class="on" data-tab="py">拼音</button>
-        <button type="button" data-tab="sym">符号</button>
-        <button type="button" data-tab="geo">图形</button>
-        <button type="button" data-tab="img">图片</button>
+    <div class="sec">
+      <div class="sec-title">模板</div>
+      <div class="row">
+        <select id="demo"></select>
+        <button id="load" class="btn">载入</button>
       </div>
-      <div class="kpane" id="pane-py"></div>
-      <div class="kpane" id="pane-sym" hidden></div>
-      <div class="kpane" id="pane-geo" hidden></div>
-      <div class="kpane" id="pane-img" hidden></div>
+      <div class="row">
+        <button id="exportTxt" class="btn">导出 .txt</button>
+        <button id="importTxt" class="btn">导入 .txt</button>
+        <button id="clear" class="btn ghost">清空</button>
+        <input id="importFile" type="file" accept=".txt,text/plain" hidden>
+      </div>
+    </div>
+
+    <details class="sec">
+      <summary>版式设置</summary>
+      <div class="opts">
+        <div class="opt"><span>字号</span><input id="fs" type="range" min="12" max="20" step="1" value="15"><b id="fsv">15</b></div>
+        <div class="opt"><span>行距</span><input id="lh" type="range" min="1.4" max="2.2" step="0.1" value="1.75"><b id="lhv">1.75</b></div>
+        <div class="opt"><span>题距</span><input id="gap" type="range" min="4" max="24" step="1" value="10"><b id="gapv">10</b></div>
+        <div class="opt"><span>边距</span><input id="pad" type="range" min="12" max="24" step="1" value="16"><b id="padv">16</b></div>
+        <div class="opt"><span>注音</span><input id="pyw" type="range" min="4" max="9" step="0.2" value="5.4"><b id="pywv">5.4</b></div>
+      </div>
+      <div class="toggles">
+        <label><input type="checkbox" id="twoCol">双栏排版</label>
+        <label><input type="checkbox" id="sealLine">密封线</label>
+        <label><input type="checkbox" id="pageFooter" checked>页脚页码</label>
+        <label><input type="checkbox" id="showAnswers">显示答案</label>
+        <label><input type="checkbox" id="answerPage">答案页</label>
+      </div>
+    </details>
+
+    <div class="sec">
+      <div class="sec-title">插入题型与符号</div>
+      <div class="qtypes" id="qtypes"></div>
+      <div class="keys">
+        <div class="ktabs" id="ktabs"></div>
+        <div id="kpanes"></div>
+      </div>
     </div>
 
     <textarea id="src" spellcheck="false"></textarea>
 
-    <div class="bottom">
-      <select id="demo">
-        <option value="math">示例：三年级数学</option>
-        <option value="chinese">示例：三年级语文</option>
-        <option value="english">示例：四年级英语</option>
-      </select>
-      <button id="load" class="btn">载入</button>
-      <button id="clear" class="btn ghost">清空</button>
-    </div>
-
-    <details class="help">
-      <summary>格式说明（点击展开）</summary>
-      <div>
-        <b>基本格式</b><br>
-        <code>title:</code> 试卷标题；<code>info:</code> 姓名/班级/分数行<br>
-        <code>一、</code> 大题；<code>1.</code> 小题；<code>A.</code> 选项；题尾 <code>（3分）</code> 自动靠右显示分值<br>
-        <b>答题区</b><br>
-        <code>[空4]</code> 留 4 行空白；<code>[线2]</code> 留 2 条下划线<br>
-        <code>左边 || 右边</code> 连线题，连续多行自动排成左右两列<br>
-        <b>换行与空格</b><br>
-        回车换行：下一行作为续行，自动缩进对齐<br>
-        空格键原样保留，可用多个空格排竖式、对齐左右算式；符号页的“换行”“空格”按钮效果相同<br>
-        <b>拼音</b><br>
-        <code>zǎo chén（　　）</code> 自动拼音在上、括号在下；也可写 <code>[拼 zǎo chén]</code><br>
-        括号宽度用“注音”滑块调（4~9 字宽）<br>
-        <b>图片</b><br>
-        <code>![图](地址)</code> 插图；紧跟 <code>{w=45%,a=right}</code>，w 为宽度（可用 % 或 px），a 为对齐（left/center/right/inline）<br>
-        图片页按钮：“插图”自动生成代码，只需改地址；“变大/变小”调光标前最近的图片（每次 10%）；“左对齐/居中/右对齐”改对齐方式<br>
-        <b>图形</b><br>
-        <code>[三角] [正方] [长方] [圆] [线段] [箭头]</code>，写 <code>[三角 80x60]</code> 可调宽高；<code>[圈]</code> 是比大小用的填空圆圈<br>
-        内容自动保存，打印时边距选“无”、取消“页眉页脚”。
-      </div>
+    <details class="help sec">
+      <summary>格式速查（点一行插入）</summary>
+      <div class="quick" id="quick"></div>
+      <div class="print-hint">内容自动保存；打印时边距选“无”、取消“页眉页脚”。</div>
     </details>
 
     <div class="status" id="status">共 1 页</div>
@@ -347,9 +401,18 @@ const statusEl = $('#status');
 
 const KEY_SRC = 'exam-paper-src-v1';
 const KEY_SET = 'exam-paper-settings-v1';
+const KEY_SUBJECT = 'exam-paper-subject-v1';
 
 let zoomValue = 1;
+let subject = 'math';
+let showAnswers = false;
+let answerPage = false;
+let twoCol = false;
+let sealLine = false;
+let pageFooter = true;
+let lastStatsText = '共 1 页';
 
+// ==PURE-START==
 function esc(s){
   return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 }
@@ -412,16 +475,63 @@ function circleMark(size){
     '<circle cx="12" cy="12" r="10" fill="none" stroke="#222" stroke-width="1.3"/></svg>';
 }
 
-function fmt(s){
+function fracHtml(num, den){
+  return '<span class="frac"><span class="frac-n">' + num + '</span><span class="frac-d">' + den + '</span></span>';
+}
+
+function tianHtml(n){
+  n = Math.max(1, Math.min(30, parseInt(n, 10) || 8));
+  let cells = '';
+  for (let i = 0; i < n; i++) cells += '<span class="tian-cell"></span>';
+  return '<span class="tian-row">' + cells + '</span>';
+}
+
+function fourHtml(arg){
+  arg = String(arg || '').trim();
+  if (/^\d+$/.test(arg)){
+    const n = Math.max(1, Math.min(12, parseInt(arg, 10)));
+    let rows = '';
+    for (let i = 0; i < n; i++) rows += '<span class="four-row"></span>';
+    return '<span class="four-box">' + rows + '</span>';
+  }
+  const words = arg ? arg.split(/\s+/) : [''];
+  return '<span class="four-box">' + words.map(w =>
+    '<span class="four-row"><span class="four-word">' + w + '</span></span>').join('') + '</span>';
+}
+
+function essayHtml(n){
+  n = Math.max(1, Math.min(30, parseInt(n, 10) || 10));
+  let cells = '';
+  for (let i = 0; i < n * 20; i++) cells += '<span class="essay-cell"></span>';
+  return '<span class="essay-grid">' + cells + '</span>';
+}
+
+function fmt(s, opts){
+  const showAns = opts && opts.showAnswers;
   let h = esc(s);
   h = h.replace(/!\[([^\]]*)\]\(([^)]+)\)\s*\{([^}]*)\}/g, (m, alt, url, cfg) => imgTag(alt, url, cfg));
   h = h.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (m, alt, url) => imgTag(alt, url, ''));
+  h = h.replace(/\[\s*分数\s*([^\s\/\]]+)\s*\/\s*([^\s\]]+)\s*\]/g, (m, a, b) => fracHtml(a, b));
+  h = h.replace(/\[\s*田(?:字格)?\s*(\d{1,2})?\s*\]/g, (m, n) => tianHtml(n));
+  h = h.replace(/\[\s*四线\s*([^\]]*)\]/g, (m, arg) => fourHtml(arg));
+  h = h.replace(/\[\s*作文\s*(\d{1,2})?\s*\]/g, (m, n) => essayHtml(n));
   h = h.replace(/\[(三角|正方|长方|圆|线段|箭头)(?:\s+(\d{1,3})\s*[x×*]\s*(\d{1,3}))?\]/g,
     (m, kind, w, hh) => geoSvg(kind, parseInt(w, 10), parseInt(hh, 10)));
   h = h.replace(/\[圈(?:\s+(\d{1,3}))?\]/g, (m, size) => circleMark(parseInt(size, 10)));
   h = h.replace(/\[拼\s*([^\]<]+)\]/g, (m, py) => pyItem(py.trim()));
+  h = h.replace(/\[\s*答\s*[:：]\s*([^\]]+)\]/g, (m, a) =>
+    showAns ? '<span class="ans">答：' + a.trim() + '</span>' : '');
   h = h.replace(PY_RE, (m, py) => (PY_TONE.test(py) ? pyItem(py.trim()) : m));
   return h;
+}
+
+function extractAnswers(text){
+  const answers = [];
+  const rest = String(text).replace(/\[\s*答\s*[:：]\s*([^\]]+)\]/g, (m, a) => {
+    answers.push(a.trim());
+    return '';
+  });
+  return { text: rest.replace(/[ \t]+$/, ''), answers };
 }
 
 function extractBlank(text){
@@ -442,16 +552,166 @@ function extractLine(text){
   return { text: rest, lines: Math.min(8, Math.max(1, n)) };
 }
 
+function splitScore(text){
+  const m = text.match(/[（(]\s*(\d+(?:\.\d+)?)\s*分\s*[)）]\s*$/);
+  if (!m) return { text: text, score: null };
+  return { text: text.slice(0, m.index).trimEnd(), score: m[1] + '分' };
+}
+
+function splitOptions(line){
+  const out = [];
+  const re = /(?:^|\s)([A-Ha-h])\s*[.．、)）]\s*/g;
+  let m, last = null;
+  while ((m = re.exec(line))){
+    if (last) out.push({ k: last.k, text: line.slice(last.start, m.index).trim() });
+    last = { k: m[1].toUpperCase(), start: m.index + m[0].length };
+  }
+  if (last) out.push({ k: last.k, text: line.slice(last.start).trim() });
+  return out.filter(o => o.text !== '');
+}
+
+function isTableLine(line){
+  const t = line.trim();
+  return t.length > 1 && t.startsWith('|') && t.endsWith('|') && t.indexOf('|', 1) > 0;
+}
+
+function parseTableRow(line){
+  return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+}
+
+function isTableSep(cells){
+  return cells.length > 0 && cells.every(c => /^:?-{2,}:?$/.test(c));
+}
+
+function parseSource(text){
+  const lines = text.replace(/\r\n?/g, '\n').split('\n');
+  const blocks = [];
+  let title = null, info = null, hasTitle = false, hasContent = false;
+  let cur = null;
+
+  const reSec = /^\s*([一二三四五六七八九十]{1,3})\s*[、.．]\s*(.*)$/;
+  const reQ = /^\s*(\d{1,3})\s*[.．、]\s*(.*)$/;
+  const reOpt = /^\s*([A-Ha-h])\s*[.．、)）]\s*(.*)$/;
+
+  for (let idx = 0; idx < lines.length; idx++){
+    const raw = lines[idx];
+    const line = raw.replace(/\s+$/, '');
+    if (!line.trim()){ cur = null; continue; }
+
+    if (isTableLine(line)){
+      const rows = [];
+      let header = false;
+      while (idx < lines.length && isTableLine(lines[idx].replace(/\s+$/, ''))){
+        const cells = parseTableRow(lines[idx]);
+        if (isTableSep(cells)){ if (rows.length === 1) header = true; }
+        else rows.push(cells.map(c => extractAnswers(c).text));
+        idx++;
+      }
+      idx--;
+      cur = { type: 'table', rows, header, answers: [] };
+      blocks.push(cur); hasContent = true; continue;
+    }
+
+    let m;
+    if ((m = line.match(/^\s*(?:title|标题)\s*[:：]\s*(.*)$/))){
+      title = m[1].trim(); hasTitle = true; continue;
+    }
+    if ((m = line.match(/^\s*(?:info|信息)\s*[:：]\s*(.*)$/))){
+      info = m[1].trim(); continue;
+    }
+    if ((m = line.match(reSec))){
+      const ex = extractAnswers(line.trim());
+      cur = { type: 'section', text: ex.text, answers: ex.answers };
+      blocks.push(cur); hasContent = true; continue;
+    }
+    if ((m = line.match(reQ))){
+      const ex = extractAnswers(m[2].trimEnd());
+      cur = { type: 'question', num: m[1], lines: [ex.text], options: [], answers: ex.answers };
+      blocks.push(cur); hasContent = true; continue;
+    }
+    if (reOpt.test(line) && cur && cur.type === 'question'){
+      const ex = extractAnswers(line);
+      const opts = splitOptions(ex.text);
+      if (opts.length){ cur.options.push(...opts); cur.answers.push(...ex.answers); continue; }
+    }
+    if (!hasContent && !hasTitle){
+      title = line.trim(); hasTitle = true; hasContent = true; continue;
+    }
+    if (cur && cur.type === 'question'){
+      const ex = extractAnswers(line);
+      cur.answers.push(...ex.answers);
+      if (ex.text.trim() || !ex.answers.length) cur.lines.push(ex.text);
+    } else if (cur && cur.type === 'para'){
+      const ex = extractAnswers(line);
+      cur.answers.push(...ex.answers);
+      cur.text += '\n' + ex.text;
+    } else {
+      const ex = extractAnswers(line);
+      cur = { type: 'para', text: ex.text, answers: ex.answers };
+      blocks.push(cur);
+    }
+  }
+  return { title, info, blocks };
+}
+
+function sectionTotal(text){
+  let m = text.match(/共\s*(\d+(?:\.\d+)?)\s*分/);
+  if (m) return parseFloat(m[1]);
+  m = text.match(/[（(]\s*(\d+(?:\.\d+)?)\s*分\s*[)）]\s*$/);
+  if (m) return parseFloat(m[1]);
+  return null;
+}
+
+function questionScore(b){
+  const head = splitScore(extractLine(extractBlank(b.lines[0] || '').text).text);
+  if (!head.score) return 0;
+  return parseFloat(head.score) || 0;
+}
+
+function computeStats(doc){
+  let sections = 0, questions = 0, total = 0;
+  let inScoredSection = false;
+  for (const b of doc.blocks){
+    if (b.type === 'section'){
+      sections++;
+      const t = sectionTotal(b.text);
+      inScoredSection = t != null;
+      if (t != null) total += t;
+    } else if (b.type === 'question'){
+      questions++;
+      if (!inScoredSection) total += questionScore(b);
+    }
+  }
+  total = Math.round(total * 10) / 10;
+  return { sections, questions, total };
+}
+
+function collectAnswers(doc){
+  const out = [];
+  let sec = '';
+  for (const b of doc.blocks){
+    if (b.type === 'section') sec = b.text.replace(/[（(][^)）]*[)）]\s*$/, '').trim();
+    if (b.answers && b.answers.length){
+      const label = b.type === 'question' ? (sec ? sec + ' ' : '') + b.num + '.' : sec;
+      for (const a of b.answers) out.push({ label, text: a });
+    }
+  }
+  return out;
+}
+// ==PURE-END==
+
+function fmtShow(s){ return fmt(s, { showAnswers }); }
+
 function makeMatch(rows){
   const g = document.createElement('div');
   g.className = 'q-match';
   for (const r of rows){
     const a = document.createElement('div');
     a.className = 'm-left';
-    a.innerHTML = fmt(r.left);
+    a.innerHTML = fmtShow(r.left);
     const b = document.createElement('div');
     b.className = 'm-right';
-    b.innerHTML = fmt(r.right);
+    b.innerHTML = fmtShow(r.right);
     g.appendChild(a);
     g.appendChild(b);
   }
@@ -476,70 +736,22 @@ function makeBlank(n){
   return d;
 }
 
-function splitScore(text){
-  const m = text.match(/[（(]\s*(\d+(?:\.\d+)?)\s*分\s*[)）]\s*$/);
-  if (!m) return { text: text, score: null };
-  return { text: text.slice(0, m.index).trimEnd(), score: m[1] + '分' };
-}
-
-function splitOptions(line){
-  const out = [];
-  const re = /(?:^|\s)([A-Ha-h])\s*[.．、)）]\s*/g;
-  let m, last = null;
-  while ((m = re.exec(line))){
-    if (last) out.push({ k: last.k, text: line.slice(last.start, m.index).trim() });
-    last = { k: m[1].toUpperCase(), start: m.index + m[0].length };
-  }
-  if (last) out.push({ k: last.k, text: line.slice(last.start).trim() });
-  return out.filter(o => o.text !== '');
-}
-
-function parseSource(text){
-  const lines = text.replace(/\r\n?/g, '\n').split('\n');
-  const blocks = [];
-  let title = null, info = null, hasTitle = false, hasContent = false;
-  let cur = null;
-
-  const reSec = /^\s*([一二三四五六七八九十]{1,3})\s*[、.．]\s*(.*)$/;
-  const reQ = /^\s*(\d{1,3})\s*[.．、]\s*(.*)$/;
-  const reOpt = /^\s*([A-Ha-h])\s*[.．、)）]\s*(.*)$/;
-
-  for (const raw of lines){
-    const line = raw.replace(/\s+$/, '');
-    if (!line.trim()){ cur = null; continue; }
-
-    let m;
-    if ((m = line.match(/^\s*(?:title|标题)\s*[:：]\s*(.*)$/))){
-      title = m[1].trim(); hasTitle = true; continue;
-    }
-    if ((m = line.match(/^\s*(?:info|信息)\s*[:：]\s*(.*)$/))){
-      info = m[1].trim(); continue;
-    }
-    if ((m = line.match(reSec))){
-      cur = { type: 'section', text: line.trim() };
-      blocks.push(cur); hasContent = true; continue;
-    }
-    if ((m = line.match(reQ))){
-      cur = { type: 'question', num: m[1], lines: [m[2].trimEnd()], options: [] };
-      blocks.push(cur); hasContent = true; continue;
-    }
-    if (reOpt.test(line) && cur && cur.type === 'question'){
-      const opts = splitOptions(line);
-      if (opts.length){ cur.options.push(...opts); continue; }
-    }
-    if (!hasContent && !hasTitle){
-      title = line.trim(); hasTitle = true; hasContent = true; continue;
-    }
-    if (cur && cur.type === 'question'){
-      cur.lines.push(line);
-    } else if (cur && cur.type === 'para'){
-      cur.text += '\n' + line;
-    } else {
-      cur = { type: 'para', text: line };
-      blocks.push(cur);
-    }
-  }
-  return { title, info, blocks };
+function makeTable(rows, header){
+  const t = document.createElement('table');
+  t.className = 'b-table';
+  rows.forEach((cells, ri) => {
+    const tr = document.createElement('tr');
+    cells.forEach(c => {
+      const cell = document.createElement(header && ri === 0 ? 'th' : 'td');
+      cell.innerHTML = fmtShow(c);
+      tr.appendChild(cell);
+    });
+    t.appendChild(tr);
+  });
+  const wrap = document.createElement('div');
+  wrap.className = 'table-wrap';
+  wrap.appendChild(t);
+  return wrap;
 }
 
 function renderHead(title, info){
@@ -548,13 +760,13 @@ function renderHead(title, info){
   d.className = 'paper-head';
   if (title){
     const h = document.createElement('h1');
-    h.innerHTML = fmt(title);
+    h.innerHTML = fmtShow(title);
     d.appendChild(h);
   }
   if (info){
     const p = document.createElement('div');
     p.className = 'paper-info';
-    p.innerHTML = fmt(info);
+    p.innerHTML = fmtShow(info);
     d.appendChild(p);
   }
   return d;
@@ -564,15 +776,16 @@ function renderBlock(b){
   if (b.type === 'section'){
     const d = document.createElement('div');
     d.className = 'b-sec';
-    d.innerHTML = fmt(b.text);
+    d.innerHTML = fmtShow(b.text);
     return d;
   }
   if (b.type === 'para'){
     const d = document.createElement('div');
     d.className = 'b-para';
-    d.innerHTML = fmt(b.text);
+    d.innerHTML = fmtShow(b.text);
     return d;
   }
+  if (b.type === 'table') return makeTable(b.rows, b.header);
 
   const wrap = document.createElement('div');
   wrap.className = 'b-q';
@@ -589,7 +802,7 @@ function renderBlock(b){
 
   const tx = document.createElement('span');
   tx.className = 'q-text';
-  tx.innerHTML = fmt(head.text);
+  tx.innerHTML = fmtShow(head.text);
 
   row.appendChild(num);
   row.appendChild(tx);
@@ -606,6 +819,19 @@ function renderBlock(b){
   for (let i = 0; i < cont.length; i++){
     const l = cont[i];
     if (!l.trim()) continue;
+    if (isTableLine(l)){
+      const rows = [];
+      let header = false;
+      while (i < cont.length && isTableLine(cont[i])){
+        const cells = parseTableRow(cont[i]);
+        if (isTableSep(cells)){ if (rows.length === 1) header = true; }
+        else rows.push(cells);
+        i++;
+      }
+      i--;
+      wrap.appendChild(makeTable(rows, header));
+      continue;
+    }
     if (l.includes('||')){
       const rows = [];
       while (i < cont.length && cont[i].trim() && cont[i].includes('||')){
@@ -622,7 +848,7 @@ function renderBlock(b){
     if (ll.text.trim()){
       const c = document.createElement('div');
       c.className = 'q-cont';
-      c.innerHTML = fmt(ll.text);
+      c.innerHTML = fmtShow(ll.text);
       wrap.appendChild(c);
     }
     if (bl.blank) wrap.appendChild(makeBlank(bl.blank));
@@ -637,6 +863,7 @@ function renderBlock(b){
     let cols = b.options.length;
     if (total > 40) cols = 2;
     if (total > 72) cols = 1;
+    if (twoCol) cols = Math.min(cols, 2);
     cols = Math.max(1, Math.min(cols, b.options.length));
 
     const g = document.createElement('div');
@@ -645,10 +872,17 @@ function renderBlock(b){
     for (const o of b.options){
       const s = document.createElement('span');
       s.className = 'q-opt';
-      s.innerHTML = fmt(o.k + '. ' + o.text);
+      s.innerHTML = fmtShow(o.k + '. ' + o.text);
       g.appendChild(s);
     }
     wrap.appendChild(g);
+  }
+
+  if (showAnswers && b.answers && b.answers.length){
+    const a = document.createElement('div');
+    a.className = 'q-ans';
+    a.textContent = '答：' + b.answers.join('；');
+    wrap.appendChild(a);
   }
   return wrap;
 }
@@ -657,12 +891,14 @@ function cfg(){
   const cs = getComputedStyle(document.documentElement);
   const gap = parseFloat(cs.getPropertyValue('--gap')) || 10;
   const pad = parseFloat(cs.getPropertyValue('--pad')) || 16;
+  const sealMm = sealLine ? 13 : 0;
   return {
     gap: gap,
     padTop: 18,
     padSide: pad,
+    sealMm: sealMm,
     padBottom: 20,
-    contentW: (210 - pad * 2) * MM,
+    contentW: (210 - pad * 2 - sealMm) * MM,
     contentH: (297 - 18 - 20) * MM
   };
 }
@@ -675,6 +911,11 @@ function paginate(items, c, headH){
   const sum = arr => arr.reduce((s, x, i) => s + (i ? c.gap : 0) + x.h, 0);
 
   for (const it of items){
+    if (it.breakBefore && page.length){
+      pages.push(page);
+      page = [];
+      h = 0;
+    }
     const nh = page.length ? h + c.gap + it.h : h + it.h;
     if (page.length && nh > c.contentH){
       let carry = null;
@@ -703,11 +944,45 @@ function scheduleBuild(){
   buildTimer = setTimeout(build, 60);
 }
 
+function buildItems(doc){
+  const items = [];
+  const blocks = doc.blocks;
+  for (let i = 0; i < blocks.length; i++){
+    const b = blocks[i];
+    if (twoCol && b.type === 'question' && i + 1 < blocks.length && blocks[i + 1].type === 'question'){
+      const pair = document.createElement('div');
+      pair.className = 'q-pair';
+      pair.appendChild(renderBlock(b));
+      pair.appendChild(renderBlock(blocks[i + 1]));
+      items.push({ type: 'question', el: pair });
+      i++;
+    } else {
+      items.push({ type: b.type, el: renderBlock(b) });
+    }
+  }
+  if (answerPage){
+    const answers = collectAnswers(doc);
+    if (answers.length){
+      const head = document.createElement('div');
+      head.className = 'b-sec ans-head';
+      head.textContent = '参考答案';
+      items.push({ type: 'section', el: head, breakBefore: true });
+      for (const a of answers){
+        const d = document.createElement('div');
+        d.className = 'b-para ans-item';
+        d.innerHTML = esc(a.label) + ' <span class="ans">' + esc(a.text) + '</span>';
+        items.push({ type: 'para', el: d });
+      }
+    }
+  }
+  return items;
+}
+
 function build(){
   const c = cfg();
   const doc = parseSource(srcEl.value);
   const head = renderHead(doc.title, doc.info);
-  const items = doc.blocks.map(b => ({ type: b.type, el: renderBlock(b) }));
+  const items = buildItems(doc);
 
   preview.innerHTML = '';
   const measure = document.createElement('div');
@@ -721,11 +996,7 @@ function build(){
     headEl = head.cloneNode(true);
     measure.appendChild(headEl);
   }
-  const clones = items.map(it => {
-    const cl = it.el.cloneNode(true);
-    measure.appendChild(cl);
-    return cl;
-  });
+  items.forEach(it => measure.appendChild(it.el.cloneNode(true)));
 
   const kids = Array.from(measure.children);
   let offset = 0;
@@ -741,29 +1012,38 @@ function build(){
   pages.forEach((page, idx) => {
     const sheet = document.createElement('section');
     sheet.className = 'sheet';
-    sheet.style.padding = '18mm ' + c.padSide + 'mm 20mm';
+    sheet.style.padding = '18mm ' + c.padSide + 'mm 20mm ' + (c.padSide + c.sealMm) + 'mm';
+
+    if (sealLine){
+      const seal = document.createElement('div');
+      seal.className = 'seal';
+      seal.innerHTML = '<span>姓名________　班级________　学号________</span><span class="seal-note">密封线内不要答题</span>';
+      sheet.appendChild(seal);
+    }
 
     const body = document.createElement('div');
     body.className = 'sheet-body';
 
-    if (idx === 0){
-      if (head){
-        const hd = renderHead(doc.title, doc.info);
-        if (hd) body.appendChild(hd);
-      }
+    if (idx === 0 && head){
+      const hd = renderHead(doc.title, doc.info);
+      if (hd) body.appendChild(hd);
     }
     for (const it of page) body.appendChild(it.el);
 
-    const foot = document.createElement('div');
-    foot.className = 'sheet-foot';
-    foot.textContent = '第 ' + (idx + 1) + ' 页 / 共 ' + pages.length + ' 页';
-
     sheet.appendChild(body);
-    sheet.appendChild(foot);
+    if (pageFooter){
+      const foot = document.createElement('div');
+      foot.className = 'sheet-foot';
+      foot.textContent = '第 ' + (idx + 1) + ' 页 / 共 ' + pages.length + ' 页';
+      sheet.appendChild(foot);
+    }
     preview.appendChild(sheet);
   });
 
-  statusEl.textContent = '共 ' + pages.length + ' 页 · ' + items.length + ' 个题目块';
+  const st = computeStats(doc);
+  lastStatsText = '共 ' + pages.length + ' 页 · ' + st.sections + ' 个大题 · ' + st.questions + ' 个小题' +
+    (st.total ? ' · 总分 ' + st.total + ' 分' : '');
+  statusEl.textContent = lastStatsText;
 
   document.querySelectorAll('.sheet img').forEach(img => {
     if (img.complete || loadedImgs.has(img.src)) return;
@@ -784,8 +1064,10 @@ function applyZoom(){
 function persist(){
   try {
     localStorage.setItem(KEY_SRC, srcEl.value);
+    localStorage.setItem(KEY_SUBJECT, subject);
     localStorage.setItem(KEY_SET, JSON.stringify({
-      fs: $('#fs').value, lh: $('#lh').value, gap: $('#gap').value, pad: $('#pad').value, pyw: $('#pyw').value
+      fs: $('#fs').value, lh: $('#lh').value, gap: $('#gap').value, pad: $('#pad').value, pyw: $('#pyw').value,
+      subject, showAnswers, answerPage, twoCol, sealLine, pageFooter
     }));
   } catch (e) {}
 }
@@ -802,6 +1084,8 @@ function applySetting(key, value){
 function initSettings(){
   let s = null;
   try { s = JSON.parse(localStorage.getItem(KEY_SET) || 'null'); } catch (e) {}
+  try { subject = localStorage.getItem(KEY_SUBJECT) || (s && s.subject) || 'math'; } catch (e) {}
+  if (!SUBJECTS[subject]) subject = 'math';
   if (!s) return;
   ['fs', 'lh', 'gap', 'pad', 'pyw'].forEach(k => {
     if (s[k] == null) return;
@@ -809,6 +1093,11 @@ function initSettings(){
     el.value = s[k];
     applySetting(k, s[k]);
   });
+  showAnswers = !!s.showAnswers;
+  answerPage = !!s.answerPage;
+  twoCol = !!s.twoCol;
+  sealLine = !!s.sealLine;
+  pageFooter = s.pageFooter !== false;
 }
 
 function initSource(){
@@ -817,25 +1106,14 @@ function initSource(){
   srcEl.value = saved && saved.trim() ? saved : DEMOS.math;
 }
 
-const PYKEYS = [
-  ['ā', 'á', 'ǎ', 'à'],
-  ['ē', 'é', 'ě', 'è'],
-  ['ī', 'í', 'ǐ', 'ì'],
-  ['ō', 'ó', 'ǒ', 'ò'],
-  ['ū', 'ú', 'ǔ', 'ù'],
-  ['ǖ', 'ǘ', 'ǚ', 'ǜ', 'ü']
-];
-
 let flashTimer = null;
 function flash(msg){
   statusEl.textContent = msg;
   clearTimeout(flashTimer);
-  flashTimer = setTimeout(() => {
-    statusEl.textContent = '共 ' + preview.querySelectorAll('.sheet').length + ' 页';
-  }, 1800);
+  flashTimer = setTimeout(() => { statusEl.textContent = lastStatsText; }, 1800);
 }
 
-function insertChar(ch){
+function insertText(text, cursorBack){
   if (document.activeElement !== srcEl){
     srcEl.focus();
     const len = srcEl.value.length;
@@ -843,10 +1121,28 @@ function insertChar(ch){
   }
   const start = srcEl.selectionStart == null ? srcEl.value.length : srcEl.selectionStart;
   const end = srcEl.selectionEnd == null ? start : srcEl.selectionEnd;
-  srcEl.value = srcEl.value.slice(0, start) + ch + srcEl.value.slice(end);
-  const pos = start + ch.length;
+  srcEl.value = srcEl.value.slice(0, start) + text + srcEl.value.slice(end);
+  const pos = start + text.length - (cursorBack || 0);
   srcEl.setSelectionRange(pos, pos);
+  srcEl.focus();
   srcEl.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function insertChar(ch){ insertText(ch); }
+
+function nextQuestionNum(){
+  const matches = srcEl.value.match(/^\s*\d{1,3}\s*[.．、]/gm);
+  return (matches ? matches.length : 0) + 1;
+}
+
+function insertSkeleton(tpl){
+  let text = tpl.replace(/\{n\}/g, String(nextQuestionNum()));
+  const at = text.indexOf('§');
+  text = text.replace('§', '');
+  const before = srcEl.value.slice(0, srcEl.selectionStart || 0);
+  const prefix = before && !before.endsWith('\n') ? '\n' : '';
+  const full = prefix + text;
+  insertText(full, at >= 0 ? full.length - prefix.length - at : 0);
 }
 
 function addKeyButton(box, label, title, action, cls){
@@ -861,8 +1157,16 @@ function addKeyButton(box, label, title, action, cls){
   return b;
 }
 
-function initPykeys(){
-  const box = $('#pane-py');
+const PYKEYS = [
+  ['ā', 'á', 'ǎ', 'à'],
+  ['ē', 'é', 'ě', 'è'],
+  ['ī', 'í', 'ǐ', 'ì'],
+  ['ō', 'ó', 'ǒ', 'ò'],
+  ['ū', 'ú', 'ǔ', 'ù'],
+  ['ǖ', 'ǘ', 'ǚ', 'ǜ', 'ü']
+];
+
+function buildPyPane(box){
   PYKEYS.forEach(group => {
     const g = document.createElement('div');
     g.className = 'grp';
@@ -871,25 +1175,47 @@ function initPykeys(){
   });
 }
 
-const SYMS = [
-  ['×', '乘号'], ['÷', '除号'], ['=', '等号'], ['≈', '约等号'], ['≠', '不等号'], ['±', '正负号'],
-  ['<', '小于'], ['>', '大于'], ['≤', '小于等于'], ['≥', '大于等于'],
-  ['（　　）', '填空括号'], ['____', '下划线'], ['　', '全角空格']
-];
+const PUNCT = ['，。', '、', '；', '：', '？', '！', '“”', '‘’', '《》', '……', '——', '（　　）', '____'];
+function buildPunctPane(box){
+  PUNCT.forEach(ch => addKeyButton(box, ch, '插入 ' + ch, () => insertChar(ch)));
+  addKeyButton(box, '换行', '插入换行', () => insertChar('\n'));
+  addKeyButton(box, '空格', '插入全角空格', () => insertChar('　'));
+}
 
-function initSymkeys(){
-  const box = $('#pane-sym');
-  SYMS.forEach(([ch, name]) => addKeyButton(box, ch, name + '（插入 ' + ch + '）', () => insertChar(ch)));
-  addKeyButton(box, '换行', '插入换行，光标跳到下一行', () => insertChar('\n'));
-  addKeyButton(box, '空格', '插入一个全角空格', () => insertChar('　'));
+const MATH_SYMS = [
+  ['＋', '加号'], ['－', '减号'], ['×', '乘号'], ['÷', '除号'], ['=', '等号'], ['≈', '约等号'],
+  ['≠', '不等号'], ['±', '正负号'], ['<', '小于'], ['>', '大于'], ['≤', '小于等于'], ['≥', '大于等于'],
+  ['°', '度'], ['℃', '摄氏度'], ['%', '百分号'], ['π', '圆周率'],
+  ['厘米', '单位'], ['米', '单位'], ['千克', '单位'], ['元', '单位'],
+  ['（　　）', '填空括号'], ['____', '下划线']
+];
+function buildMathPane(box){
+  MATH_SYMS.forEach(([ch, name]) => addKeyButton(box, ch, name, () => insertChar(ch)));
+  addKeyButton(box, '分数', '插入 [分数 3/4]，改数字即可', () => insertSkeleton('[分数 §3/4]'));
+  addKeyButton(box, '表格', '插入三列表格骨架', () => insertSkeleton('| §项目 | 数量 | 合计 |\n| --- | --- | --- |\n|  |  |  |\n'));
 }
 
 const GEOS = ['三角', '正方', '长方', '圆', '线段', '箭头'];
-
-function initGeokeys(){
-  const box = $('#pane-geo');
+function buildGeoPane(box){
   GEOS.forEach(name => addKeyButton(box, name, '插入 [' + name + ']，可写 [' + name + ' 80x60] 调大小', () => insertChar('[' + name + ']')));
   addKeyButton(box, '填圈', '插入 [圈]，可写 [圈 30] 调大小', () => insertChar('[圈]'));
+}
+
+const PHONETIC = ['æ', 'ɪ', 'ʊ', 'ə', 'ʌ', 'ɒ', 'ɑː', 'ɔː', 'ɜː', 'iː', 'uː', 'eɪ', 'aɪ', 'ɔɪ', 'aʊ', 'əʊ', 'ʃ', 'ʒ', 'tʃ', 'dʒ', 'θ', 'ð', 'ŋ', 'ˈ', 'ˌ'];
+function buildPhoneticPane(box){
+  PHONETIC.forEach(ch => addKeyButton(box, ch, '插入音标 ' + ch, () => insertChar(ch)));
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(ch =>
+    addKeyButton(box, ch, '插入 ' + ch, () => insertChar(ch), 'py'));
+}
+
+function buildGridPane(box){
+  addKeyButton(box, '田字格', '插入 [田 8]：一行 8 个田字格', () => insertSkeleton('[田 §8]'));
+  addKeyButton(box, '四线格', '插入 [四线 3]：3 行四线三格', () => insertSkeleton('[四线 §3]'));
+  addKeyButton(box, '四线带词', '插入 [四线 apple]：词写在四线格上', () => insertSkeleton('[四线 §apple]'));
+  addKeyButton(box, '作文格', '插入 [作文 10]：10 行作文方格', () => insertSkeleton('[作文 §10]'));
+  addKeyButton(box, '答题线', '插入 [线2]：2 条答题线', () => insertSkeleton('[线§2]'));
+  addKeyButton(box, '留空', '插入 [空4]：留 4 行空白', () => insertSkeleton('[空§4]'));
+  addKeyButton(box, '答案', '插入 [答：]，默认不显示，开「显示答案」才出现', () => insertSkeleton('[答：§]'));
 }
 
 function parseImgCfg(s){
@@ -951,8 +1277,7 @@ function nudgeImage(delta){
   updateImageCfg({ w: w });
 }
 
-function initImgkeys(){
-  const box = $('#pane-img');
+function buildImgPane(box){
   addKeyButton(box, '插图', '在光标处插入图片代码，把括号里的地址换成你的图片路径', () => insertChar('![图片](此处替换为图片地址){w=50%,a=center}'));
   addKeyButton(box, '变大', '光标前最近的图片放大 10%', () => nudgeImage(10));
   addKeyButton(box, '变小', '光标前最近的图片缩小 10%', () => nudgeImage(-10));
@@ -961,17 +1286,312 @@ function initImgkeys(){
   addKeyButton(box, '右对齐', '图片靠右，文字环绕', () => updateImageCfg({ a: 'right' }));
 }
 
-function initTabs(){
+const SUBJECTS = {
+  chinese: {
+    label: '语文',
+    panes: [
+      { id: 'py', label: '拼音', build: buildPyPane },
+      { id: 'punct', label: '标点', build: buildPunctPane },
+      { id: 'grid', label: '格纸', build: buildGridPane },
+      { id: 'img', label: '图片', build: buildImgPane }
+    ],
+    types: [
+      ['选择题', '{n}. §（　　）\nA.  B.  C.  D. [答：]\n'],
+      ['填空题', '{n}. §____。\n'],
+      ['判断题', '{n}. §。（　　）[答：]\n'],
+      ['看拼音写词语', '{n}. §zǎo chén（　　）　wǔ dǎo（　　）\n'],
+      ['田字格', '{n}. 把生字写在田字格里。\n[田 8]\n'],
+      ['连线题', '{n}. 把左右两边连起来。\n   § || \n    || \n    || \n'],
+      ['阅读理解', '{n}. 读短文，完成练习。\n   §短文写在这里。\n   （1）\n   （2）\n'],
+      ['作文', '{n}. 题目：§\n   要求：语句通顺，内容具体。\n   [作文 12]\n']
+    ]
+  },
+  math: {
+    label: '数学',
+    panes: [
+      { id: 'sym', label: '符号', build: buildMathPane },
+      { id: 'geo', label: '图形', build: buildGeoPane },
+      { id: 'grid', label: '格纸', build: buildGridPane },
+      { id: 'img', label: '图片', build: buildImgPane }
+    ],
+    types: [
+      ['选择题', '{n}. §（　　）\nA.  B.  C.  D. [答：]\n'],
+      ['填空题', '{n}. §____。\n'],
+      ['判断题', '{n}. §。（　　）[答：]\n'],
+      ['口算题', '{n}. 直接写出得数。\n   §36＋24=          72－35=          25×4=          630÷7=\n'],
+      ['竖式计算', '{n}. 用竖式计算。\n   §408×5=[空4]\n'],
+      ['连线题', '{n}. 把算式和得数连起来。\n   §25×4 || 100\n   48÷2 || 24\n'],
+      ['统计表', '{n}. 完成统计表。\n| §项目 | 数量 |\n| --- | --- |\n|  |  |\n'],
+      ['应用题', '{n}. §[线3]\n']
+    ]
+  },
+  english: {
+    label: '英语',
+    panes: [
+      { id: 'phon', label: '音标', build: buildPhoneticPane },
+      { id: 'grid', label: '格纸', build: buildGridPane },
+      { id: 'punct', label: '标点', build: buildPunctPane },
+      { id: 'img', label: '图片', build: buildImgPane }
+    ],
+    types: [
+      ['选择题', '{n}. §（　　）\nA.  B.  C. [答：]\n'],
+      ['单词默写', '{n}. 看中文写单词。\n   书 §[四线 1]    铅笔 [四线 1]\n'],
+      ['连线题', '{n}. 把英文和中文意思连起来。\n   §book || 书\n   pencil || 铅笔\n'],
+      ['连词成句', '{n}. §is / this / my / book / .[空2]\n'],
+      ['句型转换', '{n}. §This is my book.（改为否定句）[线1]\n'],
+      ['判断题', '{n}. §. （　　）[答：T]\n'],
+      ['阅读理解', '{n}. Read and choose.\n   §短文写在这里。\n   （1）\n   A.  B.  C. \n']
+    ]
+  },
+  generic: {
+    label: '通用',
+    panes: [
+      { id: 'py', label: '拼音', build: buildPyPane },
+      { id: 'sym', label: '符号', build: buildMathPane },
+      { id: 'geo', label: '图形', build: buildGeoPane },
+      { id: 'grid', label: '格纸', build: buildGridPane },
+      { id: 'img', label: '图片', build: buildImgPane }
+    ],
+    types: [
+      ['选择题', '{n}. §（　　）\nA.  B.  C.  D. [答：]\n'],
+      ['填空题', '{n}. §____。\n'],
+      ['判断题', '{n}. §。（　　）[答：]\n'],
+      ['连线题', '{n}. 把左右两边连起来。\n   § || \n    || \n'],
+      ['简答题', '{n}. §[线3]\n'],
+      ['表格', '| §项目 | 内容 |\n| --- | --- |\n|  |  |\n']
+    ]
+  }
+};
+
+const TEMPLATES = {
+  chinese: [
+    { label: '单元测试（示例）', text: DEMOS.chinese },
+    { label: '阅读理解 + 作文', text: `title: 语文阅读与习作练习
+info: 姓名：________　班级：________　得分：________
+
+一、阅读理解。（共20分）
+1. 读短文，完成练习。
+   春天来了，小草从土里探出头来。柳树抽出了新芽，燕子从南方飞回来了。孩子们在草地上放风筝，笑声传得很远很远。
+   （1）短文写了____、____和____，告诉我们春天来了。
+   （2）用“____”画出写孩子们活动的句子。
+   （3）你喜欢春天吗？为什么？[线2]
+
+二、习作。（30分）
+1. 题目：美丽的春天
+   要求：写清景物，语句通顺，不少于300字。
+   [作文 14]
+` },
+    { label: '看拼音写词语', text: `title: 看拼音写词语练习
+info: 姓名：________　班级：________　得分：________
+
+一、看拼音，写词语。（每空1分，共16分）
+1. zǎo chén（　　）　wǔ dǎo（　　）　huāng yě（　　）　tiào wǔ（　　）
+2. ān jìng（　　）　shù zhī（　　）　jià qī（　　）　chuān dài（　　）
+
+二、把生字写进田字格。（共8分）
+1. 晨　舞　荒　野
+[田 8]
+2. 静　枝　假　穿
+[田 8]
+` }
+  ],
+  math: [
+    { label: '单元测试（示例）', text: DEMOS.math },
+    { label: '口算 + 竖式计算', text: `title: 口算与竖式计算练习
+info: 姓名：________　班级：________　用时：________
+
+一、直接写出得数。（每题1分，共16分）
+1. 36＋24=          72－35=          25×4=          630÷7=
+2. 48÷6=           9×8=            120＋80=        500－260=
+3. [分数 1/2]＋[分数 1/2]=          [分数 3/4]－[分数 1/4]=
+
+二、用竖式计算。（每题3分，共12分）
+1. 408×5=[空4]
+2. 276＋354=[空4]
+3. 702－468=[空4]
+4. 56÷8=[空4]
+
+三、完成统计表。（共8分）
+| 项目 | 苹果 | 香蕉 | 梨 |
+| --- | --- | --- | --- |
+| 数量（个） | 12 | 8 |  |
+` },
+    { label: '应用题专项', text: `title: 应用题专项练习
+info: 姓名：________　班级：________　得分：________
+
+一、解决问题。（每题6分，共30分）
+1. 学校图书室有故事书320本，科技书比故事书少85本。科技书有多少本？[线3]
+2. 一辆汽车每小时行驶65千米，从甲地到乙地需要4小时。甲、乙两地相距多少千米？[线3]
+3. 一块长方形菜地，长18米，宽12米。要在菜地四周围上篱笆，篱笆长多少米？[线3]
+4. 三年级有4个班，每班45人，一共有多少人？[线3]
+5. 一根绳子长36米，平均分成4段，每段长多少米？[线3]
+` }
+  ],
+  english: [
+    { label: 'Unit 测试（示例）', text: DEMOS.english },
+    { label: '单词默写', text: `title: 单词默写练习
+info: Name: ________　Class: ________
+
+一、看中文，写单词。（每词2分，共20分）
+1. 书 [四线 1]
+2. 铅笔 [四线 1]
+3. 尺子 [四线 1]
+4. 橡皮 [四线 1]
+5. 书包 [四线 1]
+
+二、把单词抄写在四线格里。（共10分）
+1. [四线 apple banana orange]
+` },
+    { label: '阅读理解', text: `title: 英语阅读理解练习
+info: Name: ________　Class: ________
+
+一、阅读短文，选择正确答案。（每题2分，共10分）
+1. Hello, I'm Amy. I'm a student. My school is big and beautiful. There are forty classrooms in it. I like my school very much.
+   （1）Amy is a ____.（　　）
+A. teacher    B. student    C. doctor
+   （2）Amy's school is ____.（　　）
+A. small    B. big    C. old
+
+二、判断正（T）误（F）。（每题2分，共6分）
+1. Amy likes her school. （　　）[答：T]
+2. There are fourteen classrooms. （　　）[答：F]
+` }
+  ],
+  generic: [
+    { label: '空白试卷骨架', text: `title: ________测试卷
+info: 姓名：________　班级：________　得分：________
+
+一、选择题。（每题2分，共10分）
+1. （　　）
+A.  B.  C.  D.
+
+二、填空题。（每空1分，共10分）
+1. ____。
+
+三、简答题。（共10分）
+1. [线3]
+` },
+    { label: '数学示例', text: DEMOS.math },
+    { label: '语文示例', text: DEMOS.chinese }
+  ]
+};
+
+const COMMON_HELP = [
+  ['title: 三年级数学测试卷', '试卷标题', 'title: §测试卷\n'],
+  ['info: 姓名：____ 班级：____', '姓名/班级行', 'info: 姓名：________　班级：________　得分：________\n'],
+  ['一、选择题。（共10分）', '大题（带总分）', '一、§。（共10分）\n'],
+  ['1. 题干（　　）（2分）', '小题，分值靠右', '1. §（2分）\n'],
+  ['A. 甲  B. 乙  C. 丙  D. 丁', '选项自动排版', 'A. §  B.  C.  D. \n'],
+  ['[空4] / [线2]', '留空 / 答题线', '[空4]'],
+  ['左边 || 右边', '连线题（多行）', '   § || \n'],
+  ['[答：B]', '答案，默认隐藏', '[答：§]']
+];
+
+const SUBJECT_HELP = {
+  chinese: [
+    ['zǎo chén（　　）', '拼音在上、括号在下', 'zǎo chén（　　）'],
+    ['[田 8]', '一行 8 个田字格', '[田 8]'],
+    ['[作文 12]', '12 行作文方格', '[作文 12]'],
+    ['[四线 3]', '3 行四线三格', '[四线 3]']
+  ],
+  math: [
+    ['[分数 3/4]', '上下分数', '[分数 3/4]'],
+    ['| 项目 | 数量 |', '表格（连续多行）', '| §项目 | 数量 |\n| --- | --- |\n|  |  |\n'],
+    ['[三角] [圆] [圈]', '几何图形 / 填圈', '[三角]'],
+    ['36＋24=    72－35=', '空格对齐算式', '36＋24=          72－35=']
+  ],
+  english: [
+    ['[四线 3]', '3 行四线三格', '[四线 3]'],
+    ['[四线 apple]', '单词写在四线格', '[四线 apple]'],
+    ['| Word | 中文 |', '单词表', '| §Word | 中文 |\n| --- | --- |\n|  |  |\n'],
+    ['____', '填空下划线', '____']
+  ],
+  generic: [
+    ['[分数 3/4]', '上下分数', '[分数 3/4]'],
+    ['| 项目 | 内容 |', '表格（连续多行）', '| §项目 | 内容 |\n| --- | --- |\n|  |  |\n'],
+    ['[田 8] / [四线 3]', '田字格 / 四线格', '[田 8]'],
+    ['[作文 12]', '作文方格纸', '[作文 12]'],
+    ['![图](地址){w=50%}', '插入图片', '![图片](此处替换为图片地址){w=50%,a=center}']
+  ]
+};
+
+function renderSubjectUI(){
+  document.querySelectorAll('#subjectTabs button').forEach(b =>
+    b.classList.toggle('on', b.dataset.subject === subject));
+
+  const sel = $('#demo');
+  sel.innerHTML = '';
+  TEMPLATES[subject].forEach((t, i) => {
+    const o = document.createElement('option');
+    o.value = i;
+    o.textContent = '模板：' + t.label;
+    sel.appendChild(o);
+  });
+
+  const types = $('#qtypes');
+  types.innerHTML = '';
+  SUBJECTS[subject].types.forEach(([label, tpl]) =>
+    addKeyButton(types, label, '在光标处插入' + label + '骨架', () => insertSkeleton(tpl)));
+
   const tabs = $('#ktabs');
-  tabs.addEventListener('click', e => {
-    const b = e.target.closest('button[data-tab]');
-    if (!b) return;
-    Array.from(tabs.children).forEach(x => x.classList.toggle('on', x === b));
-    ['py', 'sym', 'geo', 'img'].forEach(k => {
-      $('#pane-' + k).hidden = k !== b.dataset.tab;
-    });
+  const panes = $('#kpanes');
+  tabs.innerHTML = '';
+  panes.innerHTML = '';
+  SUBJECTS[subject].panes.forEach((p, i) => {
+    const tb = document.createElement('button');
+    tb.type = 'button';
+    tb.textContent = p.label;
+    tb.dataset.tab = p.id;
+    if (i === 0) tb.className = 'on';
+    tabs.appendChild(tb);
+    const pane = document.createElement('div');
+    pane.className = 'kpane';
+    pane.id = 'pane-' + p.id;
+    pane.hidden = i !== 0;
+    p.build(pane);
+    panes.appendChild(pane);
+  });
+
+  const quick = $('#quick');
+  quick.innerHTML = '';
+  COMMON_HELP.concat(SUBJECT_HELP[subject]).forEach(([code, desc, insert]) => {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'quick-row';
+    row.title = '点击插入到光标处';
+    const c = document.createElement('code');
+    c.textContent = code;
+    const d = document.createElement('span');
+    d.textContent = desc;
+    row.appendChild(c);
+    row.appendChild(d);
+    row.addEventListener('mousedown', e => e.preventDefault());
+    row.addEventListener('click', () => insertSkeleton(insert));
+    quick.appendChild(row);
   });
 }
+
+function setSubject(next){
+  if (!SUBJECTS[next]) return;
+  subject = next;
+  renderSubjectUI();
+  persist();
+}
+
+$('#subjectTabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-subject]');
+  if (b) setSubject(b.dataset.subject);
+});
+
+$('#ktabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-tab]');
+  if (!b) return;
+  Array.from($('#ktabs').children).forEach(x => x.classList.toggle('on', x === b));
+  SUBJECTS[subject].panes.forEach(p => {
+    const pane = $('#pane-' + p.id);
+    if (pane) pane.hidden = p.id !== b.dataset.tab;
+  });
+});
 
 ['fs', 'lh', 'gap', 'pad', 'pyw'].forEach(k => {
   $('#' + k).addEventListener('input', e => {
@@ -981,32 +1601,70 @@ function initTabs(){
   });
 });
 
+function bindToggle(id, get, set){
+  const el = $('#' + id);
+  el.checked = get();
+  el.addEventListener('change', () => { set(el.checked); build(); persist(); });
+}
+
 srcEl.addEventListener('input', () => { scheduleBuild(); persist(); });
 
 $('#print').addEventListener('click', () => { build(); window.print(); });
 
 $('#load').addEventListener('click', () => {
-  srcEl.value = DEMOS[$('#demo').value] || DEMOS.math;
+  const t = TEMPLATES[subject][parseInt($('#demo').value, 10) || 0];
+  if (!t) return;
+  if (srcEl.value.trim() && srcEl.value !== t.text &&
+      !confirm('载入模板会覆盖当前编辑内容，确定吗？')) return;
+  srcEl.value = t.text;
   persist();
   build();
 });
 
 $('#clear').addEventListener('click', () => {
+  if (srcEl.value.trim() && !confirm('清空当前编辑内容，确定吗？')) return;
   srcEl.value = 'title: \n\n一、填空题。\n1. \n';
   persist();
   build();
   srcEl.focus();
 });
 
+$('#exportTxt').addEventListener('click', () => {
+  const doc = parseSource(srcEl.value);
+  const name = (doc.title || '试卷').replace(/[\\/:*?"<>|]/g, '').trim() || '试卷';
+  const blob = new Blob([srcEl.value], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name + '.txt';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  flash('已导出 ' + name + '.txt');
+});
+
+$('#importTxt').addEventListener('click', () => $('#importFile').click());
+$('#importFile').addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  if (srcEl.value.trim() && !confirm('导入会覆盖当前编辑内容，确定吗？')) return;
+  file.text().then(text => {
+    srcEl.value = text;
+    persist();
+    build();
+    flash('已导入 ' + file.name);
+  }).catch(() => flash('导入失败，请确认是 .txt 文件'));
+});
+
 window.addEventListener('resize', () => { applyZoom(); });
 
 initSettings();
 initSource();
-initPykeys();
-initSymkeys();
-initGeokeys();
-initImgkeys();
-initTabs();
+renderSubjectUI();
+bindToggle('twoCol', () => twoCol, v => { twoCol = v; });
+bindToggle('sealLine', () => sealLine, v => { sealLine = v; });
+bindToggle('pageFooter', () => pageFooter, v => { pageFooter = v; });
+bindToggle('showAnswers', () => showAnswers, v => { showAnswers = v; });
+bindToggle('answerPage', () => answerPage, v => { answerPage = v; });
 build();
 </script>
 </body>
