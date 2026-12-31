@@ -11,7 +11,7 @@
   --gap: 10px;
   --zoom: 1;
   --pad: 16;
-  --pyw: 5.4em;
+  --cell: 1.8em; /* 田字格边长（原注音滑块改作格子大小） */
   --ink: #111;
   --font: "Noto Serif CJK SC","Source Han Serif SC","Songti SC","SimSun","宋体",serif;
   --font-head: "Noto Sans CJK SC","Source Han Sans SC","Heiti SC","Microsoft YaHei","黑体",sans-serif;
@@ -100,10 +100,15 @@ select{flex:1;min-width:0;font-family:var(--font-head);font-size:13px;padding:7p
 .inline-img.a-left{float:left;margin:4px 14px 6px 0;}
 .inline-img.a-right{float:right;margin:4px 0 6px 14px;}
 .inline-img.a-center{display:block;margin:6px auto;}
-.py-item{display:inline-flex;flex-direction:column;align-items:center;vertical-align:bottom;margin:0 16px 0 0;}
+.py-item{display:inline-flex;align-items:flex-end;vertical-align:bottom;margin:0 1.1em 0 0;}
 .py-item:last-child{margin-right:0;}
-.py{font-family:"Arial","Helvetica Neue","Liberation Sans",sans-serif;font-size:calc(var(--fs) - 2px);line-height:1.35;letter-spacing:.5px;white-space:nowrap;}
-.py-box{display:inline-flex;justify-content:space-between;align-items:center;min-width:var(--pyw);line-height:1.55;white-space:nowrap;}
+.py-syll{display:inline-flex;flex-direction:column;align-items:center;width:var(--cell);margin-left:-1px;}
+.py-syll:first-child{margin-left:0;}
+.py{font-family:"Arial","Helvetica Neue","Liberation Sans",sans-serif;font-size:calc(var(--fs) - 3px);line-height:1.35;letter-spacing:0;white-space:nowrap;text-align:center;transform:scaleX(.88);}
+/* 田字格（拼音格/拼格/[田 N] 共用）：外框实线，中间十字浅色虚线 */
+.tianzi-cell{position:relative;display:block;flex:none;width:var(--cell);height:var(--cell);border:1px solid #6fa287;background:#fff;box-sizing:border-box;}
+.tianzi-cell::before{content:"";position:absolute;top:0;bottom:0;left:50%;border-left:1px dashed rgba(111,162,135,.55);transform:translateX(-.5px);}
+.tianzi-cell::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed rgba(111,162,135,.55);transform:translateY(-.5px);}
 
 .subject-tabs{display:flex;gap:4px;padding:10px 16px 0;flex:none;}
 .subject-tabs button{flex:1;height:30px;border:1px solid #d5d9df;background:#fff;border-radius:7px;font-family:var(--font-head);font-size:14px;color:#5c6371;cursor:pointer;}
@@ -138,7 +143,7 @@ details.sec .opts{padding:10px 0 2px;border-bottom:0;}
 .frac-n{border-bottom:1.2px solid var(--ink);padding:0 5px;}
 .frac-d{padding:0 5px;}
 .tian-row{display:flex;flex-wrap:wrap;gap:0;margin:4px 0;}
-.tian-cell{width:34px;height:34px;border:1px solid #7fb069;margin:-0.5px 0 0 -0.5px;background:linear-gradient(to right,transparent calc(50% - .5px),rgba(127,176,105,.55) 50%,transparent calc(50% + .5px)),linear-gradient(to bottom,transparent calc(50% - .5px),rgba(127,176,105,.55) 50%,transparent calc(50% + .5px));}
+.tian-cell{width:calc(var(--cell) * 1.15);height:calc(var(--cell) * 1.15);margin:-1px 0 0 -1px;}
 .four-box{display:block;margin:4px 0;}
 .four-row{display:block;position:relative;height:30px;border-bottom:1px solid #8aa8d8;background:linear-gradient(to bottom,#8aa8d8 0,#8aa8d8 1px,transparent 1px,transparent 10px,rgba(138,168,216,.55) 10px,rgba(138,168,216,.55) 11px,transparent 11px,transparent 20px,rgba(138,168,216,.55) 20px,rgba(138,168,216,.55) 21px,transparent 21px);}
 .four-word{position:absolute;left:10px;bottom:6px;font-family:"Comic Sans MS","Segoe Print",cursive;font-size:19px;line-height:1;color:#222;}
@@ -180,7 +185,7 @@ span.b-band{display:block;}
 .score-table td{height:1.9em;}
 .pingge{display:inline-flex;flex-direction:column;align-items:center;vertical-align:bottom;margin:0 1px;line-height:1;}
 .pingge-py{font-family:"Arial","Helvetica Neue",sans-serif;font-size:calc(var(--fs) - 3px);line-height:1.25;white-space:nowrap;}
-.pingge-cell{display:block;width:1.6em;height:1.6em;border:1px solid #7fb069;background:linear-gradient(to right,transparent calc(50% - .5px),rgba(127,176,105,.5) 50%,transparent calc(50% + .5px)),linear-gradient(to bottom,transparent calc(50% - .5px),rgba(127,176,105,.5) 50%,transparent calc(50% + .5px));}
+.pingge-cell{width:calc(var(--cell) * .92);height:calc(var(--cell) * .92);}
 .dotted{padding-bottom:.28em;background:radial-gradient(circle,#111 1.4px,transparent 1.5px) left bottom/.9em .28em repeat-x;}
 .punct-box{display:inline-block;width:1.15em;height:1.15em;border:1.2px solid #444;vertical-align:-.22em;margin:0 2px;background:#fff;}
 .inline-blank{display:inline-block;border-bottom:1px solid #444;vertical-align:baseline;margin:0 2px;height:1em;}
@@ -261,7 +266,7 @@ html[data-theme="dark"] .quick-row code{background:#1d2a44;color:#9db9e8;}
         <div class="opt"><span>行距</span><input id="lh" type="range" min="1.4" max="2.2" step="0.1" value="1.75"><b id="lhv">1.75</b></div>
         <div class="opt"><span>题距</span><input id="gap" type="range" min="4" max="24" step="1" value="10"><b id="gapv">10</b></div>
         <div class="opt"><span>边距</span><input id="pad" type="range" min="12" max="24" step="1" value="16"><b id="padv">16</b></div>
-        <div class="opt"><span>注音</span><input id="pyw" type="range" min="4" max="9" step="0.2" value="5.4"><b id="pywv">5.4</b></div>
+        <div class="opt"><span>格子</span><input id="pyw" type="range" min="1.4" max="2.2" step="0.1" value="1.8" title="田字格大小"><b id="pywv">1.8</b></div>
       </div>
       <div class="toggles">
         <label><input type="checkbox" id="twoCol">双栏排版</label>
@@ -485,8 +490,17 @@ const PY_CHARS = 'a-zA-Zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüêńň
 const PY_TONE = /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜêńňǹḿ]/;
 const PY_RE = new RegExp('([' + PY_CHARS + ']{1,24}(?:[ \\t]+[' + PY_CHARS + ']{1,24}){0,6})[ \\t]*[（(][ \\t　_]{0,10}[)）]', 'g');
 
+// 看拼音写词语：拼音按音节拆开，每音节下方一个田字格（不再用括号）
 function pyItem(py){
-  return '<span class="py-item"><span class="py">' + py + '</span><span class="py-box"><span>（</span><span>）</span></span></span>';
+  const sylls = String(py || '').trim().split(/\s+/).filter(Boolean);
+  const list = sylls.length ? sylls : [''];
+  return '<span class="py-item">' + list.map(s => {
+    // 长音节（huāng/zhuāng）略加宽，避免相邻拼音挤在一起；格子仍居中
+    const extra = Math.max(0, Array.from(s).length - 4) * 0.38;
+    const style = extra ? ' style="width:calc(var(--cell) + ' + extra.toFixed(2) + 'em)"' : '';
+    return '<span class="py-syll"' + style + '><span class="py">' + s +
+      '</span><span class="tianzi-cell"></span></span>';
+  }).join('') + '</span>';
 }
 
 const GEO_DEF = { '三角': [60, 52], '正方': [50, 50], '长方': [80, 50], '圆': [56, 56], '线段': [100, 8], '箭头': [100, 16] };
@@ -525,7 +539,7 @@ function fracHtml(num, den){
 function tianHtml(n){
   n = Math.max(1, Math.min(30, parseInt(n, 10) || 8));
   let cells = '';
-  for (let i = 0; i < n; i++) cells += '<span class="tian-cell"></span>';
+  for (let i = 0; i < n; i++) cells += '<span class="tianzi-cell tian-cell"></span>';
   return '<span class="tian-row">' + cells + '</span>';
 }
 
@@ -625,7 +639,7 @@ function pinggeHtml(arg){
   const toks = String(arg || '').trim().split(/\s+/).filter(Boolean);
   const list = toks.length ? toks : ['pīn'];
   return list.map(py =>
-    '<span class="pingge"><span class="pingge-py">' + py + '</span><span class="pingge-cell"></span></span>'
+    '<span class="pingge"><span class="pingge-py">' + py + '</span><span class="tianzi-cell pingge-cell"></span></span>'
   ).join('');
 }
 
@@ -1395,7 +1409,15 @@ function applySetting(key, value){
   if (key === 'lh'){ root.style.setProperty('--lh', value); $('#lhv').textContent = value; }
   if (key === 'gap'){ root.style.setProperty('--gap', value + 'px'); $('#gapv').textContent = value; }
   if (key === 'pad'){ root.style.setProperty('--pad', value); $('#padv').textContent = value; }
-  if (key === 'pyw'){ root.style.setProperty('--pyw', value + 'em'); $('#pywv').textContent = value; }
+  if (key === 'pyw'){
+    let cell = parseFloat(value);
+    if (!(cell > 0)) cell = 1.8;
+    if (cell > 3) cell = cell / 3; // 旧版注音滑块存的是括号宽度（4-9），换算成格子边长
+    cell = Math.max(1.4, Math.min(2.2, Math.round(cell * 10) / 10));
+    root.style.setProperty('--cell', cell + 'em');
+    $('#pyw').value = cell;
+    $('#pywv').textContent = cell.toFixed(1);
+  }
 }
 
 function initSettings(){
@@ -1934,6 +1956,7 @@ const COMMON_HELP = [
 
 const SUBJECT_HELP = {
   chinese: [
+    ['zǎo chén（　　）', '拼音下自动出田字格，一音节一格', 'zǎo chén（　　）'],
     ['[拼格 cūn] / [拼格 qí guài]', '田字格上标拼音，嵌短文', '[拼格 §cūn]'],
     ['[加点 嫩] ①nèn ②lèn', '加点字注音选择', '[加点 §嫩]'],
     ['[标点框] / [空线 6]', '方框填标点 / 行内空线', '[标点框]'],
