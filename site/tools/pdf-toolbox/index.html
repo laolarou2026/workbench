@@ -63,17 +63,88 @@
     .progress.on { display: block; }
     .progress i { display: block; height: 100%; width: 0; background: var(--wb-accent, #2563eb); transition: width .2s; }
     .sep { width: 1px; align-self: stretch; background: var(--wb-border, #d5dbe6); margin: 2px 2px; }
+    /* ---- 6. 签章（由 PDF 签章工具移植，样式适配主题变量）---- */
+    #signFieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+    #signFieldset:disabled { opacity: .55; }
+    .sign-layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; align-items: start; }
+    .sign-controls { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .sign-subhead { font-size: 13px; font-weight: 700; margin: 2px 0 0; }
+    .sign-drop { display: flex; align-items: center; gap: 12px; border: 1.5px dashed var(--wb-border, #d5dbe6); border-radius: 12px; padding: 12px; cursor: pointer; transition: .15s; }
+    .sign-drop:hover, .sign-drop.dragover { border-color: var(--wb-accent, #2563eb); }
+    .sign-thumb { width: 44px; height: 44px; flex: 0 0 auto; display: grid; place-items: center; border: 1px solid var(--wb-border, #d5dbe6); border-radius: 10px; overflow: hidden; background: #fff; color: var(--wb-text, #1b1d21); opacity: .85; }
+    .sign-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+    .sign-drop-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .sign-drop-text strong { font-size: 13.5px; }
+    .sign-drop-text span { font-size: 12px; opacity: .6; }
+    .sign-seal-info { margin-left: auto; font-size: 12px; color: var(--wb-accent, #2563eb); border: 1px solid var(--wb-border, #d5dbe6); padding: 3px 9px; border-radius: 999px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sign-mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; background: color-mix(in srgb, var(--wb-border, #d5dbe6) 35%, transparent); border-radius: 12px; }
+    .sign-mode-tab { padding: 9px; border: 0; background: transparent; border-radius: 9px; font-size: 13.5px; font-weight: 600; color: var(--wb-text, #1b1d21); opacity: .7; cursor: pointer; }
+    .sign-mode-tab.is-active { background: var(--wb-surface, #fff); color: var(--wb-accent, #2563eb); opacity: 1; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+    .sign-param { margin-bottom: 12px; }
+    .sign-param:last-child { margin-bottom: 0; }
+    .sign-param-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 13px; }
+    .sign-param-head label { font-weight: 600; }
+    .sign-param-head .val { font-size: 12.5px; font-weight: 600; color: var(--wb-accent, #2563eb); font-variant-numeric: tabular-nums; }
+    .sign-param-head .val.muted { color: var(--wb-text, #1b1d21); opacity: .5; font-weight: 500; }
+    input[type=range].sign-range { -webkit-appearance: none; appearance: none; width: 100%; height: 5px; border-radius: 999px; background: var(--wb-border, #d5dbe6); outline: none; cursor: pointer; }
+    input[type=range].sign-range::-webkit-slider-thumb { -webkit-appearance: none; width: 17px; height: 17px; border-radius: 50%; background: var(--wb-surface, #fff); border: 3px solid var(--wb-accent, #2563eb); cursor: grab; }
+    input[type=range].sign-range::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; background: var(--wb-surface, #fff); border: 3px solid var(--wb-accent, #2563eb); cursor: grab; }
+    .sign-segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: color-mix(in srgb, var(--wb-border, #d5dbe6) 35%, transparent); border-radius: 10px; }
+    .sign-seg { padding: 7px 6px; border: 0; background: transparent; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: var(--wb-text, #1b1d21); opacity: .7; cursor: pointer; }
+    .sign-seg.is-active { background: var(--wb-surface, #fff); color: var(--wb-accent, #2563eb); opacity: 1; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+    .sign-pos-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; aspect-ratio: 3 / 2; }
+    .sign-pos-grid button { position: relative; border: 1.5px solid var(--wb-border, #d5dbe6); background: transparent; border-radius: 9px; cursor: pointer; }
+    .sign-pos-grid button::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: 8px; height: 8px; border-radius: 50%; transform: translate(-50%, -50%); background: var(--wb-border, #d5dbe6); }
+    .sign-pos-grid button:hover, .sign-pos-grid button.is-active { border-color: var(--wb-accent, #2563eb); }
+    .sign-pos-grid button.is-active::after { background: var(--wb-accent, #2563eb); }
+    .sign-switch-row { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; cursor: pointer; user-select: none; }
+    .sign-switch-row input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .sign-switch { width: 38px; height: 22px; border-radius: 999px; background: var(--wb-border, #d5dbe6); position: relative; transition: background .2s; flex: 0 0 auto; }
+    .sign-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+    .sign-switch-row input:checked + .sign-switch { background: var(--wb-accent, #2563eb); }
+    .sign-switch-row input:checked + .sign-switch::after { transform: translateX(16px); }
+    .sign-range-row { display: flex; align-items: flex-end; gap: 10px; margin-top: 12px; }
+    .sign-range-field { flex: 1; display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; }
+    .sign-range-field input { width: 100%; }
+    .sign-range-sep { padding-bottom: 9px; opacity: .5; }
+    .sign-status { font-size: 12.5px; text-align: center; opacity: .85; min-height: 16px; margin: 0; line-height: 1.5; }
+    .sign-status.error { color: #d64545; opacity: 1; }
+    .sign-status.ok { color: #059669; opacity: 1; }
+    .sign-preview { border: 1px solid var(--wb-border, #d5dbe6); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+    .sign-preview-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--wb-border, #d5dbe6); }
+    .sign-page-label { font-size: 13px; font-weight: 600; opacity: .75; font-variant-numeric: tabular-nums; }
+    .sign-mode-chip { font-size: 12px; font-weight: 600; color: var(--wb-accent, #2563eb); border: 1px solid var(--wb-border, #d5dbe6); padding: 4px 11px; border-radius: 999px; }
+    .sign-preview-wrap { position: relative; padding: 22px; overflow: auto; max-height: 78vh; background: color-mix(in srgb, var(--wb-border, #d5dbe6) 22%, transparent); }
+    .sign-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; opacity: .55; text-align: center; padding: 36px 0; font-size: 13.5px; }
+    .sign-empty p { margin: 0; max-width: 280px; line-height: 1.6; }
+    .sign-pages { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+    .sign-page-box { position: relative; background: #fff; box-shadow: 0 10px 28px rgba(0,0,0,.18); border-radius: 2px; flex: 0 0 auto; }
+    .sign-page-box canvas { display: block; width: 100%; height: 100%; border-radius: 2px; }
+    .sign-seal-layer { position: absolute; pointer-events: none; transform-origin: center center; }
+    .sign-seal-layer img { display: block; width: 100%; height: 100%; }
+    .sign-seal-layer.is-draggable { pointer-events: auto; cursor: grab; touch-action: none; }
+    .sign-seal-layer.is-draggable:active { cursor: grabbing; }
+    .sign-seal-layer.seal-slice { overflow: hidden; }
+    .sign-seal-layer.seal-slice img { position: absolute; max-width: none; }
+    .sign-page-tools { position: absolute; top: 8px; right: 8px; z-index: 6; }
+    .sign-page-toggle { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,255,255,.94); color: #1b1d21; border: 1px solid var(--wb-border, #d5dbe6); border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.14); user-select: none; }
+    .sign-page-toggle input { margin: 0; accent-color: var(--wb-accent, #2563eb); }
+    .sign-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 13px; z-index: 5; background: color-mix(in srgb, var(--wb-surface, #fff) 72%, transparent); }
+    .sign-spinner { width: 18px; height: 18px; border: 2.5px solid var(--wb-border, #d5dbe6); border-top-color: var(--wb-accent, #2563eb); border-radius: 50%; animation: sign-spin .7s linear infinite; }
+    @keyframes sign-spin { to { transform: rotate(360deg); } }
+    .sign-preview-foot { padding: 10px 14px; border-top: 1px solid var(--wb-border, #d5dbe6); font-size: 11.5px; opacity: .6; line-height: 1.5; }
+    @media (max-width: 900px) { .sign-layout { grid-template-columns: 1fr; } .sign-preview-wrap { padding: 12px; } }
     @media (max-width: 640px) { body { padding: 14px; } input[type=text] { width: 170px; } }
   </style>
 </head>
 <body>
   <div class="wrap">
     <h1>PDF 工具箱</h1>
-    <p class="sub">合并、拆分、删页、调序、旋转、转图片、压缩，一处搞定。全部在本机浏览器处理，文件不上传。</p>
+    <p class="sub">合并、拆分、删页、调序、旋转、转图片、压缩、盖章/骑缝章，一处搞定。全部在本机浏览器处理，文件不上传。</p>
 
     <section class="card">
       <h2>1. 添加 PDF</h2>
-      <p class="desc">可添加多个 PDF，按列表顺序合并；点「设为工作文件」后，下面的整理、拆分、转图片、压缩都针对这个文件。</p>
+      <p class="desc">可添加多个 PDF，按列表顺序合并；点「设为工作文件」后，下面的整理、拆分、转图片、压缩、签章都针对这个文件（签章作用于原文件，见第 6 区说明）。</p>
       <div class="drop" id="drop">点击选择 PDF，或把多个 PDF 拖到这里，也可直接 Ctrl+V 粘贴 PDF（支持多选）<input type="file" id="file" accept="application/pdf,.pdf" multiple hidden /></div>
       <div class="filelist" id="fileList"></div>
       <p class="empty" id="fileEmpty">还没有 PDF，请先添加。</p>
@@ -153,6 +224,143 @@
       <p class="status" id="zipResult" style="margin-top:10px;"></p>
     </section>
 
+    <section class="card" id="signCard">
+      <h2>6. 签章（普通盖章 / 骑缝章）</h2>
+      <p class="desc" id="signTargetDesc">还没有 PDF，请先在上方「1. 添加 PDF」添加文件，签章区暂时禁用。</p>
+      <fieldset id="signFieldset" disabled>
+        <div class="sign-layout">
+          <div class="sign-controls">
+            <div class="sign-drop" id="signSealDrop" tabindex="0" role="button" aria-label="上传印章图片">
+              <input type="file" id="signSealInput" accept="image/*" hidden />
+              <div class="sign-thumb" id="signSealThumb" hidden><img id="signSealPreviewImg" alt="印章预览" /></div>
+              <div class="sign-thumb" id="signSealThumbPlaceholder">
+                <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 7v10M8 9v6M16 9v6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+              </div>
+              <div class="sign-drop-text">
+                <strong>添加印章图片</strong>
+                <span>推荐透明底 PNG，点击、拖入或 Ctrl+V 粘贴图片</span>
+              </div>
+              <div class="sign-seal-info" id="signSealInfo" hidden></div>
+            </div>
+
+            <div class="sign-mode-tabs" role="tablist">
+              <button class="sign-mode-tab is-active" type="button" data-mode="riding" role="tab" aria-selected="true">骑缝章</button>
+              <button class="sign-mode-tab" type="button" data-mode="stamp" role="tab" aria-selected="false">普通盖章</button>
+            </div>
+
+            <div>
+              <div class="sign-param">
+                <div class="sign-param-head"><label>印章类型</label><span class="val muted">选类型自动设默认宽度</span></div>
+                <div class="sign-segmented" data-sign-group="preset">
+                  <button class="sign-seg is-active" type="button" data-preset="normal" data-mm="40">普通章</button>
+                  <button class="sign-seg" type="button" data-preset="legal" data-mm="20">法人章</button>
+                </div>
+              </div>
+              <div class="sign-param">
+                <div class="sign-param-head"><label for="signSealWidth">印章宽度</label><span class="val" id="signSealWidthVal">40 mm</span></div>
+                <input type="range" class="sign-range" id="signSealWidth" min="8" max="90" step="1" value="40" />
+              </div>
+              <div class="sign-param">
+                <div class="sign-param-head"><label for="signOpacity">透明度</label><span class="val" id="signOpacityVal">90%</span></div>
+                <input type="range" class="sign-range" id="signOpacity" min="0.1" max="1" step="0.01" value="0.9" />
+              </div>
+              <div class="sign-param">
+                <div class="sign-param-head"><label for="signRotation">旋转角度</label><span class="val" id="signRotationVal">0°</span></div>
+                <input type="range" class="sign-range" id="signRotation" min="-60" max="60" step="1" value="0" />
+              </div>
+            </div>
+
+            <div id="signRidingParams">
+              <div class="sign-param">
+                <div class="sign-param-head"><label>装订边</label></div>
+                <div class="sign-segmented" data-sign-group="binding">
+                  <button class="sign-seg is-active" type="button" data-bind="right">右侧</button>
+                  <button class="sign-seg" type="button" data-bind="left">左侧</button>
+                </div>
+              </div>
+              <div class="sign-param">
+                <div class="sign-param-head"><label>垂直位置</label></div>
+                <div class="sign-segmented" data-sign-group="vert">
+                  <button class="sign-seg" type="button" data-vert="top">顶部</button>
+                  <button class="sign-seg is-active" type="button" data-vert="center">居中</button>
+                  <button class="sign-seg" type="button" data-vert="bottom">底部</button>
+                </div>
+              </div>
+              <div class="sign-param">
+                <div class="sign-param-head"><label for="signVertOffset">垂直偏移</label><span class="val" id="signVertOffsetVal">0 mm</span></div>
+                <input type="range" class="sign-range" id="signVertOffset" min="-120" max="120" step="1" value="0" />
+              </div>
+              <div class="sign-param">
+                <div class="sign-param-head"><label for="signRideOffset">骑缝偏移</label><span class="val" id="signRideOffsetVal">0 mm</span></div>
+                <input type="range" class="sign-range" id="signRideOffset" min="-40" max="40" step="0.5" value="0" />
+                <p class="hint">正值向页面外侧，负值向页面内侧</p>
+              </div>
+            </div>
+
+            <div id="signStampParams" hidden>
+              <div class="sign-param">
+                <div class="sign-param-head"><label>快速定位</label><span class="val muted">也可在预览区拖动</span></div>
+                <div class="sign-pos-grid" id="signPosGrid">
+                  <button type="button" data-x="0.15" data-y="0.15" title="左上"></button>
+                  <button type="button" data-x="0.5" data-y="0.15" title="中上"></button>
+                  <button type="button" data-x="0.85" data-y="0.15" title="右上"></button>
+                  <button type="button" data-x="0.15" data-y="0.5" title="左中"></button>
+                  <button type="button" data-x="0.5" data-y="0.5" title="居中"></button>
+                  <button type="button" data-x="0.85" data-y="0.5" title="右中"></button>
+                  <button type="button" data-x="0.15" data-y="0.85" title="左下"></button>
+                  <button type="button" data-x="0.5" data-y="0.85" title="中下"></button>
+                  <button type="button" data-x="0.8" data-y="0.82" class="is-active" title="右下（签署位）"></button>
+                </div>
+                <p class="hint">快速定位作用于所有已开启盖章的页；也可在预览中拖动印章逐页定位，每页右上角可单独开关「本页盖章」。</p>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="sign-subhead">盖章范围</h3>
+              <label class="sign-switch-row" style="margin-top:10px;">
+                <input type="checkbox" id="signAllPages" checked />
+                <span class="sign-switch"></span>
+                <span>签全部页</span>
+              </label>
+              <div class="sign-range-row" id="signRangeWrap" hidden>
+                <div class="sign-range-field">
+                  <label for="signStartPage">起始页</label>
+                  <input type="number" id="signStartPage" min="1" value="1" />
+                </div>
+                <span class="sign-range-sep">—</span>
+                <div class="sign-range-field">
+                  <label for="signEndPage">结束页</label>
+                  <input type="number" id="signEndPage" min="1" value="1" />
+                </div>
+              </div>
+              <p class="hint" id="signRangeHint">共 0 页</p>
+            </div>
+
+            <button class="btn" id="signGenerateBtn" type="button" disabled>生成并下载 PDF</button>
+            <p class="sign-status" id="signStatus" role="status"></p>
+          </div>
+
+          <div class="sign-preview">
+            <div class="sign-preview-toolbar">
+              <span class="sign-page-label" id="signPageLabel">— 页</span>
+              <span class="sign-mode-chip" id="signModeChip">骑缝章预览</span>
+            </div>
+            <div class="sign-preview-wrap" id="signPreviewWrap">
+              <div class="sign-empty" id="signEmptyState">
+                <svg viewBox="0 0 64 64" width="60" height="60" aria-hidden="true"><rect x="12" y="8" width="34" height="44" rx="3" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".5"/><path d="M20 20h18M20 27h18M20 34h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".5"/><circle cx="46" cy="44" r="11" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M46 37v14M40 40v8M52 40v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                <p>添加 PDF 和印章后，这里会实时预览盖章效果</p>
+              </div>
+              <div id="signStage" hidden>
+                <div class="sign-pages" id="signPages"></div>
+              </div>
+              <div class="sign-loading" id="signStageLoading" hidden><span class="sign-spinner"></span> 渲染中…</div>
+            </div>
+            <div class="sign-preview-foot">提示：骑缝章会按页码顺序把一枚印章切分到各页同一侧边缘，翻页时图案连续。本工具仅添加可见印章图像，不等同于具有法律效力的数字签名。</div>
+          </div>
+        </div>
+      </fieldset>
+    </section>
+
     <div class="progress" id="progress"><i id="progressBar"></i></div>
     <p class="status" id="status" style="margin-top:10px;"></p>
   </div>
@@ -160,6 +368,7 @@
   <script src="../pdf-sign/vendor/pdf-lib.min.js"></script>
   <script src="../pdf-sign/vendor/pdf.min.js"></script>
   <script src="../pdf-sign/vendor/pdf.worker.min.js"></script>
+  <script src="../../assets/common.js"></script>
   <script>
     (function () {
       "use strict";
@@ -214,6 +423,35 @@
         if (!out.length) throw new Error("没有可提取的页码");
         return out;
       }
+      // ---- 签章核心计算（移植自 PDF 签章工具，纯函数便于自测）----
+      function signClamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+      // 盖章范围：全部页或起止页（钳制到 1..numPages，起止颠倒自动交换）
+      function signPageRange(allPages, startPage, endPage, numPages) {
+        if (!numPages) return { start: 1, end: 0, count: 0 };
+        if (allPages) return { start: 1, end: numPages, count: numPages };
+        var a = signClamp(startPage, 1, numPages), b = signClamp(endPage, 1, numPages);
+        var s = Math.min(a, b), e = Math.max(a, b);
+        return { start: s, end: e, count: e - s + 1 };
+      }
+      // 骑缝章每页切片中心 X（与页面同单位；offset 正值向页面外侧）
+      function signSliceCenterX(binding, pageW, offset, sliceW) {
+        return binding === "right" ? (pageW + offset) - sliceW / 2 : (-offset) + sliceW / 2;
+      }
+      // 骑缝章中心 Y（PDF 坐标，原点左下；offset 与页面同单位）
+      function signCenterY(vert, pageH, offset, sealH) {
+        if (vert === "top") return pageH - (offset + sealH / 2);
+        if (vert === "bottom") return offset + sealH / 2;
+        return pageH / 2 - offset;
+      }
+      // 普通盖章中心（pos 为 0..1 相对位置，原点左上 → PDF 坐标原点左下）
+      function signStampCenter(posX, posY, pageW, pageH) {
+        return { cx: posX * pageW, cy: (1 - posY) * pageH };
+      }
+      // 旋转绘制时 pdf-lib drawImage 的左下角原点（绕中心旋转 rotDeg 度）
+      function signRotatedOrigin(cx, cy, w, h, rotDeg) {
+        var rad = (rotDeg * Math.PI) / 180, cos = Math.cos(rad), sin = Math.sin(rad);
+        return { x: cx - (w / 2) * cos + (h / 2) * sin, y: cy - (w / 2) * sin - (h / 2) * cos };
+      }
       // [/testable]
 
       function baseName(name) {
@@ -239,13 +477,7 @@
         progressEl.className = "progress on";
         progressBar.style.width = Math.round(done / total * 100) + "%";
       }
-      function downloadBlob(blob, name) {
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement("a");
-        a.href = url; a.download = name;
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
-      }
+      var downloadBlob = window.WBCommon.downloadBlob;
       function tick() { return new Promise(function (r) { setTimeout(r, 0); }); }
       function workFile() {
         for (var i = 0; i < files.length; i++) if (files[i].id === workId) return files[i];
@@ -253,50 +485,7 @@
       }
       function selectedPages() { return pages.filter(function (p) { return p.selected; }); }
 
-      // ---- ZIP（store 模式，与图片切割工具同一套实现）----
-      var crcTable = null;
-      function crc32(data) {
-        if (!crcTable) {
-          crcTable = new Uint32Array(256);
-          for (var i = 0; i < 256; i++) {
-            var c = i;
-            for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-            crcTable[i] = c >>> 0;
-          }
-        }
-        var crc = 0xffffffff;
-        for (var j = 0; j < data.length; j++) crc = crcTable[(crc ^ data[j]) & 0xff] ^ (crc >>> 8);
-        return (crc ^ 0xffffffff) >>> 0;
-      }
-      function buildZip(entries) {
-        var now = new Date();
-        var dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
-        var dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
-        var chunks = [], central = [], offset = 0, enc = new TextEncoder();
-        entries.forEach(function (e) {
-          var name = enc.encode(e.name), crc = crc32(e.data), size = e.data.length;
-          var lh = new Uint8Array(30 + name.length), lv = new DataView(lh.buffer);
-          lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true);
-          lv.setUint16(8, 0, true); lv.setUint16(10, dosTime, true); lv.setUint16(12, dosDate, true);
-          lv.setUint32(14, crc, true); lv.setUint32(18, size, true); lv.setUint32(22, size, true);
-          lv.setUint16(26, name.length, true); lv.setUint16(28, 0, true);
-          lh.set(name, 30);
-          var ch = new Uint8Array(46 + name.length), cv = new DataView(ch.buffer);
-          cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
-          cv.setUint16(8, 0x0800, true); cv.setUint16(10, 0, true);
-          cv.setUint16(12, dosTime, true); cv.setUint16(14, dosDate, true);
-          cv.setUint32(16, crc, true); cv.setUint32(20, size, true); cv.setUint32(24, size, true);
-          cv.setUint16(28, name.length, true); cv.setUint32(42, offset, true);
-          ch.set(name, 46);
-          chunks.push(lh, e.data); central.push(ch); offset += lh.length + size;
-        });
-        var centralSize = central.reduce(function (s, c) { return s + c.length; }, 0);
-        var eocd = new Uint8Array(22), ev = new DataView(eocd.buffer);
-        ev.setUint32(0, 0x06054b50, true);
-        ev.setUint16(8, entries.length, true); ev.setUint16(10, entries.length, true);
-        ev.setUint32(12, centralSize, true); ev.setUint32(16, offset, true);
-        return new Blob(chunks.concat(central, [eocd]), { type: "application/zip" });
-      }
+      var buildZip = window.WBCommon.buildZip;
 
       // ---- 按钮可用状态 ----
       function syncButtons() {
@@ -308,6 +497,7 @@
         ["delSel", "rotSel", "exportSelected"].forEach(function (id) {
           document.getElementById(id).disabled = busy || !hasSel;
         });
+        updateSignButtons();
       }
       function setBusy(b) {
         busy = b;
@@ -340,6 +530,7 @@
         });
         fileEmpty.hidden = files.length > 0;
         fileStatus.textContent = files.length ? "共 " + files.length + " 个文件，合计 " + total + " 页" : "";
+        syncSignTarget();
       }
       function mkBtn(text, cls, disabled, fn) {
         var b = document.createElement("button");
@@ -423,36 +614,10 @@
         fileInput.value = "";
       });
 
-      // ---- Ctrl+V / Cmd+V 粘贴 PDF（复用 addFiles 入口）----
-      function isEditableTarget(t) {
-        return !!(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "")));
-      }
-      function pastedPdfFiles(e) {
-        var cd = e.clipboardData; if (!cd) return [];
-        var raw = [];
-        if (cd.files && cd.files.length) raw = Array.prototype.slice.call(cd.files);
-        else if (cd.items) {
-          for (var i = 0; i < cd.items.length; i++) {
-            if (cd.items[i].kind === "file") { var f = cd.items[i].getAsFile(); if (f) raw.push(f); }
-          }
-        }
-        var pdfs = raw.filter(function (f) { return f.type === "application/pdf" || /\.pdf$/i.test(f.name || ""); });
-        if (!pdfs.length) return [];
-        var d = new Date(), pad = function (n) { return (n < 10 ? "0" : "") + n; };
-        var stamp = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "_" + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
-        return pdfs.map(function (f, idx) {
-          if (f.name && /\.pdf$/i.test(f.name)) return f;
-          var name = "粘贴文件_" + stamp + (pdfs.length > 1 ? "_" + (idx + 1) : "") + ".pdf";
-          try { return new File([f], name, { type: "application/pdf", lastModified: Date.now() }); } catch (err) { return f; }
-        });
-      }
-      document.addEventListener("paste", function (e) {
-        if (busy || isEditableTarget(e.target)) return;
-        var files = pastedPdfFiles(e);
-        if (!files.length) return;
-        e.preventDefault();
-        addFiles(files);
-      });
+      // ---- Ctrl+V / Cmd+V 粘贴：PDF 添加到列表，图片用作印章（共用 WBCommon）----
+      window.WBCommon.onPaste("pdf", function (pasted) { addFiles(pasted); }, function () { return busy; });
+      window.WBCommon.onPaste("image", function (pasted) { if (pasted[0]) handleSignSeal(pasted[0]); },
+        function () { return busy || !signFile(); });
 
       // ---- 页面整理网格（缩略图懒渲染：进入视口才渲染，逐个排队避免卡死）----
       var thumbQueue = [], thumbBusy = false;
@@ -510,16 +675,8 @@
           card.className = "page" + (p.selected ? " selected" : "");
           card.setAttribute("draggable", busy ? "false" : "true");
           card.dataset.idx = String(i);
-          card.addEventListener("dragstart", function (e) {
-            if (busy) { e.preventDefault(); return; }
-            card.classList.add("dragging");
-            e.dataTransfer.effectAllowed = "move";
-            try { e.dataTransfer.setData("text/plain", String(i)); } catch (err) { void err; }
-          });
-          card.addEventListener("dragend", function () {
-            card.classList.remove("dragging");
-            renderPages(); syncButtons(); // 拖到网格外松手时恢复原顺序显示
-          });
+          window.WBCommon.bindDragCard(card, i, function () { return busy; },
+            function () { renderPages(); syncButtons(); }); // 拖到网格外松手时恢复原顺序显示
           var box = document.createElement("div");
           box.className = "thumbbox";
           box.dataset.src = String(p.src); box.dataset.rot = String(p.rot);
@@ -571,18 +728,10 @@
         renderPages(); syncButtons();
       }
 
-      // 网格内自由拖拽调序（与图片转 PDF 工具同一套做法）
-      pageGrid.addEventListener("dragover", function (e) {
-        e.preventDefault();
-        var dragging = pageGrid.querySelector(".dragging"); if (!dragging) return;
-        e.dataTransfer.dropEffect = "move";
-        var after = getDragAfter(e.clientX, e.clientY, dragging);
-        if (after == null) pageGrid.appendChild(dragging);
-        else if (after !== dragging) pageGrid.insertBefore(dragging, after);
-      });
-      pageGrid.addEventListener("drop", function (e) {
-        e.preventDefault();
-        var domIds = Array.prototype.map.call(pageGrid.querySelectorAll(".page"), function (c) { return parseInt(c.dataset.idx, 10); });
+      // 网格内自由拖拽调序（共用 WBCommon.bindDragSort）
+      pageGrid.addEventListener("dragover", function (e) { e.preventDefault(); });
+      pageGrid.addEventListener("drop", function (e) { e.preventDefault(); });
+      window.WBCommon.bindDragSort(pageGrid, ".page", function (domIds) {
         var next = domIds.map(function (i) { return pages[i]; });
         if (next.length === pages.length && next.every(function (p) { return p; })) {
           var changed = next.some(function (p, i) { return p !== pages[i]; });
@@ -591,24 +740,6 @@
         }
         renderPages(); syncButtons();
       });
-      function getDragAfter(x, y, dragging) {
-        var els = Array.prototype.slice.call(pageGrid.querySelectorAll(".page:not(.dragging)"));
-        var best = null, bestD = Infinity, bestRect = null;
-        els.forEach(function (el) {
-          var b = el.getBoundingClientRect();
-          var d = Math.hypot(x - (b.left + b.width / 2), y - (b.top + b.height / 2));
-          if (d < bestD) { bestD = d; best = el; bestRect = b; }
-        });
-        if (!best) return null;
-        // 指针在最近卡片中心左侧（或上方一行）时插到它前面，否则插到它后面
-        var before = y < bestRect.top ? true
-          : y > bestRect.bottom ? false
-          : x <= bestRect.left + bestRect.width / 2;
-        if (before) return best;
-        var nxt = best.nextElementSibling;
-        while (nxt && nxt === dragging) nxt = nxt.nextElementSibling;
-        return nxt; // null 表示放到最后
-      }
 
       $("#selAll").addEventListener("click", function () { pages.forEach(function (p) { p.selected = true; }); renderPages(); syncButtons(); });
       $("#selInvert").addEventListener("click", function () { pages.forEach(function (p) { p.selected = !p.selected; }); renderPages(); syncButtons(); });
@@ -837,6 +968,633 @@
           setStatus("压缩完成，开始下载。提醒：压缩后文字变成图片，不能选中复制。");
         });
       });
+
+      // ---- 6. 签章（由 PDF 签章工具移植；对象为当前工作文件原文件）----
+      var SIGN_PT_PER_MM = 72 / 25.4;
+      var sign = {
+        mode: "riding",
+        doc: null,          // 签章对象的 pdf.js 文档（预览用，独立于整理缩略图文档）
+        fileId: null,       // 当前签章对象文件 id（变化时重置范围/逐页状态）
+        numPages: 0,
+        sealImg: null,
+        sealPngBytes: null, // 统一转 PNG，保留透明
+        sealAspect: 1,      // 高 / 宽
+        sealLoaded: false,
+        pxPerMm: 1,
+        scaleCss: 1,        // CSS px / pt
+        renderSeq: 0,
+        lastWrapW: 0,
+        params: {
+          sealWidthMm: 40, opacity: 0.9, rotation: 0,
+          binding: "right", vert: "center", vertOffsetMm: 0, rideOffsetMm: 0,
+          posX: 0.8, posY: 0.82, allPages: true, startPage: 1, endPage: 1
+        },
+        pageEnabled: {},    // 普通盖章逐页开关
+        pagePos: {}         // 普通盖章逐页位置 {x,y}（0..1，原点左上）
+      };
+      var signEl = {
+        fieldset: $("#signFieldset"), targetDesc: $("#signTargetDesc"),
+        sealDrop: $("#signSealDrop"), sealInput: $("#signSealInput"),
+        sealThumb: $("#signSealThumb"), sealThumbPlaceholder: $("#signSealThumbPlaceholder"),
+        sealPreviewImg: $("#signSealPreviewImg"), sealInfo: $("#signSealInfo"),
+        modeTabs: document.querySelectorAll(".sign-mode-tab"),
+        ridingParams: $("#signRidingParams"), stampParams: $("#signStampParams"),
+        posGrid: $("#signPosGrid"),
+        sealWidth: $("#signSealWidth"), sealWidthVal: $("#signSealWidthVal"),
+        opacity: $("#signOpacity"), opacityVal: $("#signOpacityVal"),
+        rotation: $("#signRotation"), rotationVal: $("#signRotationVal"),
+        vertOffset: $("#signVertOffset"), vertOffsetVal: $("#signVertOffsetVal"),
+        rideOffset: $("#signRideOffset"), rideOffsetVal: $("#signRideOffsetVal"),
+        allPages: $("#signAllPages"), rangeWrap: $("#signRangeWrap"),
+        startPage: $("#signStartPage"), endPage: $("#signEndPage"), rangeHint: $("#signRangeHint"),
+        generateBtn: $("#signGenerateBtn"), status: $("#signStatus"),
+        stage: $("#signStage"), pages: $("#signPages"), previewWrap: $("#signPreviewWrap"),
+        emptyState: $("#signEmptyState"), loading: $("#signStageLoading"),
+        pageLabel: $("#signPageLabel"), modeChip: $("#signModeChip")
+      };
+
+      function signFile() { return workFile() || files[0] || null; }
+      function setSignStatus(msg, type) {
+        signEl.status.textContent = msg || "";
+        signEl.status.className = "sign-status" + (type ? " " + type : "");
+      }
+      function updateSignButtons() {
+        var f = signFile();
+        signEl.fieldset.disabled = !f;
+        signEl.generateBtn.disabled = busy || !f || !sign.sealLoaded;
+      }
+      function getSignRange() {
+        return signPageRange(sign.params.allPages, sign.params.startPage, sign.params.endPage, sign.numPages);
+      }
+      function updateSignRangeHint() {
+        if (!sign.numPages) { signEl.rangeHint.textContent = "共 0 页"; return; }
+        var r = getSignRange();
+        signEl.rangeHint.textContent = sign.params.allPages
+          ? "共 " + sign.numPages + " 页，全部盖章"
+          : "共 " + sign.numPages + " 页，签章 " + r.start + "–" + r.end + " 页（" + r.count + " 页）";
+      }
+
+      // 文件列表/工作文件变化时同步签章对象（renderFiles 调用）
+      function syncSignTarget() {
+        var f = signFile();
+        if (!f) {
+          if (sign.fileId !== null) {
+            sign.fileId = null; sign.numPages = 0; sign.renderSeq++;
+            if (sign.doc) { try { sign.doc.destroy(); } catch (e) { void e; } sign.doc = null; }
+            signEl.pages.innerHTML = "";
+            signEl.stage.hidden = true; signEl.emptyState.hidden = false;
+            signEl.pageLabel.textContent = "— 页";
+            updateSignRangeHint();
+          }
+          signEl.targetDesc.textContent = "还没有 PDF，请先在上方「1. 添加 PDF」添加文件，签章区暂时禁用。";
+          updateSignButtons();
+          return;
+        }
+        signEl.targetDesc.textContent = "签章对象：「" + f.name + "」共 " + f.pageCount + " 页（" +
+          (f.id === workId ? "当前工作文件" : "列表第一个文件") +
+          "）。盖章作用于该文件的原文件，不包含页面整理（删页/调序/旋转）的结果；" +
+          "如需给整理结果盖章，请先导出整理后的 PDF，再添加进来并设为工作文件后盖章。";
+        updateSignButtons();
+        if (sign.fileId === f.id) return;
+        sign.fileId = f.id;
+        resetSignForFile(f);
+        loadSignPreview(f);
+      }
+      function resetSignForFile(f) {
+        sign.numPages = f.pageCount;
+        sign.pageEnabled = {}; sign.pagePos = {};
+        for (var i = 1; i <= f.pageCount; i++) {
+          sign.pageEnabled[i] = true;
+          sign.pagePos[i] = { x: sign.params.posX, y: sign.params.posY };
+        }
+        signEl.allPages.checked = true;
+        sign.params.allPages = true;
+        signEl.rangeWrap.hidden = true;
+        signEl.startPage.value = 1; signEl.endPage.value = f.pageCount;
+        sign.params.startPage = 1; sign.params.endPage = f.pageCount;
+        signEl.startPage.max = f.pageCount; signEl.endPage.max = f.pageCount;
+        signEl.pageLabel.textContent = f.pageCount + " 页";
+        updateSignRangeHint();
+      }
+      async function loadSignPreview(f) {
+        var seq = ++sign.renderSeq;
+        if (sign.doc) { try { sign.doc.destroy(); } catch (e) { void e; } sign.doc = null; }
+        signEl.emptyState.hidden = true;
+        signEl.stage.hidden = false;
+        signEl.loading.hidden = false;
+        try {
+          var doc = await pdfjsLib.getDocument({ data: f.bytes.slice() }).promise;
+          if (seq !== sign.renderSeq || sign.fileId !== f.id) { try { doc.destroy(); } catch (e) { void e; } return; }
+          sign.doc = doc;
+          await renderSignPages();
+          var firstPage = await doc.getPage(1);
+          if (seq !== sign.renderSeq) return;
+          if (firstPage.rotate % 360 !== 0) {
+            setSignStatus("检测到页面带有旋转，盖章位置或方向可能偏移，建议先统一页面方向。", "error");
+          } else {
+            setSignStatus("");
+          }
+        } catch (err) {
+          console.error(err);
+          if (seq !== sign.renderSeq) return;
+          signEl.stage.hidden = true; signEl.emptyState.hidden = false;
+          setSignStatus("签章预览读取失败：" + (err && err.message ? err.message : "未知错误") + "。若为加密 PDF 请先解除密码。", "error");
+        } finally {
+          if (seq === sign.renderSeq) signEl.loading.hidden = true;
+        }
+      }
+
+      // ---- 印章图片 ----
+      function readSignImage(file) {
+        return new Promise(function (resolve, reject) {
+          var reader = new FileReader();
+          reader.onload = function () {
+            var img = new Image();
+            img.onload = function () { resolve(img); };
+            img.onerror = function () { reject(new Error("图片读取失败")); };
+            img.src = reader.result;
+          };
+          reader.onerror = function () { reject(reader.error); };
+          reader.readAsDataURL(file);
+        });
+      }
+      // 统一绘制到 canvas 再导出 PNG，保证透明通道并支持任意图片格式
+      function signImageToPngBytes(img) {
+        return new Promise(function (resolve, reject) {
+          var canvas = document.createElement("canvas");
+          canvas.width = img.naturalWidth || img.width;
+          canvas.height = img.naturalHeight || img.height;
+          var ctx = canvas.getContext("2d");
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0);
+          canvas.toBlob(function (blob) {
+            if (!blob) { reject(new Error("印章转换失败")); return; }
+            blob.arrayBuffer().then(function (buf) { resolve(new Uint8Array(buf)); }).catch(reject);
+          }, "image/png");
+        });
+      }
+      async function handleSignSeal(file) {
+        if (!file || busy || !signFile()) return;
+        if (!/^image\//.test(file.type)) { setSignStatus("请选择图片文件", "error"); return; }
+        setSignStatus("正在读取印章…");
+        try {
+          var img = await readSignImage(file);
+          sign.sealImg = img;
+          sign.sealAspect = (img.naturalHeight || img.height) / (img.naturalWidth || img.width);
+          sign.sealPngBytes = await signImageToPngBytes(img);
+          sign.sealLoaded = true;
+          signEl.sealThumb.hidden = false;
+          signEl.sealThumbPlaceholder.hidden = true;
+          signEl.sealPreviewImg.src = img.src;
+          signEl.sealInfo.hidden = false;
+          signEl.sealInfo.textContent = file.name;
+          signEl.sealInfo.title = file.name;
+          updateSignOverlay();
+          updateSignButtons();
+          setSignStatus("印章已加载", "ok");
+        } catch (err) {
+          console.error(err);
+          setSignStatus("印章读取失败：" + (err && err.message ? err.message : "未知错误"), "error");
+        }
+      }
+      signEl.sealDrop.addEventListener("click", function () { if (!busy && signFile()) signEl.sealInput.click(); });
+      signEl.sealDrop.addEventListener("keydown", function (e) {
+        if ((e.key === "Enter" || e.key === " ") && !busy && signFile()) { e.preventDefault(); signEl.sealInput.click(); }
+      });
+      signEl.sealInput.addEventListener("change", function () {
+        if (signEl.sealInput.files && signEl.sealInput.files[0]) handleSignSeal(signEl.sealInput.files[0]);
+        signEl.sealInput.value = "";
+      });
+      ["dragenter", "dragover"].forEach(function (evt) {
+        signEl.sealDrop.addEventListener(evt, function (e) { e.preventDefault(); signEl.sealDrop.classList.add("dragover"); });
+      });
+      ["dragleave", "dragend"].forEach(function (evt) {
+        signEl.sealDrop.addEventListener(evt, function () { signEl.sealDrop.classList.remove("dragover"); });
+      });
+      signEl.sealDrop.addEventListener("drop", function (e) {
+        e.preventDefault();
+        signEl.sealDrop.classList.remove("dragover");
+        var f = e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) handleSignSeal(f);
+      });
+
+      // ---- 预览渲染（全部页垂直堆叠；canvas 进入视口才渲染，避免大文件卡死）----
+      var signCanvasQueue = [], signCanvasBusy = false;
+      var signObserver = ("IntersectionObserver" in window) ? new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) {
+            signObserver.unobserve(en.target);
+            if (en.target._signRender) { signCanvasQueue.push(en.target._signRender); pumpSignCanvases(); }
+          }
+        });
+      }, { rootMargin: "400px" }) : null;
+      async function pumpSignCanvases() {
+        if (signCanvasBusy) return;
+        signCanvasBusy = true;
+        while (signCanvasQueue.length) {
+          var job = signCanvasQueue.shift();
+          if (job.seq !== sign.renderSeq || !job.box.isConnected) continue;
+          try {
+            await job.page.render({ canvasContext: job.canvas.getContext("2d"), viewport: job.vp }).promise;
+          } catch (err) { console.error(err); }
+          await tick();
+        }
+        signCanvasBusy = false;
+      }
+      async function renderSignPages() {
+        if (!sign.doc) return;
+        var seq = ++sign.renderSeq;
+        signEl.loading.hidden = false;
+        try {
+          signEl.pages.innerHTML = "";
+          signCanvasQueue = [];
+          if (signObserver) signObserver.disconnect();
+          var first = await sign.doc.getPage(1);
+          if (seq !== sign.renderSeq) return;
+          sign.lastWrapW = signEl.previewWrap.clientWidth;
+          var maxW = Math.max(240, Math.min(sign.lastWrapW - 44, 820));
+          var scale = maxW / first.getViewport({ scale: 1 }).width; // CSS px / pt
+          sign.scaleCss = scale;
+          sign.pxPerMm = scale * SIGN_PT_PER_MM;
+          var dpr = window.devicePixelRatio || 1;
+          for (var n = 1; n <= sign.numPages; n++) {
+            var page = await sign.doc.getPage(n);
+            if (seq !== sign.renderSeq) return;
+            var vp1 = page.getViewport({ scale: 1 });
+            var vp = page.getViewport({ scale: scale * dpr });
+            var box = document.createElement("div");
+            box.className = "sign-page-box";
+            box.dataset.page = String(n);
+            box.style.width = (vp1.width * scale) + "px";
+            box.style.height = (vp1.height * scale) + "px";
+            var canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(vp.width));
+            canvas.height = Math.max(1, Math.round(vp.height));
+            box.appendChild(canvas);
+            var seal = document.createElement("div");
+            seal.className = "sign-seal-layer";
+            seal.hidden = true;
+            var im = document.createElement("img");
+            im.alt = "印章";
+            seal.appendChild(im);
+            box.appendChild(seal);
+            var tools = document.createElement("div");
+            tools.className = "sign-page-tools";
+            var toggle = document.createElement("label");
+            toggle.className = "sign-page-toggle";
+            var cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.checked = sign.pageEnabled[n] !== false;
+            (function (pageNum, checkbox) {
+              checkbox.addEventListener("change", function () {
+                sign.pageEnabled[pageNum] = checkbox.checked;
+                syncSignAllPagesCheckbox();
+                updateSignOverlay();
+              });
+            })(n, cb);
+            var sp = document.createElement("span");
+            sp.textContent = "本页盖章";
+            toggle.appendChild(cb); toggle.appendChild(sp);
+            tools.appendChild(toggle);
+            box.appendChild(tools);
+            signEl.pages.appendChild(box);
+            box._signRender = { box: box, page: page, vp: vp, canvas: canvas, seq: seq };
+            if (signObserver) signObserver.observe(box);
+            else { signCanvasQueue.push(box._signRender); pumpSignCanvases(); }
+            updateSignOverlayFor(n, seal, im, box);
+            bindSignSealDrag(seal, box, n);
+          }
+          signEl.pageLabel.textContent = sign.numPages + " 页";
+          signEl.stage.hidden = false;
+          signEl.emptyState.hidden = true;
+          syncSignPageToolsMode();
+          if (sign.mode === "stamp") syncSignAllPagesCheckbox();
+        } catch (err) {
+          console.error(err);
+          if (seq === sign.renderSeq) setSignStatus("预览渲染失败：" + (err && err.message ? err.message : "未知错误"), "error");
+        } finally {
+          if (seq === sign.renderSeq) signEl.loading.hidden = true;
+        }
+      }
+      function updateSignOverlay() {
+        signEl.pages.querySelectorAll(".sign-page-box").forEach(function (box) {
+          var n = parseInt(box.dataset.page, 10) || 1;
+          updateSignOverlayFor(n, box.querySelector(".sign-seal-layer"), box.querySelector(".sign-seal-layer img"), box);
+        });
+      }
+      function syncSignPageToggles() {
+        signEl.pages.querySelectorAll(".sign-page-box").forEach(function (box) {
+          var n = parseInt(box.dataset.page, 10) || 1;
+          var cb = box.querySelector(".sign-page-tools input[type=checkbox]");
+          if (cb) cb.checked = sign.pageEnabled[n] !== false;
+        });
+      }
+      function syncSignAllPagesCheckbox() {
+        if (!sign.numPages) return;
+        var allOn = true;
+        for (var i = 1; i <= sign.numPages; i++) {
+          if (sign.pageEnabled[i] === false) { allOn = false; break; }
+        }
+        signEl.allPages.checked = allOn;
+        sign.params.allPages = allOn;
+        signEl.rangeWrap.hidden = allOn;
+        updateSignRangeHint();
+      }
+      function syncSignPageToolsMode() {
+        var show = sign.mode === "stamp";
+        signEl.pages.querySelectorAll(".sign-page-tools").forEach(function (t) { t.style.display = show ? "" : "none"; });
+      }
+      function updateSignOverlayFor(pageNum, sealEl, imgEl, box) {
+        if (!sign.sealLoaded || !sign.doc) { sealEl.hidden = true; return; }
+        var cssW = box.clientWidth, cssH = box.clientHeight;
+        var pxPerMm = sign.pxPerMm, p = sign.params;
+        var fullW = p.sealWidthMm * pxPerMm;
+        var fullH = fullW * sign.sealAspect;
+        if (sign.mode === "stamp") {
+          if (sign.pageEnabled[pageNum] === false) { sealEl.hidden = true; return; }
+          var pos = sign.pagePos[pageNum] || { x: p.posX, y: p.posY };
+          imgEl.style.position = "static";
+          imgEl.style.left = ""; imgEl.style.top = "";
+          imgEl.src = sign.sealImg.src;
+          imgEl.style.width = "100%"; imgEl.style.height = "100%";
+          sealEl.className = "sign-seal-layer is-draggable";
+          sealEl.hidden = false;
+          sealEl.style.width = fullW + "px";
+          sealEl.style.height = fullH + "px";
+          sealEl.style.left = (pos.x * cssW) + "px";
+          sealEl.style.top = (pos.y * cssH) + "px";
+          sealEl.style.transform = "translate(-50%,-50%) rotate(" + (-p.rotation) + "deg)";
+          sealEl.style.opacity = p.opacity;
+          sealEl.style.overflow = "visible";
+          return;
+        }
+        // 骑缝章：每页显示切片，中心坐标与导出共用同一套计算（预览 Y 轴镜像）
+        var range = getSignRange();
+        if (!(pageNum >= range.start && pageNum <= range.end && range.count > 0)) { sealEl.hidden = true; return; }
+        var index = pageNum - range.start;
+        var sliceW = fullW / range.count;
+        var centerX = signSliceCenterX(p.binding, cssW, p.rideOffsetMm * pxPerMm, sliceW);
+        var centerY = cssH - signCenterY(p.vert, cssH, p.vertOffsetMm * pxPerMm, fullH);
+        imgEl.src = sign.sealImg.src;
+        imgEl.style.width = fullW + "px";
+        imgEl.style.height = fullH + "px";
+        imgEl.style.left = (-index * sliceW) + "px";
+        imgEl.style.top = "0";
+        imgEl.style.position = "absolute";
+        sealEl.className = "sign-seal-layer seal-slice";
+        sealEl.hidden = false;
+        sealEl.style.width = sliceW + "px";
+        sealEl.style.height = fullH + "px";
+        sealEl.style.left = centerX + "px";
+        sealEl.style.top = centerY + "px";
+        sealEl.style.transform = "translate(-50%,-50%) rotate(" + (-p.rotation) + "deg)";
+        sealEl.style.opacity = p.opacity;
+        sealEl.style.overflow = "hidden";
+      }
+      // 普通盖章：在任意页上拖动印章，只调整该页位置
+      function bindSignSealDrag(sealEl, box, pageNum) {
+        sealEl.addEventListener("pointerdown", function (e) {
+          if (sign.mode !== "stamp" || !sign.sealLoaded || busy) return;
+          e.preventDefault();
+          sealEl._dragging = true;
+          try { sealEl.setPointerCapture(e.pointerId); } catch (err) { void err; }
+        });
+        sealEl.addEventListener("pointermove", function (e) {
+          if (!sealEl._dragging) return;
+          var rect = box.getBoundingClientRect();
+          sign.pagePos[pageNum] = {
+            x: signClamp((e.clientX - rect.left) / rect.width, 0, 1),
+            y: signClamp((e.clientY - rect.top) / rect.height, 0, 1)
+          };
+          updateSignOverlay();
+        });
+        sealEl.addEventListener("pointerup", function (e) {
+          sealEl._dragging = false;
+          try { sealEl.releasePointerCapture(e.pointerId); } catch (err) { void err; }
+        });
+        sealEl.addEventListener("pointercancel", function () { sealEl._dragging = false; });
+      }
+      function updateSignPosGridActive() {
+        signEl.posGrid.querySelectorAll("button").forEach(function (b) {
+          var match = Math.abs(parseFloat(b.dataset.x) - sign.params.posX) < 0.01 &&
+                      Math.abs(parseFloat(b.dataset.y) - sign.params.posY) < 0.01;
+          b.classList.toggle("is-active", match);
+        });
+      }
+
+      // ---- 参数绑定 ----
+      function syncSignRangeFill(input) {
+        var min = parseFloat(input.min), max = parseFloat(input.max), val = parseFloat(input.value);
+        var pct = ((val - min) / (max - min)) * 100;
+        input.style.background = "linear-gradient(90deg, var(--wb-accent, #2563eb) 0%, var(--wb-accent, #2563eb) " +
+          pct + "%, var(--wb-border, #d5dbe6) " + pct + "%, var(--wb-border, #d5dbe6) 100%)";
+      }
+      function bindSignSlider(input, valEl, apply, format) {
+        input.addEventListener("input", function () {
+          apply(parseFloat(input.value));
+          valEl.textContent = format(input.value);
+          syncSignRangeFill(input);
+          updateSignOverlay();
+        });
+      }
+      bindSignSlider(signEl.sealWidth, signEl.sealWidthVal,
+        function (v) { sign.params.sealWidthMm = v; }, function (v) { return v + " mm"; });
+      bindSignSlider(signEl.opacity, signEl.opacityVal,
+        function (v) { sign.params.opacity = v; }, function (v) { return Math.round(parseFloat(v) * 100) + "%"; });
+      bindSignSlider(signEl.rotation, signEl.rotationVal,
+        function (v) { sign.params.rotation = parseInt(v, 10); }, function (v) { return v + "°"; });
+      bindSignSlider(signEl.vertOffset, signEl.vertOffsetVal,
+        function (v) { sign.params.vertOffsetMm = v; }, function (v) { return v + " mm"; });
+      bindSignSlider(signEl.rideOffset, signEl.rideOffsetVal,
+        function (v) { sign.params.rideOffsetMm = v; }, function (v) { return v + " mm"; });
+
+      signEl.modeTabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          sign.mode = tab.dataset.mode;
+          signEl.modeTabs.forEach(function (t) {
+            var on = t === tab;
+            t.classList.toggle("is-active", on);
+            t.setAttribute("aria-selected", on ? "true" : "false");
+          });
+          signEl.ridingParams.hidden = sign.mode !== "riding";
+          signEl.stampParams.hidden = sign.mode !== "stamp";
+          signEl.modeChip.textContent = sign.mode === "riding" ? "骑缝章预览" : "普通盖章预览";
+          syncSignPageToolsMode();
+          updateSignOverlay();
+        });
+      });
+      function bindSignSegmented(group, apply) {
+        document.querySelectorAll('[data-sign-group="' + group + '"] .sign-seg').forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            apply(btn);
+            btn.parentElement.querySelectorAll(".sign-seg").forEach(function (b) { b.classList.toggle("is-active", b === btn); });
+            updateSignOverlay();
+          });
+        });
+      }
+      bindSignSegmented("binding", function (btn) { sign.params.binding = btn.dataset.bind; });
+      bindSignSegmented("vert", function (btn) { sign.params.vert = btn.dataset.vert; });
+      // 印章类型 → 默认宽度：普通章 40mm、法人章 20mm，仍可拖宽度滑块微调
+      bindSignSegmented("preset", function (btn) {
+        signEl.sealWidth.value = btn.dataset.mm;
+        signEl.sealWidth.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      // 快速定位：作用于所有已开启盖章的页
+      signEl.posGrid.querySelectorAll("button").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          sign.params.posX = parseFloat(btn.dataset.x);
+          sign.params.posY = parseFloat(btn.dataset.y);
+          for (var i = 1; i <= sign.numPages; i++) {
+            if (sign.pageEnabled[i] !== false) sign.pagePos[i] = { x: sign.params.posX, y: sign.params.posY };
+          }
+          updateSignPosGridActive();
+          updateSignOverlay();
+        });
+      });
+      // 范围（普通模式下作为快捷逐页勾选）
+      function applySignRangeToPages() {
+        if (sign.mode !== "stamp" || !sign.numPages) return;
+        var r = signPageRange(false, sign.params.startPage, sign.params.endPage, sign.numPages);
+        for (var i = 1; i <= sign.numPages; i++) sign.pageEnabled[i] = (i >= r.start && i <= r.end);
+        syncSignPageToggles();
+        syncSignAllPagesCheckbox();
+        updateSignOverlay();
+      }
+      signEl.allPages.addEventListener("change", function () {
+        sign.params.allPages = signEl.allPages.checked;
+        signEl.rangeWrap.hidden = signEl.allPages.checked;
+        if (sign.mode === "stamp" && sign.numPages) {
+          if (signEl.allPages.checked) {
+            for (var i = 1; i <= sign.numPages; i++) sign.pageEnabled[i] = true;
+            syncSignPageToggles();
+          }
+          updateSignOverlay();
+        } else if (sign.mode === "riding") {
+          updateSignOverlay();
+        }
+        updateSignRangeHint();
+      });
+      signEl.startPage.addEventListener("input", function () {
+        sign.params.startPage = parseInt(signEl.startPage.value, 10) || 1;
+        applySignRangeToPages();
+        updateSignRangeHint();
+        if (sign.mode === "riding") updateSignOverlay();
+      });
+      signEl.endPage.addEventListener("input", function () {
+        sign.params.endPage = parseInt(signEl.endPage.value, 10) || 1;
+        applySignRangeToPages();
+        updateSignRangeHint();
+        if (sign.mode === "riding") updateSignOverlay();
+      });
+      // 窗口宽度明显变化时按新宽度重绘预览
+      var signResizeTimer = null;
+      window.addEventListener("resize", function () {
+        if (!sign.doc) return;
+        if (Math.abs(signEl.previewWrap.clientWidth - sign.lastWrapW) <= 24) return;
+        clearTimeout(signResizeTimer);
+        signResizeTimer = setTimeout(function () { renderSignPages(); }, 200);
+      });
+
+      // ---- 生成盖章后 PDF ----
+      function drawSignImageRotated(page, embedded, opt) {
+        var origin = signRotatedOrigin(opt.cx, opt.cy, opt.w, opt.h, opt.rotDeg);
+        page.drawImage(embedded, {
+          x: origin.x, y: origin.y, width: opt.w, height: opt.h,
+          rotate: PDFLib.degrees(opt.rotDeg), opacity: opt.opacity
+        });
+      }
+      function makeSignSlicePng(img, index, total) {
+        return new Promise(function (resolve, reject) {
+          var imgW = img.naturalWidth || img.width;
+          var imgH = img.naturalHeight || img.height;
+          var sw = imgW / total, sx = index * sw;
+          var canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.ceil(sw));
+          canvas.height = imgH;
+          var ctx = canvas.getContext("2d");
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, sx, 0, sw, imgH, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob(function (blob) {
+            if (!blob) { reject(new Error("切片生成失败")); return; }
+            blob.arrayBuffer().then(function (buf) { resolve(new Uint8Array(buf)); }).catch(reject);
+          }, "image/png");
+        });
+      }
+      async function signGenerate() {
+        var f = signFile();
+        if (busy || !f || !sign.sealLoaded) return;
+        // 快照参数，生成途中改动不影响本次导出
+        var mode = sign.mode;
+        var p = Object.assign({}, sign.params);
+        var pageEnabled = Object.assign({}, sign.pageEnabled);
+        var pagePos = {};
+        Object.keys(sign.pagePos).forEach(function (k) { pagePos[k] = Object.assign({}, sign.pagePos[k]); });
+        var sealImg = sign.sealImg, sealPngBytes = sign.sealPngBytes, sealAspect = sign.sealAspect;
+        setBusy(true);
+        setSignStatus("正在生成 PDF…");
+        try {
+          var srcDoc = await PDFLib.PDFDocument.load(f.bytes.slice());
+          var pdfPages = srcDoc.getPages();
+          var totalPages = pdfPages.length;
+          var fullWpt = p.sealWidthMm * SIGN_PT_PER_MM;
+          var fullHpt = fullWpt * sealAspect;
+          if (mode === "stamp") {
+            var embedded = await srcDoc.embedPng(sealPngBytes);
+            for (var i = 1; i <= totalPages; i++) {
+              setProgress(i - 1, totalPages);
+              if (pageEnabled[i] === false) continue;
+              var pos = pagePos[i] || { x: p.posX, y: p.posY };
+              var page = pdfPages[i - 1];
+              var size = page.getSize();
+              var c = signStampCenter(pos.x, pos.y, size.width, size.height);
+              drawSignImageRotated(page, embedded, {
+                cx: c.cx, cy: c.cy, w: fullWpt, h: fullHpt, rotDeg: p.rotation, opacity: p.opacity
+              });
+            }
+          } else {
+            var range = signPageRange(p.allPages, p.startPage, p.endPage, totalPages);
+            var slices = [];
+            for (var k = 0; k < range.count; k++) {
+              setProgress(k, range.count * 2);
+              slices.push(await srcDoc.embedPng(await makeSignSlicePng(sealImg, k, range.count)));
+            }
+            var sliceWpt = fullWpt / range.count;
+            for (var j = 0; j < range.count; j++) {
+              setProgress(range.count + j, range.count * 2);
+              var pg = pdfPages[range.start + j - 1];
+              var sz = pg.getSize();
+              drawSignImageRotated(pg, slices[j], {
+                cx: signSliceCenterX(p.binding, sz.width, p.rideOffsetMm * SIGN_PT_PER_MM, sliceWpt),
+                cy: signCenterY(p.vert, sz.height, p.vertOffsetMm * SIGN_PT_PER_MM, fullHpt),
+                w: sliceWpt, h: fullHpt, rotDeg: p.rotation, opacity: p.opacity
+              });
+            }
+          }
+          var outBytes = await srcDoc.save();
+          downloadBlob(new Blob([outBytes], { type: "application/pdf" }),
+            f.base + (mode === "stamp" ? "-盖章.pdf" : "-骑缝章.pdf"));
+          setProgress(1, 1);
+          setSignStatus(mode === "stamp" ? "已生成并下载。" : "已生成并下载，请检查骑缝是否连续。", "ok");
+          setStatus("签章完成，已下载盖章后的 PDF（" + formatSize(outBytes.length) + "）。");
+        } catch (err) {
+          console.error(err);
+          setSignStatus("生成失败：" + (err && err.message ? err.message : "未知错误"), "error");
+        } finally {
+          setBusy(false);
+        }
+      }
+      signEl.generateBtn.addEventListener("click", signGenerate);
+
+      // 签章区初始化（滑块填充/数值/快速定位高亮/范围提示/按钮状态）
+      [signEl.sealWidth, signEl.opacity, signEl.rotation, signEl.vertOffset, signEl.rideOffset].forEach(syncSignRangeFill);
+      signEl.sealWidthVal.textContent = signEl.sealWidth.value + " mm";
+      signEl.opacityVal.textContent = Math.round(parseFloat(signEl.opacity.value) * 100) + "%";
+      signEl.rotationVal.textContent = signEl.rotation.value + "°";
+      signEl.vertOffsetVal.textContent = signEl.vertOffset.value + " mm";
+      signEl.rideOffsetVal.textContent = signEl.rideOffset.value + " mm";
+      updateSignPosGridActive();
+      updateSignRangeHint();
+      updateSignButtons();
 
       renderFiles();
       renderPages();

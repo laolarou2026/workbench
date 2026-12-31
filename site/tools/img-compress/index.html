@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>图片压缩 · 压到指定大小</title>
+  <title>图片转换压缩</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="../../assets/theme.css" />
   <script src="../../assets/theme.js" defer></script>
@@ -26,6 +26,17 @@
       padding: 26px; text-align: center; cursor: pointer; opacity: .85; transition: .15s;
     }
     .drop:hover, .drop.drag { border-color: var(--wb-accent, #2563eb); opacity: 1; }
+    .tabs {
+      display: inline-flex; gap: 4px; margin: 18px 0 2px; padding: 4px;
+      border: 1px solid var(--wb-border, #d5dbe6); border-radius: 12px;
+      background: var(--wb-surface, #fff);
+    }
+    .tabs button {
+      border: 0; background: transparent; color: var(--wb-text, #1b1d21);
+      border-radius: 9px; padding: 8px 18px; font-size: 14px; cursor: pointer;
+    }
+    .tabs button.on { background: var(--wb-accent, #2563eb); color: #fff; }
+    .tabs button:disabled { opacity: .5; cursor: not-allowed; }
     .opts { display: flex; flex-wrap: wrap; gap: 14px 18px; margin: 16px 0 8px; align-items: center; }
     .opts label { font-size: 13px; display: flex; align-items: center; gap: 8px; }
     .opts select, .opts input {
@@ -33,6 +44,7 @@
       border: 1px solid var(--wb-border, #d5dbe6); border-radius: 9px; padding: 8px 10px; font-size: 14px;
     }
     .opts input[type=number] { width: 96px; }
+    #qualityVal { min-width: 34px; display: inline-block; }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .chip {
       border: 1px solid var(--wb-border, #d5dbe6); background: var(--wb-surface, #fff);
@@ -73,68 +85,721 @@
     .empty { opacity: .5; font-size: 13px; padding: 8px 0; }
     .progress { height: 6px; border-radius: 999px; background: var(--wb-border, #d5dbe6); overflow: hidden; margin: 12px 0 0; display: none; }
     .progress > div { height: 100%; width: 0; background: var(--wb-accent, #2563eb); transition: width .2s; }
+    .item.selected { outline: 2px solid var(--wb-accent, #2563eb); outline-offset: -2px; }
+    .exif-box {
+      border: 1px solid var(--wb-border, #d5dbe6); border-radius: 12px;
+      background: var(--wb-surface, #fff); padding: 14px 16px; margin: 10px 0;
+    }
+    .exif-box h2 { font-size: 15px; margin: 0 0 10px; }
+    .exif-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+    .exif-table th {
+      text-align: left; font-weight: 600; opacity: .65; white-space: nowrap;
+      padding: 5px 14px 5px 0; vertical-align: top; width: 110px;
+    }
+    .exif-table td { padding: 5px 0; word-break: break-all; }
+    .exif-table a { color: var(--wb-accent, #2563eb); }
+    .exif-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px 14px; }
+    .exif-form label { font-size: 13px; display: flex; flex-direction: column; gap: 5px; }
+    .exif-form input {
+      background: var(--wb-bg, #f2f5fa); color: var(--wb-text, #1b1d21);
+      border: 1px solid var(--wb-border, #d5dbe6); border-radius: 9px; padding: 8px 10px; font-size: 14px;
+    }
+    .exif-check { font-size: 13px; display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+    .verify { font-size: 13px; margin: 10px 0 0; line-height: 1.6; }
+    .verify.ok { color: #178a4c; }
+    .verify.err { color: #c0392b; }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <h1>图片压缩 · 压到指定大小</h1>
-    <p class="sub">把作业照片压到学校系统要求的大小以内：先尽量保清晰度降质量，还不够再逐步缩小尺寸。全部在本机浏览器处理，不上传。</p>
+    <h1>图片转换压缩</h1>
+    <p class="sub">同一批图片，三种处理：压到指定大小以内、批量转换格式，或查看 / 去除 / 编辑 EXIF 信息。添加一次，切换页签不丢图片和各自的设置。全部在本机浏览器处理，不上传。</p>
 
     <div class="drop" id="drop">点击选择图片，或把多张图片拖到这里，也可直接 Ctrl+V 粘贴图片（支持多选）
       <input type="file" id="file" accept="image/*" multiple hidden />
     </div>
 
-    <div class="opts">
-      <span style="font-size:13px;">目标大小</span>
-      <div class="chips" id="chips">
-        <button type="button" class="chip" data-kb="200">200KB</button>
-        <button type="button" class="chip on" data-kb="500">500KB</button>
-        <button type="button" class="chip" data-kb="1024">1MB</button>
-        <button type="button" class="chip" data-kb="2048">2MB</button>
-      </div>
-      <label>自定义
-        <input type="number" id="targetVal" value="500" min="10" step="10" />
-        <select id="targetUnit">
-          <option value="KB" selected>KB</option>
-          <option value="MB">MB</option>
-        </select>
-      </label>
-      <label>输出格式
-        <select id="fmt">
-          <option value="jpg" selected>JPG</option>
-          <option value="webp">WebP（通常更小）</option>
-        </select>
-      </label>
+    <div class="tabs" role="tablist" aria-label="处理方式">
+      <button type="button" role="tab" id="tabCompress" aria-selected="true">压缩到指定大小</button>
+      <button type="button" role="tab" id="tabConvert" aria-selected="false">格式转换</button>
+      <button type="button" role="tab" id="tabExif" aria-selected="false">EXIF 信息</button>
     </div>
-    <p class="hint">只提供 JPG / WebP：PNG 是无损格式，压不到指定大小。透明图转 JPG 时透明处会填白底。原图已小于目标时不重压，直接保留原文件（格式不一致时才转换）。</p>
 
+    <!-- 压缩设置 -->
+    <section id="panelCompress">
+      <div class="opts">
+        <span style="font-size:13px;">目标大小</span>
+        <div class="chips" id="chips">
+          <button type="button" class="chip" data-kb="200">200KB</button>
+          <button type="button" class="chip on" data-kb="500">500KB</button>
+          <button type="button" class="chip" data-kb="1024">1MB</button>
+          <button type="button" class="chip" data-kb="2048">2MB</button>
+        </div>
+        <label>自定义
+          <input type="number" id="targetVal" value="500" min="10" step="10" />
+          <select id="targetUnit">
+            <option value="KB" selected>KB</option>
+            <option value="MB">MB</option>
+          </select>
+        </label>
+        <label>输出格式
+          <select id="fmt">
+            <option value="jpg" selected>JPG</option>
+            <option value="webp">WebP（通常更小）</option>
+          </select>
+        </label>
+      </div>
+      <p class="hint">把作业照片压到学校系统要求的大小以内：先尽量保清晰度降质量，还不够再逐步缩小尺寸。只提供 JPG / WebP：PNG 是无损格式，压不到指定大小。透明图转 JPG 时透明处会填白底。原图已小于目标时不重压，直接保留原文件（格式不一致时才转换）。经压缩 / 转换重新编码导出的图片天然不带 EXIF（已达标未处理而保留原文件的除外）。</p>
+    </section>
+
+    <!-- 格式转换设置 -->
+    <section id="panelConvert" hidden>
+      <div class="opts">
+        <label>目标格式
+          <select id="cvFmt">
+            <option value="png" selected>PNG</option>
+            <option value="jpg">JPG</option>
+            <option value="jpeg">JPEG</option>
+            <option value="webp">WebP</option>
+            <option value="ico">ICO</option>
+            <option value="svg">SVG</option>
+          </select>
+        </label>
+        <label>质量 <input type="range" id="quality" min="0.1" max="1" step="0.05" value="0.92" /><span id="qualityVal">0.92</span></label>
+        <label>最长边(px) <input type="number" id="maxEdge" value="0" min="0" step="10" /></label>
+      </div>
+      <p class="hint">把图片批量转换为 PNG / JPG / JPEG / WebP / ICO / SVG。质量仅对 JPG / JPEG / WebP 生效；ICO 最大 256px；SVG 为位图嵌入（非矢量描摹）。最长边填 0 表示保持原尺寸。打包 ZIP 时会先转换尚未转换的图片。转换导出的图片天然不带 EXIF。</p>
+    </section>
+
+    <!-- EXIF 设置与编辑 -->
+    <section id="panelExif" hidden>
+      <p class="hint" style="margin-top:14px;">在下方列表点「查看 EXIF」选中一张图。分享照片前建议去除 EXIF，尤其是 GPS 位置，以免泄露拍摄地点。本页签是无损直改文件元数据：去除 / 编辑都不重编码、不改变画面；经「压缩 / 格式转换」重新编码导出的图天然不带 EXIF。JPEG 可查看、去除、编辑写入；PNG 可查看（eXIf / 文本块）、去除、写入 eXIf；WebP 可查看、去除，暂不支持写入；HEIC 等其他格式不支持。</p>
+      <div class="exif-box">
+        <h2 id="exifTitle">EXIF 信息</h2>
+        <div id="exifView"><p class="empty" style="margin:0;">先添加图片，再点卡片上的「查看 EXIF」。</p></div>
+      </div>
+      <div class="exif-box">
+        <h2>编辑 EXIF（空字段不写；GPS 经纬度都填才写，都清空则不写）</h2>
+        <div class="exif-form">
+          <label>拍摄时间 <input type="datetime-local" id="exDateTime" step="1" /></label>
+          <label>相机品牌 Make <input type="text" id="exMake" placeholder="如 Apple / Canon" /></label>
+          <label>相机型号 Model <input type="text" id="exModel" placeholder="如 iPhone 15 Pro" /></label>
+          <label>作者 Artist <input type="text" id="exArtist" /></label>
+          <label>版权 Copyright <input type="text" id="exCopyright" /></label>
+          <label>图片说明 <input type="text" id="exDescription" /></label>
+          <label>软件 Software <input type="text" id="exSoftware" /></label>
+          <label>GPS 纬度（-90 ~ 90） <input type="number" id="exLat" step="any" placeholder="如 39.9042" /></label>
+          <label>GPS 经度（-180 ~ 180） <input type="number" id="exLon" step="any" placeholder="如 116.4074" /></label>
+        </div>
+        <label class="exif-check"><input type="checkbox" id="exStripOther" /> 去除时同时去除其他元数据段（JPEG 的 APPn / 注释，含 ICC 色彩配置，可能影响色彩显示）</label>
+        <p class="hint" style="margin:10px 0 0;">保存编辑会以表单字段重新生成 EXIF，并移除旧 XMP / PNG 文本块等元数据以免残留；原图的光圈、快门、ISO、焦距、镜头等拍摄参数会尽量保留。「应用到全部」时表单字段覆盖全部图片，空字段表示该项不写（即清除）。原图文件本身不会被修改，导出的是新文件。</p>
+        <p class="verify" id="exifVerify"></p>
+      </div>
+    </section>
+
+    <!-- 共用图片列表 -->
     <div class="list" id="list"></div>
     <p class="empty" id="empty">还没有图片，请先添加。</p>
 
-    <div class="actions">
+    <div class="actions" id="actionsCompress">
       <button class="btn" id="gen" disabled>全部压缩</button>
       <button class="btn ghost" id="zipBtn" disabled>打包 ZIP 下载</button>
       <button class="btn ghost" id="clearBtn" disabled>清空</button>
-      <span class="status" id="status"></span>
     </div>
+    <div class="actions" id="actionsConvert" hidden>
+      <button class="btn" id="cvGen" disabled>转换并下载</button>
+      <button class="btn ghost" id="cvZipBtn" disabled>打包 ZIP 下载</button>
+      <button class="btn ghost" id="cvClearBtn" disabled>清空</button>
+    </div>
+    <div class="actions" id="actionsExif" hidden>
+      <button class="btn" id="exStripBtn" disabled>去除 EXIF 并下载</button>
+      <button class="btn ghost" id="exStripAllBtn" disabled>批量去除全部 · ZIP</button>
+      <button class="btn" id="exSaveBtn" disabled>保存编辑并下载</button>
+      <button class="btn ghost" id="exApplyAllBtn" disabled>应用到全部 · ZIP</button>
+      <button class="btn ghost" id="exClearBtn" disabled>清空</button>
+    </div>
+    <p class="status" id="status" style="margin:12px 0 0;"></p>
     <div class="progress" id="progress"><div id="progressBar"></div></div>
   </div>
 
+  <script src="../../assets/common.js"></script>
   <script>
     (function () {
       "use strict";
-      var FORMATS = {
+      var COMPRESS_FORMATS = {
         jpg: { ext: "jpg", mime: "image/jpeg" },
         webp: { ext: "webp", mime: "image/webp" }
       };
       var MIN_QUALITY = 0.35, MAX_QUALITY = 0.95, MIN_LONG_EDGE = 640;
 
-      var items = [], seq = 0, busy = false;
+      /* CONVERT-CORE-START */
+      var CONVERT_FORMATS = {
+        png: { label: "PNG", ext: "png", mime: "image/png", lossy: false },
+        jpg: { label: "JPG", ext: "jpg", mime: "image/jpeg", lossy: true },
+        jpeg: { label: "JPEG", ext: "jpeg", mime: "image/jpeg", lossy: true },
+        webp: { label: "WebP", ext: "webp", mime: "image/webp", lossy: true },
+        ico: { label: "ICO", ext: "ico", mime: "image/x-icon", lossy: false },
+        svg: { label: "SVG", ext: "svg", mime: "image/svg+xml", lossy: false }
+      };
+      // 纯函数：把 PNG 字节包装成单图 ICO（PNG-in-ICO）。w/h 为图标实际像素尺寸，
+      // 256 在 ICO 头里记为 0。
+      function makeIcoBytes(pngBuf, w, h) {
+        var buf = new ArrayBuffer(22 + pngBuf.length);
+        var dv = new DataView(buf);
+        dv.setUint16(0, 0, true);                    // reserved
+        dv.setUint16(2, 1, true);                     // type: 1 = icon
+        dv.setUint16(4, 1, true);                     // count
+        dv.setUint8(6, w >= 256 ? 0 : w);             // width (0 => 256)
+        dv.setUint8(7, h >= 256 ? 0 : h);             // height
+        dv.setUint8(8, 0);                            // color count
+        dv.setUint8(9, 0);                            // reserved
+        dv.setUint16(10, 1, true);                    // planes
+        dv.setUint16(12, 32, true);                   // bit count
+        dv.setUint32(14, pngBuf.length, true);        // size of image data
+        dv.setUint32(18, 22, true);                   // offset of image data
+        new Uint8Array(buf).set(pngBuf, 22);
+        return new Uint8Array(buf);
+      }
+      // 纯函数：位图 data URL 嵌入 SVG（非矢量描摹）。
+      function makeSvgString(dataUrl, w, h) {
+        return '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h +
+          '" viewBox="0 0 ' + w + ' ' + h + '"><image width="' + w + '" height="' + h +
+          '" href="' + dataUrl + '"/></svg>';
+      }
+      /* CONVERT-CORE-END */
+
+      /* EXIF-CORE-START */
+      // EXIF 纯函数（不依赖 DOM，便于抽出测试）：JPEG APP1 / PNG eXIf / WebP EXIF
+      // 解析、元数据剥离、TIFF 构造写入。全部无损直改文件字节，不重编码图像。
+      var EXIF_TYPE_SIZES = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8 };
+      var exifCrcTable = null;
+      function exifCrc32(data) {
+        if (!exifCrcTable) {
+          exifCrcTable = new Uint32Array(256);
+          for (var i = 0; i < 256; i++) {
+            var c = i;
+            for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+            exifCrcTable[i] = c >>> 0;
+          }
+        }
+        var crc = 0xffffffff;
+        for (var j = 0; j < data.length; j++) crc = exifCrcTable[(crc ^ data[j]) & 0xff] ^ (crc >>> 8);
+        return (crc ^ 0xffffffff) >>> 0;
+      }
+      function bytesMatch(bytes, off, arr) {
+        if (off + arr.length > bytes.length) return false;
+        for (var i = 0; i < arr.length; i++) if (bytes[off + i] !== arr[i]) return false;
+        return true;
+      }
+      function asciiOf(bytes, off, len) {
+        var s = "";
+        for (var i = 0; i < len && off + i < bytes.length; i++) s += String.fromCharCode(bytes[off + i]);
+        return s;
+      }
+      function decodeExifText(bytes) {
+        var end = bytes.length;
+        while (end > 0 && bytes[end - 1] === 0) end--;
+        try { return new TextDecoder("utf-8").decode(bytes.subarray(0, end)); }
+        catch (e) { return asciiOf(bytes, 0, end); }
+      }
+
+      // 解析 TIFF（base 为 TIFF 头在 bytes 中的偏移）。返回字段对象，畸形数据返回 null。
+      function parseTiff(bytes, base) {
+        if (base + 8 > bytes.length) return null;
+        var le;
+        if (bytes[base] === 0x49 && bytes[base + 1] === 0x49) le = true;
+        else if (bytes[base] === 0x4d && bytes[base + 1] === 0x4d) le = false;
+        else return null;
+        var dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        function u16(off) { return base + off + 2 <= bytes.length ? dv.getUint16(base + off, le) : 0; }
+        function u32(off) { return base + off + 4 <= bytes.length ? dv.getUint32(base + off, le) : 0; }
+        if (u16(2) !== 42) return null;
+
+        function decodeValue(type, count, fieldOff) {
+          var size = (EXIF_TYPE_SIZES[type] || 1) * count;
+          var dataOff = size <= 4 ? fieldOff : u32(fieldOff);
+          if (base + dataOff + size > bytes.length) return null;
+          var abs = base + dataOff, i, out = [];
+          if (type === 2) return decodeExifText(bytes.subarray(abs, abs + size));
+          for (i = 0; i < count; i++) {
+            if (type === 1 || type === 6 || type === 7) out.push(bytes[abs + i]);
+            else if (type === 3) out.push(dv.getUint16(abs + i * 2, le));
+            else if (type === 8) out.push(dv.getInt16(abs + i * 2, le));
+            else if (type === 4) out.push(dv.getUint32(abs + i * 4, le));
+            else if (type === 9) out.push(dv.getInt32(abs + i * 4, le));
+            else if (type === 5) out.push([dv.getUint32(abs + i * 8, le), dv.getUint32(abs + i * 8 + 4, le)]);
+            else if (type === 10) out.push([dv.getInt32(abs + i * 8, le), dv.getInt32(abs + i * 8 + 4, le)]);
+            else if (type === 11) out.push(dv.getFloat32(abs + i * 4, le));
+            else if (type === 12) out.push(dv.getFloat64(abs + i * 8, le));
+            else out.push(bytes[abs + i]);
+          }
+          return out;
+        }
+        function readIFD(off) {
+          var map = {};
+          if (!off || base + off + 2 > bytes.length) return map;
+          var count = Math.min(u16(off), 512);
+          for (var i = 0; i < count; i++) {
+            var eOff = off + 2 + i * 12;
+            if (base + eOff + 12 > bytes.length) break;
+            var tag = u16(eOff), type = u16(eOff + 2), n = u32(eOff + 4);
+            if (!EXIF_TYPE_SIZES[type] || n > 1000000) continue;
+            map[tag] = { type: type, count: n, value: decodeValue(type, n, eOff + 8) };
+          }
+          return map;
+        }
+        function str(map, tag) {
+          var e = map[tag];
+          return e && typeof e.value === "string" && e.value.trim() ? e.value.trim() : undefined;
+        }
+        function num(map, tag) {
+          var e = map[tag];
+          if (!e || !Array.isArray(e.value) || !e.value.length) return undefined;
+          var v = e.value[0];
+          if (Array.isArray(v)) return v[1] ? v[0] / v[1] : undefined;
+          return typeof v === "number" ? v : undefined;
+        }
+        function dms(map, tag, refTag, negRef) {
+          var e = map[tag];
+          if (!e || !Array.isArray(e.value) || e.value.length < 3) return undefined;
+          var parts = e.value.slice(0, 3).map(function (p) {
+            return Array.isArray(p) ? (p[1] ? p[0] / p[1] : 0) : p;
+          });
+          var dec = parts[0] + parts[1] / 60 + parts[2] / 3600;
+          var ref = str(map, refTag);
+          if (ref && ref.charAt(0).toUpperCase() === negRef) dec = -dec;
+          return dec;
+        }
+
+        var ifd0 = readIFD(u32(4));
+        var exifPtr = num(ifd0, 0x8769), gpsPtr = num(ifd0, 0x8825);
+        var exif = exifPtr ? readIFD(exifPtr) : {};
+        var gps = gpsPtr ? readIFD(gpsPtr) : {};
+        var f = {
+          imageDescription: str(ifd0, 0x010e),
+          make: str(ifd0, 0x010f),
+          model: str(ifd0, 0x0110),
+          orientation: num(ifd0, 0x0112),
+          software: str(ifd0, 0x0131),
+          dateTime: str(ifd0, 0x0132),
+          artist: str(ifd0, 0x013b),
+          copyright: str(ifd0, 0x8298),
+          exposureTime: num(exif, 0x829a),
+          fNumber: num(exif, 0x829d),
+          iso: num(exif, 0x8827),
+          dateTimeOriginal: str(exif, 0x9003),
+          focalLength: num(exif, 0x920a),
+          pixelXDimension: num(exif, 0xa002),
+          pixelYDimension: num(exif, 0xa003),
+          lensModel: str(exif, 0xa434),
+          gpsLat: dms(gps, 0x0002, 0x0001, "S"),
+          gpsLon: dms(gps, 0x0004, 0x0003, "W"),
+          gpsAlt: num(gps, 0x0006)
+        };
+        Object.keys(f).forEach(function (k) { if (f[k] === undefined) delete f[k]; });
+        return f;
+      }
+
+      // 扫描 JPEG 段（到 SOS 为止；SOS 起为图像数据，原样保留）
+      function scanJpeg(bytes) {
+        if (!bytesMatch(bytes, 0, [0xff, 0xd8])) return null;
+        var segments = [], pos = 2;
+        while (pos + 4 <= bytes.length) {
+          if (bytes[pos] !== 0xff) break;
+          var start = pos;
+          while (pos < bytes.length && bytes[pos] === 0xff) pos++;
+          if (pos >= bytes.length) break;
+          var marker = bytes[pos]; pos++;
+          if (marker === 0xda) return { segments: segments, sosStart: start };
+          if (marker === 0xd9) return { segments: segments, sosStart: start };
+          if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) {
+            segments.push({ marker: marker, start: start, dataStart: pos, dataLen: 0, end: pos });
+            continue;
+          }
+          if (pos + 2 > bytes.length) break;
+          var len = (bytes[pos] << 8) | bytes[pos + 1];
+          if (len < 2 || pos + len > bytes.length) break;
+          segments.push({ marker: marker, start: start, dataStart: pos + 2, dataLen: len - 2, end: pos + len });
+          pos += len;
+        }
+        return { segments: segments, sosStart: bytes.length };
+      }
+      function jpegSegKind(bytes, seg) {
+        if (seg.marker === 0xe1 && seg.dataLen >= 6 && asciiOf(bytes, seg.dataStart, 6) === "Exif\0\0") return "exif";
+        if (seg.marker === 0xe1 && asciiOf(bytes, seg.dataStart, Math.min(29, seg.dataLen)).indexOf("http://ns.adobe.com/xap/1.0/") === 0) return "xmp";
+        if (seg.marker >= 0xe0 && seg.marker <= 0xef) return "app" + (seg.marker - 0xe0);
+        if (seg.marker === 0xfe) return "comment";
+        return "other";
+      }
+      function parsePngChunks(bytes) {
+        if (!bytesMatch(bytes, 0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return null;
+        var dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        var chunks = [], pos = 8;
+        while (pos + 12 <= bytes.length) {
+          var len = dv.getUint32(pos, false);
+          if (pos + 12 + len > bytes.length) break;
+          chunks.push({
+            type: asciiOf(bytes, pos + 4, 4), start: pos,
+            dataStart: pos + 8, dataLen: len, end: pos + 12 + len
+          });
+          pos += 12 + len;
+        }
+        return chunks;
+      }
+      function parseWebpChunks(bytes) {
+        if (!bytesMatch(bytes, 0, [0x52, 0x49, 0x46, 0x46]) || asciiOf(bytes, 8, 4) !== "WEBP") return null;
+        var dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        var chunks = [], pos = 12;
+        while (pos + 8 <= bytes.length) {
+          var len = dv.getUint32(pos + 4, true);
+          if (pos + 8 + len > bytes.length) break;
+          chunks.push({
+            type: asciiOf(bytes, pos, 4), start: pos,
+            dataStart: pos + 8, dataLen: len, end: pos + 8 + len + (len % 2)
+          });
+          pos += 8 + len + (len % 2);
+        }
+        return chunks;
+      }
+
+      // 解析任意支持格式的 EXIF/元数据。返回 {format, hasExif, hasXmp, width, height, textChunks, fields}
+      function parseExif(bytes) {
+        var result = { format: "unknown", hasExif: false, hasXmp: false, textChunks: [], fields: {} };
+        var jpg = scanJpeg(bytes);
+        if (jpg) {
+          result.format = "jpeg";
+          jpg.segments.forEach(function (seg) {
+            var kind = jpegSegKind(bytes, seg);
+            if (kind === "exif") {
+              var f = parseTiff(bytes, seg.dataStart + 6);
+              if (f) { result.hasExif = true; result.fields = f; }
+            } else if (kind === "xmp") result.hasXmp = true;
+            if ([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf].indexOf(seg.marker) >= 0 && seg.dataLen >= 5) {
+              result.height = (bytes[seg.dataStart + 1] << 8) | bytes[seg.dataStart + 2];
+              result.width = (bytes[seg.dataStart + 3] << 8) | bytes[seg.dataStart + 4];
+            }
+          });
+          return result;
+        }
+        var png = parsePngChunks(bytes);
+        if (png) {
+          result.format = "png";
+          var dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+          png.forEach(function (ch) {
+            if (ch.type === "IHDR" && ch.dataLen >= 8) {
+              result.width = dv.getUint32(ch.dataStart, false);
+              result.height = dv.getUint32(ch.dataStart + 4, false);
+            } else if (ch.type === "eXIf") {
+              var f = parseTiff(bytes, ch.dataStart);
+              if (f) { result.hasExif = true; result.fields = f; }
+            } else if (ch.type === "tEXt" || ch.type === "iTXt" || ch.type === "zTXt") {
+              var data = bytes.subarray(ch.dataStart, ch.dataStart + ch.dataLen);
+              var nul = data.indexOf(0);
+              var keyword = nul >= 0 ? asciiOf(data, 0, nul) : "";
+              var value = "";
+              if (ch.type === "tEXt" && nul >= 0) value = decodeExifText(data.subarray(nul + 1));
+              else if (ch.type === "iTXt" && nul >= 0 && data[nul + 1] === 0) {
+                var rest = data.subarray(nul + 3);
+                var n1 = rest.indexOf(0), n2 = n1 >= 0 ? rest.subarray(n1 + 1).indexOf(0) : -1;
+                if (n1 >= 0 && n2 >= 0) value = decodeExifText(rest.subarray(n1 + 1 + n2 + 1));
+              }
+              result.textChunks.push({ keyword: keyword, value: value, compressed: ch.type === "zTXt" });
+              var key = keyword.toLowerCase(), f2 = result.fields;
+              if (value) {
+                if (key === "author" && !f2.artist) f2.artist = value;
+                else if (key === "copyright" && !f2.copyright) f2.copyright = value;
+                else if ((key === "description" || key === "comment" || key === "title") && !f2.imageDescription) f2.imageDescription = value;
+                else if (key === "software" && !f2.software) f2.software = value;
+                else if (key === "creation time" && !f2.dateTime) f2.dateTime = value;
+                else if (key === "make" && !f2.make) f2.make = value;
+                else if (key === "model" && !f2.model) f2.model = value;
+              }
+            }
+          });
+          return result;
+        }
+        var webp = parseWebpChunks(bytes);
+        if (webp) {
+          result.format = "webp";
+          webp.forEach(function (ch) {
+            if (ch.type === "VP8X" && ch.dataLen >= 10) {
+              result.width = (bytes[ch.dataStart + 4] | (bytes[ch.dataStart + 5] << 8) | (bytes[ch.dataStart + 6] << 16)) + 1;
+              result.height = (bytes[ch.dataStart + 7] | (bytes[ch.dataStart + 8] << 8) | (bytes[ch.dataStart + 9] << 16)) + 1;
+            } else if (ch.type === "EXIF") {
+              var f = parseTiff(bytes, ch.dataStart);
+              if (f) { result.hasExif = true; result.fields = f; }
+            } else if (ch.type === "XMP ") result.hasXmp = true;
+          });
+          return result;
+        }
+        var tiff = parseTiff(bytes, 0);
+        if (tiff) { result.format = "tiff"; result.hasExif = true; result.fields = tiff; }
+        return result;
+      }
+
+      function concatBytes(parts) {
+        var total = parts.reduce(function (s, p) { return s + p.length; }, 0);
+        var out = new Uint8Array(total), off = 0;
+        parts.forEach(function (p) { out.set(p, off); off += p.length; });
+        return out;
+      }
+
+      // 无损剥离元数据：默认去 EXIF/XMP；stripOther 时再去其他 APPn/注释（JPEG 保留 APP0）。
+      function stripMetadata(bytes, opts) {
+        opts = opts || {};
+        var removed = [];
+        var jpg = scanJpeg(bytes);
+        if (jpg) {
+          var parts = [bytes.subarray(0, 2)];
+          jpg.segments.forEach(function (seg) {
+            var kind = jpegSegKind(bytes, seg);
+            var drop = kind === "exif" || kind === "xmp" ||
+              (opts.stripOther && ((seg.marker >= 0xe1 && seg.marker <= 0xef) || seg.marker === 0xfe));
+            if (drop) removed.push(kind === "exif" ? "EXIF(APP1)" : kind === "xmp" ? "XMP(APP1)" : kind.toUpperCase());
+            else parts.push(bytes.subarray(seg.start, seg.end));
+          });
+          parts.push(bytes.subarray(jpg.sosStart));
+          return { bytes: concatBytes(parts), format: "jpeg", removed: removed };
+        }
+        var png = parsePngChunks(bytes);
+        if (png) {
+          var pparts = [bytes.subarray(0, 8)];
+          png.forEach(function (ch) {
+            var drop = ["eXIf", "tEXt", "iTXt", "zTXt"].indexOf(ch.type) >= 0 ||
+              (opts.stripOther && ch.type === "tIME");
+            if (drop) removed.push(ch.type);
+            else pparts.push(bytes.subarray(ch.start, ch.end));
+          });
+          return { bytes: concatBytes(pparts), format: "png", removed: removed };
+        }
+        var webp = parseWebpChunks(bytes);
+        if (webp) {
+          var wparts = [];
+          webp.forEach(function (ch) {
+            var drop = ch.type === "EXIF" || ch.type === "XMP " ||
+              (opts.stripOther && ch.type === "ICCP");
+            if (drop) { removed.push(ch.type.trim()); return; }
+            var raw = new Uint8Array(bytes.subarray(ch.start, Math.min(ch.end, bytes.length)));
+            if (ch.type === "VP8X" && ch.dataLen >= 1) {
+              raw[8] &= ~(0x08 | 0x04); // 清 EXIF / XMP 标志
+              if (opts.stripOther) raw[8] &= ~0x20; // 清 ICC 标志
+            }
+            wparts.push(raw);
+          });
+          var body = concatBytes(wparts);
+          var head = new Uint8Array(12);
+          head.set(asciiBytes("RIFF"), 0);
+          new DataView(head.buffer).setUint32(4, 4 + body.length, true);
+          head.set(asciiBytes("WEBP"), 8);
+          return { bytes: concatBytes([head, body]), format: "webp", removed: removed };
+        }
+        throw new Error("不支持的格式（仅 JPEG / PNG / WebP 可去除 EXIF，HEIC 等不支持）");
+      }
+      function asciiBytes(str) {
+        var out = new Uint8Array(str.length);
+        for (var i = 0; i < str.length; i++) out[i] = str.charCodeAt(i) & 0xff;
+        return out;
+      }
+
+      function rationalFromNumber(x) {
+        if (!isFinite(x) || x === 0) return [0, 1];
+        var sign = x < 0 ? -1 : 1, v = Math.abs(x);
+        var n0 = 0, d0 = 1, n1 = 1, d1 = 0, b = v;
+        for (var i = 0; i < 32; i++) {
+          var a = Math.floor(b);
+          var n2 = a * n1 + n0, d2 = a * d1 + d0;
+          if (d2 > 1000000) break;
+          n0 = n1; d0 = d1; n1 = n2; d1 = d2;
+          if (Math.abs(v - n1 / d1) < 1e-9) break;
+          b = 1 / (b - a);
+          if (!isFinite(b)) break;
+        }
+        return [sign * n1, d1 || 1];
+      }
+      function dmsRationals(decimalAbs) {
+        var d = Math.floor(decimalAbs);
+        var mFloat = (decimalAbs - d) * 60;
+        var m = Math.floor(mFloat);
+        var s = Math.round((mFloat - m) * 60 * 10000) / 10000;
+        if (s >= 60) { s = 0; m++; }
+        if (m >= 60) { m = 0; d++; }
+        return [[d, 1], [m, 1], rationalFromNumber(s)];
+      }
+      function hasAnyExifField(f) {
+        return !!(f && (f.dateTime || f.dateTimeOriginal || f.make || f.model || f.artist ||
+          f.copyright || f.imageDescription || f.software || f.lensModel ||
+          f.orientation != null || f.fNumber != null || f.exposureTime != null ||
+          f.iso != null || f.focalLength != null ||
+          (f.gpsLat != null && f.gpsLon != null)));
+      }
+
+      // 构造 TIFF（IFD0 + Exif 子 IFD + GPS 子 IFD）。空字段不写；GPS 都填才写 GPS IFD。
+      function buildExifTiff(f, littleEndian) {
+        var le = littleEndian !== false;
+        function asciiEntry(tag, str) {
+          var data = new TextEncoder().encode(String(str) + "\0");
+          return { tag: tag, type: 2, count: data.length, data: data };
+        }
+        function numsEntry(tag, type, nums) {
+          var size = EXIF_TYPE_SIZES[type], data = new Uint8Array(size * nums.length);
+          var dv = new DataView(data.buffer);
+          nums.forEach(function (n, i) {
+            if (type === 1 || type === 7) data[i] = n & 0xff;
+            else if (type === 3) dv.setUint16(i * 2, n, le);
+            else if (type === 4) dv.setUint32(i * 4, n, le);
+          });
+          return { tag: tag, type: type, count: nums.length, data: data };
+        }
+        function rationalsEntry(tag, pairs) {
+          var data = new Uint8Array(8 * pairs.length), dv = new DataView(data.buffer);
+          pairs.forEach(function (p, i) {
+            dv.setUint32(i * 8, p[0] >>> 0, le);
+            dv.setUint32(i * 8 + 4, p[1] >>> 0, le);
+          });
+          return { tag: tag, type: 5, count: pairs.length, data: data };
+        }
+        var ifd0 = [], exif = [], gps = [];
+        var dt = f.dateTimeOriginal || f.dateTime;
+        if (f.imageDescription) ifd0.push(asciiEntry(0x010e, f.imageDescription));
+        if (f.make) ifd0.push(asciiEntry(0x010f, f.make));
+        if (f.model) ifd0.push(asciiEntry(0x0110, f.model));
+        if (f.orientation != null) ifd0.push(numsEntry(0x0112, 3, [f.orientation]));
+        if (f.software) ifd0.push(asciiEntry(0x0131, f.software));
+        if (dt) ifd0.push(asciiEntry(0x0132, dt));
+        if (f.artist) ifd0.push(asciiEntry(0x013b, f.artist));
+        if (f.copyright) ifd0.push(asciiEntry(0x8298, f.copyright));
+        if (f.exposureTime != null) exif.push(rationalsEntry(0x829a, [rationalFromNumber(f.exposureTime)]));
+        if (f.fNumber != null) exif.push(rationalsEntry(0x829d, [rationalFromNumber(f.fNumber)]));
+        if (f.iso != null) exif.push(numsEntry(0x8827, 3, [Math.round(f.iso)]));
+        if (dt) exif.push(asciiEntry(0x9003, dt));
+        if (f.focalLength != null) exif.push(rationalsEntry(0x920a, [rationalFromNumber(f.focalLength)]));
+        if (f.pixelXDimension != null) exif.push(numsEntry(0xa002, 4, [f.pixelXDimension]));
+        if (f.pixelYDimension != null) exif.push(numsEntry(0xa003, 4, [f.pixelYDimension]));
+        if (f.lensModel) exif.push(asciiEntry(0xa434, f.lensModel));
+        if (f.gpsLat != null && f.gpsLon != null) {
+          gps.push(numsEntry(0x0000, 1, [2, 3, 0, 0]));
+          gps.push(asciiEntry(0x0001, f.gpsLat >= 0 ? "N" : "S"));
+          gps.push(rationalsEntry(0x0002, dmsRationals(Math.abs(f.gpsLat))));
+          gps.push(asciiEntry(0x0003, f.gpsLon >= 0 ? "E" : "W"));
+          gps.push(rationalsEntry(0x0004, dmsRationals(Math.abs(f.gpsLon))));
+          if (f.gpsAlt != null) {
+            gps.push(numsEntry(0x0005, 1, [f.gpsAlt >= 0 ? 0 : 1]));
+            gps.push(rationalsEntry(0x0006, [rationalFromNumber(Math.abs(f.gpsAlt))]));
+          }
+        }
+        [ifd0, exif, gps].forEach(function (list) {
+          list.sort(function (a, b) { return a.tag - b.tag; });
+        });
+        var ifdSize = function (n) { return 2 + n * 12 + 4; };
+        var n0 = ifd0.length + (exif.length ? 1 : 0) + (gps.length ? 1 : 0);
+        var ifd0Off = 8;
+        var exifOff = exif.length ? ifd0Off + ifdSize(n0) : 0;
+        var gpsOff = gps.length ? (exif.length ? exifOff + ifdSize(exif.length) : ifd0Off + ifdSize(n0)) : 0;
+        var dataOff = (gps.length ? gpsOff + ifdSize(gps.length)
+          : exif.length ? exifOff + ifdSize(exif.length)
+          : ifd0Off + ifdSize(n0));
+        if (exif.length) ifd0.push(numsEntry(0x8769, 4, [exifOff]));
+        if (gps.length) ifd0.push(numsEntry(0x8825, 4, [gpsOff]));
+        ifd0.sort(function (a, b) { return a.tag - b.tag; });
+
+        var all = ifd0.concat(exif, gps), cursor = dataOff;
+        all.forEach(function (e) {
+          if (e.data.length > 4) {
+            if (cursor % 2) cursor++;
+            e.offset = cursor;
+            cursor += e.data.length;
+          }
+        });
+        var out = new Uint8Array(cursor);
+        var dv = new DataView(out.buffer);
+        out[0] = out[1] = le ? 0x49 : 0x4d;
+        dv.setUint16(2, 42, le);
+        dv.setUint32(4, ifd0Off, le);
+        function writeIFD(off, list) {
+          dv.setUint16(off, list.length, le);
+          list.forEach(function (e, i) {
+            var p = off + 2 + i * 12;
+            dv.setUint16(p, e.tag, le);
+            dv.setUint16(p + 2, e.type, le);
+            dv.setUint32(p + 4, e.count, le);
+            if (e.data.length <= 4) out.set(e.data, p + 8);
+            else { dv.setUint32(p + 8, e.offset, le); out.set(e.data, e.offset); }
+          });
+          dv.setUint32(off + 2 + list.length * 12, 0, le);
+        }
+        writeIFD(ifd0Off, ifd0);
+        if (exif.length) writeIFD(exifOff, exif);
+        if (gps.length) writeIFD(gpsOff, gps);
+        return out;
+      }
+
+      // 写入/替换 EXIF（JPEG 换 APP1、PNG 换 eXIf），图像数据原样保留。
+      // 字段全空时等同去除 EXIF。WebP/其他格式抛错。
+      function writeExif(bytes, fields) {
+        if (!hasAnyExifField(fields)) {
+          var stripped = stripMetadata(bytes, {});
+          return { bytes: stripped.bytes, format: stripped.format };
+        }
+        var tiff = buildExifTiff(fields, true);
+        var jpg = scanJpeg(bytes);
+        if (jpg) {
+          var segLen = 2 + 6 + tiff.length;
+          if (segLen > 65535) throw new Error("EXIF 内容太长，超过 JPEG APP1 上限");
+          var app1 = new Uint8Array(2 + segLen);
+          app1[0] = 0xff; app1[1] = 0xe1;
+          app1[2] = (segLen >> 8) & 0xff; app1[3] = segLen & 0xff;
+          app1.set(asciiBytes("Exif\0\0"), 4);
+          app1.set(tiff, 10);
+          var parts = [bytes.subarray(0, 2)], inserted = false;
+          jpg.segments.forEach(function (seg, idx) {
+            var kind = jpegSegKind(bytes, seg);
+            if (kind === "exif" || kind === "xmp") return; // 旧 EXIF/XMP 丢弃，避免旧位置等残留
+            if (!inserted && !(idx === 0 && seg.marker === 0xe0)) { parts.push(app1); inserted = true; }
+            parts.push(bytes.subarray(seg.start, seg.end));
+          });
+          if (!inserted) parts.push(app1);
+          parts.push(bytes.subarray(jpg.sosStart));
+          return { bytes: concatBytes(parts), format: "jpeg" };
+        }
+        var png = parsePngChunks(bytes);
+        if (png) {
+          var chunk = new Uint8Array(12 + tiff.length);
+          var cdv = new DataView(chunk.buffer);
+          cdv.setUint32(0, tiff.length, false);
+          chunk.set(asciiBytes("eXIf"), 4);
+          chunk.set(tiff, 8);
+          cdv.setUint32(8 + tiff.length, exifCrc32(chunk.subarray(4, 8 + tiff.length)), false);
+          var pparts = [bytes.subarray(0, 8)], pinserted = false;
+          png.forEach(function (ch) {
+            if (["eXIf", "tEXt", "iTXt", "zTXt"].indexOf(ch.type) >= 0) return; // 旧元数据块丢弃
+            if (!pinserted && ch.type === "IDAT") { pparts.push(chunk); pinserted = true; }
+            pparts.push(bytes.subarray(ch.start, ch.end));
+          });
+          if (!pinserted) throw new Error("PNG 缺少 IDAT，无法写入 EXIF");
+          return { bytes: concatBytes(pparts), format: "png" };
+        }
+        throw new Error("不支持写入 EXIF 的格式（JPEG / PNG 可写；WebP 仅可查看和去除，HEIC 等不支持）");
+      }
+      /* EXIF-CORE-END */
+
+      var items = [], seq = 0, busy = false, tab = "compress", selectedId = null;
       var $ = function (s) { return document.querySelector(s); };
       var drop = $("#drop"), fileInput = $("#file"), listEl = $("#list"), emptyEl = $("#empty"),
-          genBtn = $("#gen"), zipBtn = $("#zipBtn"), clearBtn = $("#clearBtn"), statusEl = $("#status"),
+          statusEl = $("#status"), progressEl = $("#progress"), progressBar = $("#progressBar"),
+          tabCompressBtn = $("#tabCompress"), tabConvertBtn = $("#tabConvert"), tabExifBtn = $("#tabExif"),
+          panelCompress = $("#panelCompress"), panelConvert = $("#panelConvert"), panelExif = $("#panelExif"),
+          actionsCompress = $("#actionsCompress"), actionsConvert = $("#actionsConvert"), actionsExif = $("#actionsExif"),
+          exifTitle = $("#exifTitle"), exifView = $("#exifView"), exifVerify = $("#exifVerify"),
+          exDateTime = $("#exDateTime"), exMake = $("#exMake"), exModel = $("#exModel"),
+          exArtist = $("#exArtist"), exCopyright = $("#exCopyright"), exDescription = $("#exDescription"),
+          exSoftware = $("#exSoftware"), exLat = $("#exLat"), exLon = $("#exLon"), exStripOther = $("#exStripOther"),
+          exStripBtn = $("#exStripBtn"), exStripAllBtn = $("#exStripAllBtn"),
+          exSaveBtn = $("#exSaveBtn"), exApplyAllBtn = $("#exApplyAllBtn"), exClearBtn = $("#exClearBtn"),
+          genBtn = $("#gen"), zipBtn = $("#zipBtn"), clearBtn = $("#clearBtn"),
           chipsEl = $("#chips"), targetVal = $("#targetVal"), targetUnit = $("#targetUnit"), fmtSel = $("#fmt"),
-          progressEl = $("#progress"), progressBar = $("#progressBar");
+          cvGenBtn = $("#cvGen"), cvZipBtn = $("#cvZipBtn"), cvClearBtn = $("#cvClearBtn"),
+          cvFmtSel = $("#cvFmt"), quality = $("#quality"), qualityVal = $("#qualityVal"), maxEdgeInput = $("#maxEdge");
 
       function setStatus(m, isErr) {
         statusEl.textContent = m || "";
@@ -160,13 +825,7 @@
         return Math.round(v * (targetUnit.value === "MB" ? 1024 * 1024 : 1024));
       }
       function tick() { return new Promise(function (r) { setTimeout(r, 0); }); }
-      function downloadBlob(blob, name) {
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement("a");
-        a.href = url; a.download = name;
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
-      }
+      function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
       /* COMPRESS-CORE-START */
       // 纯策略函数（不依赖 DOM，便于抽出测试）：
@@ -207,52 +866,34 @@
       }
       /* COMPRESS-CORE-END */
 
-      // ---- ZIP（store 模式，与图片切割 / PDF 工具箱同一套实现）----
-      var crcTable = null;
-      function crc32(data) {
-        if (!crcTable) {
-          crcTable = new Uint32Array(256);
-          for (var i = 0; i < 256; i++) {
-            var c = i;
-            for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-            crcTable[i] = c >>> 0;
-          }
-        }
-        var crc = 0xffffffff;
-        for (var j = 0; j < data.length; j++) crc = crcTable[(crc ^ data[j]) & 0xff] ^ (crc >>> 8);
-        return (crc ^ 0xffffffff) >>> 0;
-      }
-      function buildZip(entries) {
-        var now = new Date();
-        var dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
-        var dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
-        var chunks = [], central = [], offset = 0, enc = new TextEncoder();
-        entries.forEach(function (e) {
-          var name = enc.encode(e.name), crc = crc32(e.data), size = e.data.length;
-          var lh = new Uint8Array(30 + name.length), lv = new DataView(lh.buffer);
-          lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true);
-          lv.setUint16(8, 0, true); lv.setUint16(10, dosTime, true); lv.setUint16(12, dosDate, true);
-          lv.setUint32(14, crc, true); lv.setUint32(18, size, true); lv.setUint32(22, size, true);
-          lv.setUint16(26, name.length, true); lv.setUint16(28, 0, true);
-          lh.set(name, 30);
-          var ch = new Uint8Array(46 + name.length), cv = new DataView(ch.buffer);
-          cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
-          cv.setUint16(8, 0x0800, true); cv.setUint16(10, 0, true);
-          cv.setUint16(12, dosTime, true); cv.setUint16(14, dosDate, true);
-          cv.setUint32(16, crc, true); cv.setUint32(20, size, true); cv.setUint32(24, size, true);
-          cv.setUint16(28, name.length, true); cv.setUint32(42, offset, true);
-          ch.set(name, 46);
-          chunks.push(lh, e.data); central.push(ch); offset += lh.length + size;
+      // ---- 页签切换（图片与各自设置、结果都保留）----
+      function setTab(next, updateUrl) {
+        tab = (next === "convert" || next === "exif") ? next : "compress";
+        [[tabCompressBtn, panelCompress, actionsCompress, "compress"],
+         [tabConvertBtn, panelConvert, actionsConvert, "convert"],
+         [tabExifBtn, panelExif, actionsExif, "exif"]].forEach(function (row) {
+          var on = tab === row[3];
+          row[0].classList.toggle("on", on);
+          row[0].setAttribute("aria-selected", String(on));
+          row[1].hidden = !on;
+          row[2].hidden = !on;
         });
-        var centralSize = central.reduce(function (s, c) { return s + c.length; }, 0);
-        var eocd = new Uint8Array(22), ev = new DataView(eocd.buffer);
-        ev.setUint32(0, 0x06054b50, true);
-        ev.setUint16(8, entries.length, true); ev.setUint16(10, entries.length, true);
-        ev.setUint32(12, centralSize, true); ev.setUint32(16, offset, true);
-        return new Blob(chunks.concat(central, [eocd]), { type: "application/zip" });
+        if (updateUrl) {
+          try {
+            var url = new URL(window.location.href);
+            if (tab === "compress") url.searchParams.delete("tab");
+            else url.searchParams.set("tab", tab);
+            window.history.replaceState(null, "", url);
+          } catch (e) { /* file:// 等环境忽略 */ }
+        }
+        render();
+        if (tab === "exif") ensureExifSelection();
       }
+      tabCompressBtn.addEventListener("click", function () { if (!busy) setTab("compress", true); });
+      tabConvertBtn.addEventListener("click", function () { if (!busy) setTab("convert", true); });
+      tabExifBtn.addEventListener("click", function () { if (!busy) setTab("exif", true); });
 
-      // ---- 添加图片 ----
+      // ---- 添加图片（两页签共用）----
       drop.addEventListener("click", function () { if (!busy) fileInput.click(); });
       drop.addEventListener("dragover", function (e) { e.preventDefault(); drop.classList.add("drag"); });
       drop.addEventListener("dragleave", function () { drop.classList.remove("drag"); });
@@ -261,40 +902,9 @@
         if (!busy && e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
       });
       fileInput.addEventListener("change", function () { if (fileInput.files.length) addFiles(fileInput.files); fileInput.value = ""; });
+      WBCommon.onPaste("image", function (files) { addFiles(files); }, function () { return busy; });
 
-      // ---- Ctrl+V / Cmd+V 粘贴图片（复用 addFiles 入口）----
-      function isEditableTarget(t) {
-        return !!(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "")));
-      }
-      function pastedImageFiles(e) {
-        var cd = e.clipboardData; if (!cd) return [];
-        var raw = [];
-        if (cd.files && cd.files.length) raw = Array.prototype.slice.call(cd.files);
-        else if (cd.items) {
-          for (var i = 0; i < cd.items.length; i++) {
-            if (cd.items[i].kind === "file") { var f = cd.items[i].getAsFile(); if (f) raw.push(f); }
-          }
-        }
-        var imgs = raw.filter(function (f) { return /^image\//.test(f.type || ""); });
-        if (!imgs.length) return [];
-        var d = new Date(), pad = function (n) { return (n < 10 ? "0" : "") + n; };
-        var stamp = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "_" + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
-        var exts = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "image/bmp": "bmp", "image/avif": "avif", "image/svg+xml": "svg" };
-        return imgs.map(function (f, idx) {
-          if (f.name && !/^image\.[a-z0-9]+$/i.test(f.name)) return f;
-          var name = "粘贴图片_" + stamp + (imgs.length > 1 ? "_" + (idx + 1) : "") + "." + (exts[f.type] || "png");
-          try { return new File([f], name, { type: f.type, lastModified: Date.now() }); } catch (err) { return f; }
-        });
-      }
-      document.addEventListener("paste", function (e) {
-        if (busy || isEditableTarget(e.target)) return;
-        var files = pastedImageFiles(e);
-        if (!files.length) return;
-        e.preventDefault();
-        addFiles(files);
-      });
-
-      // 按 EXIF 方向载入，避免手机照片压缩后转方向
+      // 按 EXIF 方向载入，避免手机照片处理后转方向
       async function loadBitmap(file) {
         if (window.createImageBitmap) {
           try { return await createImageBitmap(file, { imageOrientation: "from-image" }); }
@@ -341,7 +951,8 @@
             if (!s.w || !s.h) throw new Error("size");
             items.push({
               id: ++seq, file: f, bmp: bmp, url: URL.createObjectURL(f),
-              name: f.name, w: s.w, h: s.h, alpha: hasAlpha(bmp), result: null
+              name: f.name, w: s.w, h: s.h, alpha: hasAlpha(bmp),
+              result: null, cvResult: null, bytes: null, exif: null
             });
             added++;
           } catch (err) {
@@ -353,6 +964,7 @@
         }
         if (added) setStatus("共 " + items.length + " 张图片" + (failed.length ? "；无法读取：" + failed.join("、") : ""));
         else setStatus("无法读取：" + failed.join("、"), true);
+        if (tab === "exif") ensureExifSelection();
       }
 
       function removeItem(id) {
@@ -360,21 +972,24 @@
         if (i < 0) return;
         URL.revokeObjectURL(items[i].url);
         if (items[i].bmp && items[i].bmp.close) items[i].bmp.close();
+        if (selectedId === id) { selectedId = null; resetExifPanel(); }
         items.splice(i, 1);
         render();
+        if (tab === "exif") ensureExifSelection();
       }
 
       function render() {
         listEl.innerHTML = "";
         items.forEach(function (it) {
-          var card = document.createElement("div"); card.className = "item";
+          var card = document.createElement("div");
+          card.className = "item" + (tab === "exif" && it.id === selectedId ? " selected" : "");
           var im = document.createElement("img"); im.className = "thumb"; im.src = it.url; im.alt = "";
           var nm = document.createElement("div"); nm.className = "name"; nm.textContent = it.name; nm.title = it.name;
           var meta = document.createElement("div"); meta.className = "meta";
           var line1 = document.createElement("div");
           line1.textContent = "原图 " + it.w + "×" + it.h + " · " + formatSize(it.file.size);
           meta.appendChild(line1);
-          if (it.result) {
+          if (tab === "compress" && it.result) {
             var r = it.result;
             var line2 = document.createElement("div");
             var tag = document.createElement("span");
@@ -388,14 +1003,47 @@
               meta.appendChild(line3);
             }
           }
+          if (tab === "convert" && it.cvResult) {
+            var cr = it.cvResult;
+            var cline = document.createElement("div");
+            var ctag = document.createElement("span");
+            ctag.className = "ok";
+            ctag.textContent = "已转换 " + cr.label;
+            cline.appendChild(ctag);
+            cline.appendChild(document.createTextNode(" " + cr.w + "×" + cr.h + " · " + formatSize(cr.blob.size)));
+            meta.appendChild(cline);
+          }
+          if (tab === "exif" && it.exif) {
+            var eline = document.createElement("div");
+            var etag = document.createElement("span");
+            etag.className = it.exif.hasExif ? "ok" : "note";
+            etag.textContent = it.exif.hasExif ? "有 EXIF" : "无 EXIF";
+            eline.appendChild(etag);
+            if (it.exif.fields.gpsLat != null) eline.appendChild(document.createTextNode(" · 含 GPS 位置"));
+            meta.appendChild(eline);
+          }
           var bar = document.createElement("div"); bar.className = "bar";
-          var dl = document.createElement("button"); dl.type = "button"; dl.textContent = "下载此张";
-          dl.disabled = busy || !it.result;
-          dl.addEventListener("click", function () { if (it.result) downloadBlob(it.result.blob, it.result.name); });
+          if (tab === "exif") {
+            var view = document.createElement("button"); view.type = "button";
+            view.textContent = it.id === selectedId ? "已选中" : "查看 EXIF";
+            view.disabled = busy;
+            view.addEventListener("click", function () { selectExifItem(it); });
+            bar.appendChild(view);
+          } else if (tab === "compress") {
+            var dl = document.createElement("button"); dl.type = "button"; dl.textContent = "下载此张";
+            dl.disabled = busy || !it.result;
+            dl.addEventListener("click", function () { if (it.result) WBCommon.downloadBlob(it.result.blob, it.result.name); });
+            bar.appendChild(dl);
+          } else {
+            var one = document.createElement("button"); one.type = "button"; one.textContent = "转此张";
+            one.disabled = busy;
+            one.addEventListener("click", function () { convertAndDownload([it]); });
+            bar.appendChild(one);
+          }
           var del = document.createElement("button"); del.type = "button"; del.textContent = "删除";
           del.disabled = busy;
           del.addEventListener("click", function () { removeItem(it.id); });
-          bar.appendChild(dl); bar.appendChild(del);
+          bar.appendChild(del);
           card.appendChild(im); card.appendChild(nm); card.appendChild(meta); card.appendChild(bar);
           listEl.appendChild(card);
         });
@@ -403,16 +1051,73 @@
         genBtn.disabled = busy || items.length === 0;
         zipBtn.disabled = busy || !items.some(function (x) { return x.result; });
         clearBtn.disabled = busy || items.length === 0;
+        cvGenBtn.disabled = busy || items.length === 0;
+        cvZipBtn.disabled = busy || items.length === 0;
+        cvClearBtn.disabled = busy || items.length === 0;
+        var hasSel = items.some(function (x) { return x.id === selectedId; });
+        exStripBtn.disabled = busy || !hasSel;
+        exSaveBtn.disabled = busy || !hasSel;
+        exStripAllBtn.disabled = busy || items.length === 0;
+        exApplyAllBtn.disabled = busy || items.length === 0;
+        exClearBtn.disabled = busy || items.length === 0;
       }
 
-      // ---- 目标大小快捷档 ----
+      function setBusy(b) {
+        busy = b;
+        [targetVal, targetUnit, fmtSel, cvFmtSel, quality, maxEdgeInput,
+         tabCompressBtn, tabConvertBtn, tabExifBtn,
+         exDateTime, exMake, exModel, exArtist, exCopyright, exDescription,
+         exSoftware, exLat, exLon, exStripOther].forEach(function (el) { el.disabled = b; });
+        if (!b) setProgress(0, 0);
+        render();
+      }
+
+      // ---- 共用画布 ----
+      function drawTo(it, w, h, whiteBg) {
+        var cv = document.createElement("canvas");
+        cv.width = Math.max(1, w); cv.height = Math.max(1, h);
+        var ctx = cv.getContext("2d");
+        if (whiteBg) { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height); }
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(it.bmp, 0, 0, cv.width, cv.height);
+        return cv;
+      }
+      function canvasBlob(cv, mime, qualityVal) {
+        return new Promise(function (res, rej) {
+          cv.toBlob(function (blob) {
+            if (!blob) rej(new Error("编码失败"));
+            else if (blob.type !== mime) rej(new Error("当前浏览器不支持输出 " + mime + "，请换一种格式试试"));
+            else res(blob);
+          }, mime, qualityVal);
+        });
+      }
+
+      // 打包 ZIP（重名自动加序号），results 为 [{blob, name}]
+      async function downloadZip(results, zipName) {
+        var entries = [], used = {};
+        for (var i = 0; i < results.length; i++) {
+          var name = results[i].name;
+          if (used[name]) {
+            var n = 2, cand;
+            do { cand = name.replace(/(\.[^.]+)$/, " (" + n + ")$1"); n++; } while (used[cand]);
+            name = cand;
+          }
+          used[name] = true;
+          entries.push({ name: name, data: new Uint8Array(await results[i].blob.arrayBuffer()) });
+        }
+        WBCommon.downloadBlob(WBCommon.buildZip(entries), zipName);
+        return entries.length;
+      }
+
+      // ================= 压缩 =================
       function syncChips() {
         var kb = targetUnit.value === "MB" ? parseFloat(targetVal.value) * 1024 : parseFloat(targetVal.value);
         Array.prototype.forEach.call(chipsEl.children, function (chip) {
           chip.classList.toggle("on", Math.abs(parseFloat(chip.dataset.kb) - kb) < 0.01);
         });
       }
-      function invalidateResults() {
+      function invalidateCompressResults() {
         if (items.some(function (x) { return x.result; })) {
           items.forEach(function (x) { x.result = null; });
           render();
@@ -425,34 +1130,12 @@
         var kb = parseFloat(chip.dataset.kb);
         if (kb >= 1024) { targetVal.value = kb / 1024; targetUnit.value = "MB"; }
         else { targetVal.value = kb; targetUnit.value = "KB"; }
-        syncChips(); invalidateResults();
+        syncChips(); invalidateCompressResults();
       });
       [targetVal, targetUnit, fmtSel].forEach(function (el) {
-        el.addEventListener("change", function () { syncChips(); invalidateResults(); });
+        el.addEventListener("change", function () { syncChips(); invalidateCompressResults(); });
         el.addEventListener("input", syncChips);
       });
-
-      // ---- 压缩 ----
-      function drawCanvas(it, scale, whiteBg) {
-        var w = Math.max(1, Math.round(it.w * scale)), h = Math.max(1, Math.round(it.h * scale));
-        var cv = document.createElement("canvas");
-        cv.width = w; cv.height = h;
-        var ctx = cv.getContext("2d");
-        if (whiteBg) { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); }
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = "high";
-        ctx.drawImage(it.bmp, 0, 0, w, h);
-        return cv;
-      }
-      function canvasBlob(cv, mime, quality) {
-        return new Promise(function (res, rej) {
-          cv.toBlob(function (blob) {
-            if (!blob) rej(new Error("编码失败"));
-            else if (blob.type !== mime) rej(new Error("当前浏览器不支持输出 " + mime + "，请换 JPG 试试"));
-            else res(blob);
-          }, mime, quality);
-        });
-      }
 
       async function compressOne(it, target, fmt) {
         var outName = baseName(it.name) + "_压缩." + fmt.ext;
@@ -467,11 +1150,13 @@
         }
 
         var canvasCache = {};
-        async function encode(quality, scale) {
+        async function encode(q, scale) {
           var key = scale.toFixed(4);
-          if (!canvasCache[key]) canvasCache[key] = drawCanvas(it, scale, fmt.ext === "jpg");
+          if (!canvasCache[key]) {
+            canvasCache[key] = drawTo(it, Math.round(it.w * scale), Math.round(it.h * scale), fmt.ext === "jpg");
+          }
           var cv = canvasCache[key];
-          var blob = await canvasBlob(cv, fmt.mime, quality);
+          var blob = await canvasBlob(cv, fmt.mime, q);
           return { size: blob.size, blob: blob, w: cv.width, h: cv.height };
         }
 
@@ -501,18 +1186,11 @@
         return { blob: r.blob, name: outName, w: r.w, h: r.h, ok: found.ok, untouched: false, note: note };
       }
 
-      function setBusy(b) {
-        busy = b;
-        [targetVal, targetUnit, fmtSel].forEach(function (el) { el.disabled = b; });
-        if (!b) setProgress(0, 0);
-        render();
-      }
-
       genBtn.addEventListener("click", async function () {
         if (busy || !items.length) return;
         var target = targetBytes();
         if (!target || target < 10 * 1024) { setStatus("目标大小至少填 10KB。", true); return; }
-        var fmt = FORMATS[fmtSel.value];
+        var fmt = COMPRESS_FORMATS[fmtSel.value];
         setBusy(true);
         var okCount = 0, failCount = 0, errors = [];
         try {
@@ -548,19 +1226,9 @@
         if (!done.length) return;
         setBusy(true);
         try {
-          var entries = [], used = {};
-          for (var i = 0; i < done.length; i++) {
-            var name = done[i].result.name;
-            if (used[name]) {
-              var n = 2, cand;
-              do { cand = name.replace(/(\.[^.]+)$/, " (" + n + ")$1"); n++; } while (used[cand]);
-              name = cand;
-            }
-            used[name] = true;
-            entries.push({ name: name, data: new Uint8Array(await done[i].result.blob.arrayBuffer()) });
-          }
-          downloadBlob(buildZip(entries), "压缩图片_" + entries.length + "张.zip");
-          setStatus("已打包 " + entries.length + " 张，开始下载。");
+          var results = done.map(function (x) { return x.result; });
+          var n = await downloadZip(results, "压缩图片_" + results.length + "张.zip");
+          setStatus("已打包 " + n + " 张，开始下载。");
         } catch (err) {
           console.warn(err);
           setStatus("打包失败：" + (err && err.message ? err.message : err), true);
@@ -569,14 +1237,434 @@
         }
       });
 
-      clearBtn.addEventListener("click", function () {
+      // ================= 格式转换 =================
+      quality.addEventListener("input", function () { qualityVal.textContent = quality.value; });
+      function invalidateConvertResults() {
+        if (items.some(function (x) { return x.cvResult; })) {
+          items.forEach(function (x) { x.cvResult = null; });
+          render();
+          setStatus("设置已改，请重新转换。");
+        }
+      }
+      [cvFmtSel, quality, maxEdgeInput].forEach(function (el) {
+        el.addEventListener("change", invalidateConvertResults);
+      });
+
+      function convertSettings() {
+        return {
+          key: cvFmtSel.value,
+          fmt: CONVERT_FORMATS[cvFmtSel.value] || CONVERT_FORMATS.png,
+          q: parseFloat(quality.value),
+          maxEdge: parseInt(maxEdgeInput.value, 10) || 0
+        };
+      }
+
+      async function makeIco(cvIn) {
+        var cv = cvIn;
+        if (Math.max(cv.width, cv.height) > 256) {
+          var s = 256 / Math.max(cv.width, cv.height);
+          var c2 = document.createElement("canvas");
+          c2.width = Math.max(1, Math.round(cv.width * s));
+          c2.height = Math.max(1, Math.round(cv.height * s));
+          c2.getContext("2d").drawImage(cv, 0, 0, c2.width, c2.height);
+          cv = c2;
+        }
+        var pngBlob = await canvasBlob(cv, "image/png");
+        var pngBuf = new Uint8Array(await pngBlob.arrayBuffer());
+        return {
+          blob: new Blob([makeIcoBytes(pngBuf, cv.width, cv.height)], { type: "image/x-icon" }),
+          w: cv.width, h: cv.height
+        };
+      }
+
+      function makeSvg(cv) {
+        var svg = makeSvgString(cv.toDataURL("image/png"), cv.width, cv.height);
+        return {
+          blob: new Blob([svg], { type: "image/svg+xml;charset=utf-8" }),
+          w: cv.width, h: cv.height
+        };
+      }
+
+      async function convertOne(it, s) {
+        var whiteBg = (s.key === "jpg" || s.key === "jpeg");
+        var w = it.w, h = it.h;
+        if (s.maxEdge > 0) {
+          var scale = Math.min(1, s.maxEdge / Math.max(w, h));
+          w = Math.round(w * scale); h = Math.round(h * scale);
+        }
+        var cv = drawTo(it, w, h, whiteBg);
+        var out;
+        if (s.key === "ico") out = await makeIco(cv);
+        else if (s.key === "svg") out = makeSvg(cv);
+        else out = { blob: await canvasBlob(cv, s.fmt.mime, s.fmt.lossy ? s.q : undefined), w: cv.width, h: cv.height };
+        return {
+          blob: out.blob, name: baseName(it.name) + "." + s.fmt.ext,
+          w: out.w, h: out.h, label: s.fmt.label
+        };
+      }
+
+      // 逐个转换并下载（原「转换并下载 / 转此张」行为），结果同时留存供打包 ZIP
+      async function convertAndDownload(list) {
+        if (busy || !list.length) return;
+        var s = convertSettings();
+        setBusy(true);
+        try {
+          for (var k = 0; k < list.length; k++) {
+            var it = list[k];
+            setStatus("转换中 " + (k + 1) + " / " + list.length + "：" + it.name + " …");
+            setProgress(k, list.length);
+            try {
+              it.cvResult = await convertOne(it, s);
+            } catch (err) {
+              console.error(err);
+              it.cvResult = null;
+              setStatus("转换失败：" + it.name + "（" + (err && err.message ? err.message : "未知错误") + "）", true);
+              render();
+              return;
+            }
+            WBCommon.downloadBlob(it.cvResult.blob, it.cvResult.name);
+            render();
+            if (k < list.length - 1) await sleep(150);
+          }
+          setProgress(list.length, list.length);
+          setStatus("已完成 " + list.length + " 张 → " + s.fmt.label + "。也可打包 ZIP 下载。");
+        } finally {
+          setBusy(false);
+        }
+      }
+
+      cvGenBtn.addEventListener("click", function () { convertAndDownload(items.slice()); });
+
+      cvZipBtn.addEventListener("click", async function () {
+        if (busy || !items.length) return;
+        var s = convertSettings();
+        setBusy(true);
+        try {
+          // 先转换尚未转换的（设置改动会清空旧结果，所以留存结果必与当前设置一致）
+          for (var k = 0; k < items.length; k++) {
+            var it = items[k];
+            if (it.cvResult) continue;
+            setStatus("转换中 " + (k + 1) + " / " + items.length + "：" + it.name + " …");
+            setProgress(k, items.length);
+            try {
+              it.cvResult = await convertOne(it, s);
+            } catch (err) {
+              console.error(err);
+              it.cvResult = null;
+              setStatus("转换失败：" + it.name + "（" + (err && err.message ? err.message : "未知错误") + "）", true);
+              render();
+              return;
+            }
+            render();
+            await tick();
+          }
+          var results = items.map(function (x) { return x.cvResult; });
+          var n = await downloadZip(results, "转换图片_" + results.length + "张.zip");
+          setStatus("已打包 " + n + " 张 → " + s.fmt.label + "，开始下载。");
+        } catch (err) {
+          console.warn(err);
+          setStatus("打包失败：" + (err && err.message ? err.message : err), true);
+        } finally {
+          setBusy(false);
+        }
+      });
+
+      // ================= EXIF 信息 =================
+      function selectedItem() {
+        return items.find(function (x) { return x.id === selectedId; }) || null;
+      }
+      async function loadItemExif(it) {
+        if (!it.bytes) it.bytes = new Uint8Array(await it.file.arrayBuffer());
+        if (!it.exif) it.exif = parseExif(it.bytes);
+        return it.exif;
+      }
+      function setVerify(m, ok) {
+        exifVerify.textContent = m || "";
+        exifVerify.className = "verify" + (m ? (ok ? " ok" : " err") : "");
+      }
+      function resetExifPanel() {
+        exifTitle.textContent = "EXIF 信息";
+        exifView.innerHTML = "";
+        var p = document.createElement("p");
+        p.className = "empty"; p.style.margin = "0";
+        p.textContent = "先添加图片，再点卡片上的「查看 EXIF」。";
+        exifView.appendChild(p);
+        [exDateTime, exMake, exModel, exArtist, exCopyright, exDescription, exSoftware, exLat, exLon]
+          .forEach(function (el) { el.value = ""; });
+        setVerify("");
+      }
+      function fmtExposure(v) {
+        if (v >= 1) return (Math.round(v * 10) / 10) + " 秒";
+        return "1/" + Math.round(1 / v) + " 秒";
+      }
+      var ORIENTATION_TEXT = {
+        1: "1（正常）", 2: "2（水平翻转）", 3: "3（旋转 180°）", 4: "4（垂直翻转）",
+        5: "5（转置）", 6: "6（顺时针旋转 90°）", 7: "7（横转置）", 8: "8（逆时针旋转 90°）"
+      };
+      function renderExifView(it) {
+        var info = it.exif, f = info.fields;
+        exifTitle.textContent = "EXIF 信息 · " + it.name;
+        exifView.innerHTML = "";
+        if (!info.hasExif) {
+          var note = document.createElement("p");
+          note.style.cssText = "margin:0 0 10px;font-size:14px;font-weight:600;";
+          note.textContent = "无 EXIF 信息" + (info.format === "unknown"
+            ? "（此格式不支持 EXIF 解析，如 HEIC）"
+            : info.textChunks.length ? "（但有 PNG 文本块，见下）" : "");
+          exifView.appendChild(note);
+        }
+        var rows = [];
+        rows.push(["文件格式", info.format.toUpperCase() + " · " + formatSize(it.file.size)]);
+        rows.push(["尺寸", (info.width || it.w) + "×" + (info.height || it.h)]);
+        if (f.dateTimeOriginal || f.dateTime) rows.push(["拍摄时间", f.dateTimeOriginal || f.dateTime]);
+        if (f.make) rows.push(["相机品牌", f.make]);
+        if (f.model) rows.push(["相机型号", f.model]);
+        if (f.lensModel) rows.push(["镜头", f.lensModel]);
+        if (f.fNumber != null) rows.push(["光圈", "f/" + (Math.round(f.fNumber * 10) / 10)]);
+        if (f.exposureTime != null) rows.push(["快门", fmtExposure(f.exposureTime)]);
+        if (f.iso != null) rows.push(["ISO", String(Math.round(f.iso))]);
+        if (f.focalLength != null) rows.push(["焦距", (Math.round(f.focalLength * 10) / 10) + " mm"]);
+        if (f.gpsLat != null && f.gpsLon != null) rows.push(["GPS 位置", { gps: [f.gpsLat, f.gpsLon] }]);
+        if (f.gpsAlt != null) rows.push(["GPS 海拔", (Math.round(f.gpsAlt * 10) / 10) + " m"]);
+        if (f.orientation != null) rows.push(["方向", ORIENTATION_TEXT[f.orientation] || String(f.orientation)]);
+        if (f.software) rows.push(["软件", f.software]);
+        if (f.artist) rows.push(["作者", f.artist]);
+        if (f.copyright) rows.push(["版权", f.copyright]);
+        if (f.imageDescription) rows.push(["图片说明", f.imageDescription]);
+        if (info.hasXmp) rows.push(["其他元数据", "含 XMP 元数据段"]);
+        info.textChunks.forEach(function (tc) {
+          rows.push(["PNG 文本块", tc.keyword + (tc.compressed ? "（压缩文本，未解码）" : tc.value ? "：" + tc.value : "")]);
+        });
+        var table = document.createElement("table"); table.className = "exif-table";
+        rows.forEach(function (row) {
+          var tr = document.createElement("tr");
+          var th = document.createElement("th"); th.textContent = row[0];
+          var td = document.createElement("td");
+          if (row[1] && row[1].gps) {
+            var lat = row[1].gps[0], lon = row[1].gps[1];
+            td.appendChild(document.createTextNode(lat.toFixed(6) + ", " + lon.toFixed(6) + "　"));
+            var a = document.createElement("a");
+            a.href = "https://www.google.com/maps?q=" + lat + "," + lon;
+            a.target = "_blank"; a.rel = "noopener noreferrer";
+            a.textContent = "在地图中查看";
+            td.appendChild(a);
+          } else td.textContent = row[1];
+          tr.appendChild(th); tr.appendChild(td); table.appendChild(tr);
+        });
+        exifView.appendChild(table);
+      }
+      function fillExifForm(f) {
+        var dt = f.dateTimeOriginal || f.dateTime || "";
+        var m = dt.match(/^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/);
+        exDateTime.value = m ? m[1] + "-" + m[2] + "-" + m[3] + "T" + m[4] + ":" + m[5] + ":" + m[6] : "";
+        exMake.value = f.make || "";
+        exModel.value = f.model || "";
+        exArtist.value = f.artist || "";
+        exCopyright.value = f.copyright || "";
+        exDescription.value = f.imageDescription || "";
+        exSoftware.value = f.software || "";
+        exLat.value = f.gpsLat != null ? String(Math.round(f.gpsLat * 1e7) / 1e7) : "";
+        exLon.value = f.gpsLon != null ? String(Math.round(f.gpsLon * 1e7) / 1e7) : "";
+      }
+      async function selectExifItem(it) {
+        if (busy || !it) return;
+        selectedId = it.id;
+        setVerify("");
+        render();
+        try {
+          await loadItemExif(it);
+          if (selectedId !== it.id) return;
+          renderExifView(it);
+          fillExifForm(it.exif.fields);
+          render();
+        } catch (err) {
+          console.warn(err);
+          setStatus("读取 EXIF 失败：" + it.name, true);
+        }
+      }
+      function ensureExifSelection() {
+        if (tab !== "exif" || busy) return;
+        if (selectedItem()) return;
+        if (items.length) selectExifItem(items[0]);
+      }
+      function readExifForm(preserve) {
+        var latRaw = exLat.value.trim(), lonRaw = exLon.value.trim();
+        if ((latRaw === "") !== (lonRaw === "")) throw new Error("GPS 纬度和经度要么都填、要么都清空。");
+        var fields = {};
+        if (preserve) {
+          ["orientation", "fNumber", "exposureTime", "iso", "focalLength", "lensModel",
+           "pixelXDimension", "pixelYDimension", "gpsAlt"].forEach(function (k) {
+            if (preserve[k] != null) fields[k] = preserve[k];
+          });
+        }
+        if (exDateTime.value) {
+          var v = exDateTime.value.replace("T", " ");
+          if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(v)) v += ":00";
+          fields.dateTimeOriginal = v.replace(/-/g, ":");
+        }
+        if (exMake.value.trim()) fields.make = exMake.value.trim();
+        if (exModel.value.trim()) fields.model = exModel.value.trim();
+        if (exArtist.value.trim()) fields.artist = exArtist.value.trim();
+        if (exCopyright.value.trim()) fields.copyright = exCopyright.value.trim();
+        if (exDescription.value.trim()) fields.imageDescription = exDescription.value.trim();
+        if (exSoftware.value.trim()) fields.software = exSoftware.value.trim();
+        if (latRaw !== "") {
+          var lat = parseFloat(latRaw), lon = parseFloat(lonRaw);
+          if (!isFinite(lat) || lat < -90 || lat > 90) throw new Error("GPS 纬度应在 -90 ~ 90 之间。");
+          if (!isFinite(lon) || lon < -180 || lon > 180) throw new Error("GPS 经度应在 -180 ~ 180 之间。");
+          fields.gpsLat = lat; fields.gpsLon = lon;
+        } else delete fields.gpsAlt;
+        return fields;
+      }
+      function exifOutName(it, suffix, format) {
+        var m = (it.name || "").match(/\.([a-z0-9]+)$/i);
+        var ext = m ? m[1].toLowerCase() : { jpeg: "jpg", png: "png", webp: "webp" }[format] || "jpg";
+        return baseName(it.name) + suffix + "." + ext;
+      }
+      function exifMime(format) {
+        return { jpeg: "image/jpeg", png: "image/png", webp: "image/webp" }[format] || "application/octet-stream";
+      }
+      async function stripOne(it) {
+        await loadItemExif(it);
+        var out = stripMetadata(it.bytes, { stripOther: exStripOther.checked });
+        var check = parseExif(out.bytes);
+        var clean = !check.hasExif && check.fields.gpsLat == null && !check.hasXmp &&
+          check.textChunks.length === 0;
+        return {
+          blob: new Blob([out.bytes], { type: exifMime(out.format) }),
+          name: exifOutName(it, "_去EXIF", out.format),
+          removed: out.removed, clean: clean
+        };
+      }
+      async function writeOne(it, fields) {
+        await loadItemExif(it);
+        var out = writeExif(it.bytes, fields);
+        var check = parseExif(out.bytes);
+        return {
+          blob: new Blob([out.bytes], { type: exifMime(out.format) }),
+          name: exifOutName(it, "_EXIF", out.format),
+          check: check
+        };
+      }
+      function verifyWriteText(fields, check) {
+        var f = check.fields, parts = [];
+        if (fields.dateTimeOriginal) parts.push("拍摄时间 " + (f.dateTimeOriginal || "未读到"));
+        if (fields.make || fields.model) parts.push("相机 " + [f.make, f.model].filter(Boolean).join(" "));
+        if (fields.artist) parts.push("作者 " + (f.artist || "未读到"));
+        if (fields.gpsLat != null) {
+          parts.push("GPS " + (f.gpsLat != null ? f.gpsLat.toFixed(6) + ", " + f.gpsLon.toFixed(6) : "未读到"));
+        }
+        if (!hasAnyExifField(fields)) return check.hasExif ? "校验未通过：导出文件仍有 EXIF" : "校验通过：字段全空，导出文件已无 EXIF";
+        return "校验（重新解析导出文件）：" + (parts.length ? parts.join("；") : "已写入 EXIF");
+      }
+
+      exStripBtn.addEventListener("click", async function () {
+        var it = selectedItem();
+        if (busy || !it) return;
+        setBusy(true);
+        try {
+          var r = await stripOne(it);
+          WBCommon.downloadBlob(r.blob, r.name);
+          setVerify(r.clean
+            ? "校验通过：重新解析导出文件，已无 EXIF" + (r.removed.length ? "（去除 " + r.removed.join("、") + "）" : "（原图本就无元数据）") + "，原图未修改。"
+            : "校验未通过：导出文件仍检出元数据，请勿直接分享。", r.clean);
+          setStatus("已导出 " + r.name);
+        } catch (err) {
+          console.warn(err);
+          setVerify("去除失败：" + (err && err.message ? err.message : err), false);
+        } finally { setBusy(false); }
+      });
+
+      exSaveBtn.addEventListener("click", async function () {
+        var it = selectedItem();
+        if (busy || !it) return;
+        var fields;
+        try {
+          await loadItemExif(it);
+          fields = readExifForm(it.exif.fields);
+        } catch (err) { setVerify(err.message, false); return; }
+        setBusy(true);
+        try {
+          var r = await writeOne(it, fields);
+          WBCommon.downloadBlob(r.blob, r.name);
+          setVerify(verifyWriteText(fields, r.check) + "。原图未修改。", true);
+          setStatus("已导出 " + r.name);
+        } catch (err) {
+          console.warn(err);
+          setVerify("保存失败：" + (err && err.message ? err.message : err), false);
+        } finally { setBusy(false); }
+      });
+
+      async function exifBatchZip(mode) {
+        if (busy || !items.length) return;
+        var formFields = null;
+        if (mode === "apply") {
+          try { formFields = readExifForm(null); }
+          catch (err) { setVerify(err.message, false); return; }
+        }
+        setBusy(true);
+        var results = [], failures = [], allClean = true;
+        try {
+          for (var i = 0; i < items.length; i++) {
+            var it = items[i];
+            setStatus((mode === "strip" ? "正在去除 EXIF " : "正在写入 EXIF ") + (i + 1) + " / " + items.length + "：" + it.name + " …");
+            setProgress(i, items.length);
+            try {
+              if (mode === "strip") {
+                var r = await stripOne(it);
+                if (!r.clean) allClean = false;
+                results.push(r);
+              } else {
+                await loadItemExif(it);
+                var fields = readExifForm(it.exif.fields);
+                results.push(await writeOne(it, fields));
+              }
+            } catch (err) {
+              console.warn(err);
+              failures.push(it.name + "（" + (err && err.message ? err.message : err) + "）");
+            }
+            render();
+            await tick();
+          }
+          if (!results.length) {
+            setVerify("全部失败：" + failures.join("、"), false);
+            setStatus("没有可导出的图片。", true);
+            return;
+          }
+          var zipName = (mode === "strip" ? "去EXIF图片_" : "编辑EXIF图片_") + results.length + "张.zip";
+          var n = await downloadZip(results, zipName);
+          setVerify(mode === "strip"
+            ? (allClean ? "校验通过：逐张重新解析导出文件，均已无 EXIF。原图未修改。" : "校验未通过：有图片仍检出元数据，请勿直接分享。")
+            : "已把表单字段应用到 " + n + " 张并逐张重新解析校验。原图未修改。",
+            mode === "strip" ? allClean : true);
+          setStatus("已打包 " + n + " 张，开始下载。" + (failures.length ? "失败跳过：" + failures.join("、") : ""),
+            failures.length > 0);
+        } catch (err) {
+          console.warn(err);
+          setStatus("打包失败：" + (err && err.message ? err.message : err), true);
+        } finally { setBusy(false); }
+      }
+      exStripAllBtn.addEventListener("click", function () { exifBatchZip("strip"); });
+      exApplyAllBtn.addEventListener("click", function () { exifBatchZip("apply"); });
+
+      // ---- 清空（共用列表，三页签各一个入口）----
+      function clearAll() {
         if (busy) return;
         items.slice().forEach(function (it) { removeItem(it.id); });
         setStatus("");
-      });
+      }
+      clearBtn.addEventListener("click", clearAll);
+      cvClearBtn.addEventListener("click", clearAll);
+      exClearBtn.addEventListener("click", clearAll);
 
+      // ---- 初始化：?tab=convert / ?tab=exif 默认打开对应页签 ----
       syncChips();
-      render();
+      var initTab = "compress";
+      try {
+        var tabParam = new URLSearchParams(window.location.search).get("tab");
+        if (tabParam === "convert" || tabParam === "exif") initTab = tabParam;
+      } catch (e) { /* 忽略 */ }
+      setTab(initTab, false);
     })();
   </script>
 </body>

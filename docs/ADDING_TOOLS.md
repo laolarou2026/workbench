@@ -46,6 +46,7 @@
 | `id` | 是 | 唯一标识，建议与目录名一致，用于深链 `#id` |
 | `name` | 是 | 卡片标题，也参与搜索 |
 | `tag` | 否 | 卡片右上角小标签（如「图片」「PDF」「排版」） |
+| `group` | 是 | 首页分组：`homework` 作业文件 / `study` 学习练习 / `life` 图片与生活 |
 | `icon` | 否 | 卡片图标，**单个汉字**（如「压」「合」），与现有风格统一 |
 | `desc` | 否 | 一句话描述，参与搜索 |
 | `path` | 是 | 工具入口，相对站点根，如 `tools/img-compress/index.html` |
@@ -68,7 +69,7 @@ python3 scripts/new-tool.py img-compress "图片压缩" --tag 图片 --icon 压 
 脚本会自动：创建 `site/tools/<id>/index.html`（深色主题骨架）并在 `site/assets/app.js` 的 `TOOLS` 里注册好；之后你只需编辑页面实现功能。
 
 ### 第 1 步：规划元信息
-想好 `id`、`name`、`tag`、`icon`、`desc`，确认是「单文件工具」还是「多文件工具」（有拆分 css/js 或依赖库就是多文件）。
+想好 `id`、`name`、`tag`、`icon`、`group`、`desc`，确认是「单文件工具」还是「多文件工具」（有拆分 css/js 或依赖库就是多文件）。
 
 ### 第 2 步：创建目录与页面
 新建 `site/tools/<id>/index.html`，把工具页面写进去（见第四节的完整模板）。

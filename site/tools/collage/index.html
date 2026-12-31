@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>拼图工具 · A4</title>
+  <title>图片排版打印</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="../../assets/theme.css" />
   <script src="../../assets/theme.js" defer></script>
@@ -22,19 +22,26 @@
     .card { background: var(--wb-surface, #fff); border: 1px solid var(--wb-border, #d5dbe6); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
     .card h3 { font-size: 14px; margin: 0 0 10px; }
     .drop { border: 1.5px dashed var(--wb-border); border-radius: 12px; padding: 20px; text-align: center; cursor: pointer; opacity: .85; }
-    .drop:hover { border-color: var(--wb-accent); opacity: 1; }
+    .drop:hover, .drop.drag { border-color: var(--wb-accent); opacity: 1; }
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    select { background: var(--wb-surface); color: var(--wb-text); border: 1px solid var(--wb-border); border-radius: 9px; padding: 8px 10px; font-size: 13.5px; }
+    select, input[type=number] { background: var(--wb-surface); color: var(--wb-text); border: 1px solid var(--wb-border); border-radius: 9px; padding: 8px 10px; font-size: 13.5px; }
     .btn { background: var(--wb-accent); color: #fff; border: 0; border-radius: 9px; padding: 9px 14px; font-size: 13.5px; cursor: pointer; }
     .btn:disabled { opacity: .5; cursor: not-allowed; }
     .btn.ghost { background: transparent; color: var(--wb-text); border: 1px solid var(--wb-border); }
-    .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
-    .thumb { position: relative; background: var(--wb-surface); border: 1px solid var(--wb-border); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
-    .thumb img { width: 100%; height: 72px; object-fit: cover; display: block; background: #ddd; }
-    .thumb .idx { position: absolute; top: 4px; left: 4px; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; border-radius: 5px; padding: 0 6px; }
+    .seg { display: flex; border: 1px solid var(--wb-border); border-radius: 10px; overflow: hidden; margin-bottom: 12px; }
+    .seg button { flex: 1; border: 0; background: transparent; color: var(--wb-text); padding: 9px 6px; font-size: 13.5px; cursor: pointer; }
+    .seg button.active { background: var(--wb-accent); color: #fff; }
+    .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+    .thumb { position: relative; background: var(--wb-surface); border: 1px solid var(--wb-border); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; cursor: grab; }
+    .thumb.dragging { opacity: .45; }
+    .thumb .thumbbox { height: 72px; display: grid; place-items: center; background: #e9edf3; overflow: hidden; }
+    .thumb .thumbbox img { max-width: 100%; max-height: 100%; display: block; }
+    .thumb .idx { position: absolute; top: 4px; left: 4px; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; border-radius: 5px; padding: 0 6px; z-index: 1; }
+    .thumb .rot { position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,.6); color: #fff; font-size: 11px; border-radius: 5px; padding: 0 6px; z-index: 1; }
     .thumb .ops { display: flex; gap: 2px; padding: 3px; }
     .thumb .ops button { flex: 1; border: 1px solid var(--wb-border); background: transparent; color: var(--wb-text); border-radius: 6px; font-size: 11px; padding: 3px 0; cursor: pointer; }
-    .thumb .ops button:hover { background: var(--wb-accent); color: #fff; }
+    .thumb .ops button:hover:not(:disabled) { background: var(--wb-accent); color: #fff; }
+    .thumb .ops button:disabled { opacity: .4; cursor: not-allowed; }
     .lbl { font-size: 12.5px; opacity: .7; min-width: 52px; }
     .preview-box { display: flex; flex-direction: column; align-items: center; gap: 10px; }
     #preview { background: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.18); border-radius: 4px; max-width: 100%; touch-action: none; }
@@ -44,8 +51,8 @@
 </head>
 <body>
   <div class="wrap">
-    <h1>拼图工具 · A4 试卷拼图</h1>
-    <p class="sub">把多张截图拼成一张 A4：<b>模板</b>=按顺序纵向拼接，<b>自由</b>=拖动+缩放摆放。可导出 PNG / JPG / A4 PDF。</p>
+    <h1>图片排版打印</h1>
+    <p class="sub" id="sub">把多张图片<b>拼成一页</b> A4，或<b>每张一页</b>合成多页 PDF。两种模式共用同一批图片、顺序和旋转，切换不丢失。全部在本机浏览器处理，不上传。</p>
 
     <div class="cols">
       <div>
@@ -54,33 +61,63 @@
           <div class="drop" id="drop">点击、拖入多张图片，或直接 Ctrl+V 粘贴图片<input type="file" id="file" accept="image/*" multiple hidden /></div>
           <div class="list" id="list" style="margin-top:12px;"></div>
           <p class="empty" id="empty">还没有图片。</p>
+          <p class="hint">拖拽卡片或用 ↑ / ↓ 调整顺序；↺ / ↻ 单张旋转（两个模式共用），✕ 删除。</p>
         </div>
 
         <div class="card">
-          <h3>2. 拼图模式</h3>
-          <div class="row">
-            <select id="mode">
-              <option value="template">模板·顺序纵向拼接</option>
-              <option value="free">自由·拖动+缩放</option>
-            </select>
-            <select id="dpi">
-              <option value="150" selected>导出 150dpi</option>
-              <option value="300">导出 300dpi</option>
-            </select>
+          <h3>2. 排版模式</h3>
+          <div class="seg" role="group" aria-label="排版模式">
+            <button type="button" id="segCollage">拼成一页</button>
+            <button type="button" id="segPdf">多页 PDF</button>
           </div>
-          <div class="row" id="tplOpts" style="margin-top:10px;">
-            <span class="lbl">边距(mm)</span><input type="number" id="margin" value="8" min="0" max="30" step="1" style="width:70px;" />
-            <span class="lbl">间距(mm)</span><input type="number" id="gap" value="4" min="0" max="20" step="1" style="width:70px;" />
+
+          <div id="collageOpts">
+            <div class="row">
+              <select id="mode">
+                <option value="template">模板·顺序纵向拼接</option>
+                <option value="free">自由·拖动+缩放</option>
+              </select>
+              <select id="dpi">
+                <option value="150" selected>导出 150dpi</option>
+                <option value="300">导出 300dpi</option>
+              </select>
+            </div>
+            <div class="row" id="tplOpts" style="margin-top:10px;">
+              <span class="lbl">边距(mm)</span><input type="number" id="margin" value="8" min="0" max="30" step="1" style="width:70px;" />
+              <span class="lbl">间距(mm)</span><input type="number" id="gap" value="4" min="0" max="20" step="1" style="width:70px;" />
+            </div>
+            <p class="hint" id="freeHint" hidden>自由模式：拖动图片移动，滚轮缩放（对在图片上滚动）。切到多页 PDF 再回来，位置保留。</p>
           </div>
-          <p class="hint" id="freeHint" hidden>自由模式：拖动图片移动，滚轮缩放（对在图片上滚动）。</p>
+
+          <div id="pdfOpts" hidden>
+            <div class="row">
+              <span class="lbl">页面尺寸</span>
+              <select id="pageSize">
+                <option value="a4">A4 纵向</option>
+                <option value="a4l">A4 横向</option>
+                <option value="fit">适应图片尺寸</option>
+              </select>
+            </div>
+            <div class="row" style="margin-top:10px;">
+              <span class="lbl">页边距(mm)</span><input type="number" id="pdfMargin" value="0" min="0" max="50" step="1" style="width:70px;" />
+            </div>
+            <div class="row" style="margin-top:10px;">
+              <button class="btn ghost" id="rotAllLeft" type="button">全部左转 90°</button>
+              <button class="btn ghost" id="rotAllRight" type="button">全部右转 90°</button>
+            </div>
+            <p class="hint">每张图片一页，按上方列表顺序排列。</p>
+          </div>
         </div>
 
         <div class="card">
           <h3>3. 导出</h3>
-          <div class="row">
+          <div class="row" id="collageExport">
             <button class="btn" id="expPng" disabled>导出 PNG</button>
             <button class="btn ghost" id="expJpg" disabled>导出 JPG</button>
             <button class="btn ghost" id="expPdf" disabled>导出 A4 PDF</button>
+          </div>
+          <div class="row" id="pdfExport" hidden>
+            <button class="btn" id="gen" disabled>生成 PDF</button>
           </div>
           <div class="hint" id="status"></div>
         </div>
@@ -88,104 +125,183 @@
 
       <div class="card preview-box">
         <canvas id="preview" width="400" height="566"></canvas>
-        <p class="hint" style="text-align:center;">A4 竖版预览（210×297mm）。导出为所选清晰度。</p>
+        <p class="hint" id="previewCaption" style="text-align:center;">A4 竖版预览（210×297mm）。导出为所选清晰度。</p>
       </div>
     </div>
   </div>
 
   <script src="./vendor/pdf-lib.min.js"></script>
+  <script src="../../assets/common.js"></script>
   <script>
     (function () {
       "use strict";
-      var A4W = 210, A4H = 297;
-      var imgs = [], seq = 0;
+
+      // __PURE_START__ 纯几何函数（无 DOM 依赖，可抽出单测）
+      var A4W = 210, A4H = 297; // mm
+      var MM2PT = 72 / 25.4, A4_W = 595.28, A4_H = 841.89; // pt
+      // 旋转后有效尺寸：90°/270° 宽高交换
+      function rotatedSize(w, h, rot) {
+        return rot % 180 !== 0 ? { w: h, h: w } : { w: w, h: h };
+      }
+      // 模板拼接布局：sizes=[{w,h}]（旋转后有效尺寸），W=页宽 px。
+      // 返回 {H, rects:[{x,y,w,h}]}；总高超可用高时整体等比缩小、横向居中。
+      function templateLayout(sizes, W, marginMm, gapMm) {
+        var H = Math.round(W * A4H / A4W);
+        var rects = [];
+        if (!sizes.length) return { H: H, rects: rects };
+        var pxmm = W / A4W;
+        var mx = marginMm * pxmm, my = mx, gap = gapMm * pxmm;
+        var availW = W - 2 * mx, availH = H - 2 * my;
+        var hs = sizes.map(function (s) { return s.h / s.w * availW; });
+        var totalH = hs.reduce(function (a, b) { return a + b; }, 0) + gap * (sizes.length - 1);
+        var s = totalH > availH ? availH / totalH : 1;
+        var w = availW * s, y = my;
+        sizes.forEach(function (sz) {
+          var h = sz.h / sz.w * w;
+          rects.push({ x: mx + (availW - w) / 2, y: y, w: w, h: h });
+          y += h + gap * s;
+        });
+        return { H: H, rects: rects };
+      }
+      // 多页 PDF 单页几何：size=a4/a4l/fit，iwPt/ihPt=旋转后图片 pt 尺寸，marginPt=页边距 pt。
+      // 返回页尺寸与图片绘制矩形（PDF 坐标，原点左下，居中、等比适配边距内区域）。
+      function pageGeom(size, iwPt, ihPt, marginPt) {
+        var pageW, pageH;
+        if (size === "a4") { pageW = A4_W; pageH = A4_H; }
+        else if (size === "a4l") { pageW = A4_H; pageH = A4_W; }
+        else { pageW = iwPt + marginPt * 2; pageH = ihPt + marginPt * 2; }
+        var availW = Math.max(1, pageW - marginPt * 2), availH = Math.max(1, pageH - marginPt * 2);
+        var s = Math.min(availW / iwPt, availH / ihPt);
+        var dw = iwPt * s, dh = ihPt * s;
+        return { pageW: pageW, pageH: pageH, dw: dw, dh: dh, x: (pageW - dw) / 2, y: (pageH - dh) / 2 };
+      }
+      // __PURE_END__
+
+      // 共用图片列表：rot（单张旋转）与 free（自由模式位置）都挂在图片上，
+      // 两个排版模式读同一份状态，切换模式不重置、不互相覆盖。
+      var imgs = [], seq = 0, busy = false;
+      var pageMode = "collage"; // collage=拼成一页 / pdf=多页 PDF
       var mode = "template", dpi = 150, marginMm = 8, gapMm = 4;
       var $ = function (s) { return document.querySelector(s); };
       var drop = $("#drop"), fileInput = $("#file"), listEl = $("#list"), emptyEl = $("#empty"),
-          preview = $("#preview"), modeSel = $("#mode"), dpiSel = $("#dpi"),
+          preview = $("#preview"), previewCaption = $("#previewCaption"),
+          segCollage = $("#segCollage"), segPdf = $("#segPdf"),
+          collageOpts = $("#collageOpts"), pdfOpts = $("#pdfOpts"),
+          collageExport = $("#collageExport"), pdfExport = $("#pdfExport"),
+          modeSel = $("#mode"), dpiSel = $("#dpi"),
           marginInp = $("#margin"), gapInp = $("#gap"), tplOpts = $("#tplOpts"),
           freeHint = $("#freeHint"), statusEl = $("#status"),
-          expPng = $("#expPng"), expJpg = $("#expJpg"), expPdf = $("#expPdf");
+          pageSizeSel = $("#pageSize"), pdfMarginInp = $("#pdfMargin"),
+          rotAllLeft = $("#rotAllLeft"), rotAllRight = $("#rotAllRight"),
+          expPng = $("#expPng"), expJpg = $("#expJpg"), expPdf = $("#expPdf"), genBtn = $("#gen");
 
       function setStatus(m) { statusEl.textContent = m || ""; }
+      function isBusy() { return busy; }
+      function effSize(it) {
+        return rotatedSize(it.img.naturalWidth || it.img.width, it.img.naturalHeight || it.img.height, it.rot);
+      }
 
+      // ---- 添加图片：点击 / 拖入文件 / Ctrl+V 粘贴，共用 addFiles ----
       drop.addEventListener("click", function () { fileInput.click(); });
-      drop.addEventListener("dragover", function (e) { e.preventDefault(); });
-      drop.addEventListener("drop", function (e) { e.preventDefault(); if (e.dataTransfer.files) addFiles(e.dataTransfer.files); });
+      drop.addEventListener("dragover", function (e) { e.preventDefault(); drop.classList.add("drag"); });
+      drop.addEventListener("dragleave", function () { drop.classList.remove("drag"); });
+      drop.addEventListener("drop", function (e) { e.preventDefault(); drop.classList.remove("drag"); if (e.dataTransfer.files) addFiles(e.dataTransfer.files); });
       fileInput.addEventListener("change", function () { if (fileInput.files.length) addFiles(fileInput.files); fileInput.value = ""; });
-
-      // ---- Ctrl+V / Cmd+V 粘贴图片（复用 addFiles 入口）----
-      function isEditableTarget(t) {
-        return !!(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "")));
-      }
-      function pastedImageFiles(e) {
-        var cd = e.clipboardData; if (!cd) return [];
-        var raw = [];
-        if (cd.files && cd.files.length) raw = Array.prototype.slice.call(cd.files);
-        else if (cd.items) {
-          for (var i = 0; i < cd.items.length; i++) {
-            if (cd.items[i].kind === "file") { var f = cd.items[i].getAsFile(); if (f) raw.push(f); }
-          }
-        }
-        var imgs = raw.filter(function (f) { return /^image\//.test(f.type || ""); });
-        if (!imgs.length) return [];
-        var d = new Date(), pad = function (n) { return (n < 10 ? "0" : "") + n; };
-        var stamp = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "_" + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
-        var exts = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "image/bmp": "bmp", "image/avif": "avif", "image/svg+xml": "svg" };
-        return imgs.map(function (f, idx) {
-          if (f.name && !/^image\.[a-z0-9]+$/i.test(f.name)) return f;
-          var name = "粘贴图片_" + stamp + (imgs.length > 1 ? "_" + (idx + 1) : "") + "." + (exts[f.type] || "png");
-          try { return new File([f], name, { type: f.type, lastModified: Date.now() }); } catch (err) { return f; }
-        });
-      }
-      document.addEventListener("paste", function (e) {
-        if (isEditableTarget(e.target)) return;
-        var files = pastedImageFiles(e);
-        if (!files.length) return;
-        e.preventDefault();
-        addFiles(files);
-      });
+      WBCommon.onPaste("image", addFiles, isBusy);
 
       function addFiles(fileList) {
         var arr = Array.prototype.slice.call(fileList).filter(function (f) { return /^image\//.test(f.type); });
         if (!arr.length) return;
-        var pending = arr.length;
-        arr.forEach(function (f) {
-          var img = new Image(), url = URL.createObjectURL(f);
-          img.onload = function () {
-            imgs.push({ id: ++seq, img: img, url: url, name: f.name, free: null });
-            if (--pending === 0) { renderList(); syncButtons(); initFreeIfNeeded(); renderPreview(); }
-          };
-          img.onerror = function () { if (--pending === 0) { renderList(); } };
-          img.src = url;
+        setStatus("正在读取图片…");
+        // 按选择顺序入列（等全部加载完再追加，避免先加载完的插队）
+        Promise.all(arr.map(function (f) {
+          return new Promise(function (resolve) {
+            var img = new Image(), url = URL.createObjectURL(f);
+            img.onload = function () { resolve({ id: ++seq, img: img, url: url, name: f.name, rot: 0, free: null }); };
+            img.onerror = function () { URL.revokeObjectURL(url); resolve(null); };
+            img.src = url;
+          });
+        })).then(function (loaded) {
+          loaded.forEach(function (it) { if (it) imgs.push(it); });
+          renderList(); syncButtons(); initFreeIfNeeded(); renderPreview();
+          if (imgs.length) setStatus("共 " + imgs.length + " 张图片");
         });
       }
 
+      // ---- 共用列表：拖拽调序 / ↑↓ / 单张旋转 / 删除 ----
       function renderList() {
         listEl.innerHTML = "";
         imgs.forEach(function (it, i) {
           var card = document.createElement("div"); card.className = "thumb";
-          var idx = document.createElement("span"); idx.className = "idx"; idx.textContent = (i + 1);
+          card.setAttribute("draggable", "true");
+          card.dataset.idx = String(i);
+          var box = document.createElement("div"); box.className = "thumbbox";
           var im = document.createElement("img"); im.src = it.url; im.alt = "";
+          im.style.transform = "rotate(" + it.rot + "deg)";
+          box.appendChild(im);
+          var idx = document.createElement("span"); idx.className = "idx"; idx.textContent = (i + 1);
+          var rot = document.createElement("span"); rot.className = "rot"; rot.textContent = it.rot + "°";
           var ops = document.createElement("div"); ops.className = "ops";
-          var up = document.createElement("button"); up.textContent = "↑"; up.disabled = i === 0;
-          var dn = document.createElement("button"); dn.textContent = "↓"; dn.disabled = i === imgs.length - 1;
-          var del = document.createElement("button"); del.textContent = "✕";
+          var rl = document.createElement("button"); rl.type = "button"; rl.textContent = "↺"; rl.title = "左转90°";
+          var rr = document.createElement("button"); rr.type = "button"; rr.textContent = "↻"; rr.title = "右转90°";
+          var up = document.createElement("button"); up.type = "button"; up.textContent = "↑"; up.title = "上移"; up.disabled = i === 0;
+          var dn = document.createElement("button"); dn.type = "button"; dn.textContent = "↓"; dn.title = "下移"; dn.disabled = i === imgs.length - 1;
+          var del = document.createElement("button"); del.type = "button"; del.textContent = "✕"; del.title = "删除";
+          rl.addEventListener("click", function () { it.rot = (it.rot + 270) % 360; renderList(); renderPreview(); });
+          rr.addEventListener("click", function () { it.rot = (it.rot + 90) % 360; renderList(); renderPreview(); });
           up.addEventListener("click", function () { move(i, -1); });
           dn.addEventListener("click", function () { move(i, 1); });
           del.addEventListener("click", function () { removeItem(it.id); });
-          ops.appendChild(up); ops.appendChild(dn); ops.appendChild(del);
-          card.appendChild(idx); card.appendChild(im); card.appendChild(ops);
+          ops.appendChild(rl); ops.appendChild(rr); ops.appendChild(up); ops.appendChild(dn); ops.appendChild(del);
+          card.appendChild(box); card.appendChild(idx); card.appendChild(rot); card.appendChild(ops);
+          // 拖拽取消（没落在列表里）时按 imgs 顺序恢复 DOM；成功 drop 后重渲染一遍无副作用
+          WBCommon.bindDragCard(card, i, isBusy, function () { renderList(); renderPreview(); });
           listEl.appendChild(card);
         });
         emptyEl.hidden = imgs.length > 0;
       }
+      WBCommon.bindDragSort(listEl, ".thumb", function (domIds) {
+        var next = domIds.map(function (i) { return imgs[i]; });
+        if (next.length === imgs.length && next.every(Boolean)) imgs = next;
+        renderList(); initFreeIfNeeded(); renderPreview();
+      });
       function move(i, dir) { var j = i + dir; if (j < 0 || j >= imgs.length) return; var t = imgs[i]; imgs[i] = imgs[j]; imgs[j] = t; renderList(); initFreeIfNeeded(); renderPreview(); }
-      function removeItem(id) { var k = imgs.findIndex(function (x) { return x.id === id; }); if (k >= 0) { URL.revokeObjectURL(imgs[k].url); imgs.splice(k, 1); renderList(); syncButtons(); renderPreview(); } }
-      function syncButtons() { var d = imgs.length === 0; expPng.disabled = d; expJpg.disabled = d; expPdf.disabled = d; }
+      function removeItem(id) { var k = imgs.findIndex(function (x) { return x.id === id; }); if (k >= 0) { URL.revokeObjectURL(imgs[k].url); imgs.splice(k, 1); renderList(); syncButtons(); renderPreview(); if (imgs.length) setStatus("共 " + imgs.length + " 张图片"); else setStatus(""); } }
+      function syncButtons() {
+        var d = imgs.length === 0 || busy;
+        expPng.disabled = d; expJpg.disabled = d; expPdf.disabled = d; genBtn.disabled = d;
+      }
 
+      // ---- 排版模式切换（只切换选项/导出区与预览，图片状态原样保留）----
+      function setPageMode(m, updateUrl) {
+        pageMode = m === "pdf" ? "pdf" : "collage";
+        segCollage.classList.toggle("active", pageMode === "collage");
+        segPdf.classList.toggle("active", pageMode === "pdf");
+        segCollage.setAttribute("aria-pressed", String(pageMode === "collage"));
+        segPdf.setAttribute("aria-pressed", String(pageMode === "pdf"));
+        collageOpts.hidden = pageMode !== "collage";
+        pdfOpts.hidden = pageMode !== "pdf";
+        collageExport.hidden = pageMode !== "collage";
+        pdfExport.hidden = pageMode !== "pdf";
+        previewCaption.textContent = pageMode === "pdf"
+          ? "多页 PDF 预览：第一页（每张图片一页，按列表顺序）。"
+          : "A4 竖版预览（210×297mm）。导出为所选清晰度。";
+        if (updateUrl) {
+          try {
+            var url = new URL(location.href);
+            if (pageMode === "pdf") url.searchParams.set("mode", "pdf"); else url.searchParams.delete("mode");
+            history.replaceState(null, "", url);
+          } catch (err) { void err; }
+        }
+        initFreeIfNeeded();
+        renderPreview();
+      }
+      segCollage.addEventListener("click", function () { setPageMode("collage", true); });
+      segPdf.addEventListener("click", function () { setPageMode("pdf", true); });
+
+      // ---- 拼成一页：模板拼接 / 自由拖动缩放 ----
       function initFreeIfNeeded() {
-        if (mode !== "free") return;
+        if (pageMode !== "collage" || mode !== "free") return;
         var n = imgs.length || 1;
         imgs.forEach(function (it, i) {
           if (!it.free) {
@@ -194,42 +310,62 @@
         });
       }
 
+      // 把图片按 it.rot 画进矩形 (x,y,w,h)，w/h 为旋转后有效宽高比
+      function drawItem(ctx, it, x, y, w, h) {
+        var swap = it.rot % 180 !== 0;
+        ctx.save();
+        ctx.translate(x + w / 2, y + h / 2);
+        ctx.rotate(it.rot * Math.PI / 180);
+        ctx.drawImage(it.img, -(swap ? h : w) / 2, -(swap ? w : h) / 2, swap ? h : w, swap ? w : h);
+        ctx.restore();
+      }
+
       function compose(W) {
         var H = Math.round(W * A4H / A4W);
         var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
         var ctx = cv.getContext("2d");
         ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
         if (!imgs.length) return cv;
-        var pxmm = W / A4W;
         if (mode === "template") {
-          var mx = marginMm * pxmm, my = mx, gap = gapMm * pxmm;
-          var availW = W - 2 * mx, availH = H - 2 * my;
-          var hs = imgs.map(function (it) { return it.img.height / it.img.width * availW; });
-          var totalH = hs.reduce(function (a, b) { return a + b; }, 0) + gap * (imgs.length - 1);
-          var s = totalH > availH ? availH / totalH : 1;
-          var w = availW * s, y = my;
-          imgs.forEach(function (it) {
-            var h = it.img.height / it.img.width * w;
-            var x = mx + (availW - w) / 2;
-            ctx.drawImage(it.img, x, y, w, h);
-            y += h + gap * s;
+          var layout = templateLayout(imgs.map(effSize), W, marginMm, gapMm);
+          imgs.forEach(function (it, i) {
+            var r = layout.rects[i];
+            drawItem(ctx, it, r.x, r.y, r.w, r.h);
           });
         } else {
           imgs.forEach(function (it) {
             if (!it.free) it.free = { cx: 0.5, cy: 0.5, wf: 0.8 };
-            var w = W * it.free.wf, h = w * it.img.height / it.img.width;
+            var sz = effSize(it);
+            var w = W * it.free.wf, h = w * sz.h / sz.w;
             var x = it.free.cx * W - w / 2, y = it.free.cy * H - h / 2;
-            ctx.drawImage(it.img, x, y, w, h);
+            drawItem(ctx, it, x, y, w, h);
           });
         }
         return cv;
       }
 
-      var prefW = 400, prefH = Math.round(400 * A4H / A4W);
+      // 多页 PDF 预览：按 pageGeom 画第一页（无图时画空白页）
+      function composePdfPreview() {
+        var marginPt = (parseFloat(pdfMarginInp.value) || 0) * MM2PT;
+        var iwPt = A4_W, ihPt = A4_H, first = imgs[0] || null;
+        if (first) { var sz = effSize(first); iwPt = sz.w * 72 / 96; ihPt = sz.h * 72 / 96; }
+        var g = pageGeom(pageSizeSel.value, iwPt, ihPt, marginPt);
+        var scale = Math.min(400 / g.pageW, 700 / g.pageH);
+        var cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.round(g.pageW * scale));
+        cv.height = Math.max(1, Math.round(g.pageH * scale));
+        var ctx = cv.getContext("2d");
+        ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+        if (first) {
+          drawItem(ctx, first, g.x * scale, (g.pageH - g.y - g.dh) * scale, g.dw * scale, g.dh * scale);
+        }
+        return cv;
+      }
+
       function renderPreview() {
-        var c = compose(prefW);
-        preview.width = prefW; preview.height = c.height;
-        preview.style.width = prefW + "px"; preview.style.height = c.height + "px";
+        var c = pageMode === "pdf" ? composePdfPreview() : compose(400);
+        preview.width = c.width; preview.height = c.height;
+        preview.style.width = c.width + "px"; preview.style.height = c.height + "px";
         preview.getContext("2d").drawImage(c, 0, 0);
       }
 
@@ -243,8 +379,10 @@
       dpiSel.addEventListener("change", function () { dpi = parseInt(dpiSel.value, 10) || 150; });
       marginInp.addEventListener("input", function () { marginMm = Math.max(0, parseFloat(marginInp.value) || 0); renderPreview(); });
       gapInp.addEventListener("input", function () { gapMm = Math.max(0, parseFloat(gapInp.value) || 0); renderPreview(); });
+      pageSizeSel.addEventListener("change", renderPreview);
+      pdfMarginInp.addEventListener("input", renderPreview);
 
-      // 自由模式：拖动 + 滚轮缩放
+      // 自由模式：拖动 + 滚轮缩放（仅拼成一页的自由子模式）
       var dragIdx = -1;
       function relPoint(e) {
         var r = preview.getBoundingClientRect();
@@ -254,19 +392,21 @@
         var H = A4H / A4W; // 归一化高：x 相对宽(1)，y 相对高(1)
         for (var i = imgs.length - 1; i >= 0; i--) {
           var it = imgs[i]; if (!it.free) continue;
-          var wf = it.free.wf, hf = wf * (it.img.height / it.img.width) / H;
+          var sz = effSize(it);
+          var wf = it.free.wf, hf = wf * (sz.h / sz.w) / H;
           if (Math.abs(p.x - it.free.cx) <= wf / 2 && Math.abs(p.y - it.free.cy) <= hf / 2) return i;
         }
         return -1;
       }
+      function freeActive() { return pageMode === "collage" && mode === "free" && imgs.length > 0; }
       preview.addEventListener("pointerdown", function (e) {
-        if (mode !== "free" || !imgs.length) return;
+        if (!freeActive()) return;
         var idx = hitTest(relPoint(e));
         if (idx < 0) return;
         dragIdx = idx; preview.setPointerCapture(e.pointerId); e.preventDefault();
       });
       preview.addEventListener("pointermove", function (e) {
-        if (mode !== "free" || dragIdx < 0) return;
+        if (!freeActive() || dragIdx < 0) return;
         var p = relPoint(e);
         imgs[dragIdx].free.cx = Math.min(1, Math.max(0, p.x));
         imgs[dragIdx].free.cy = Math.min(1, Math.max(0, p.y));
@@ -274,29 +414,25 @@
       });
       preview.addEventListener("pointerup", function (e) { dragIdx = -1; try { preview.releasePointerCapture(e.pointerId); } catch (err) { void err; } });
       preview.addEventListener("wheel", function (e) {
-        if (mode !== "free" || !imgs.length) return;
+        if (!freeActive()) return;
         var idx = hitTest(relPoint(e)); if (idx < 0) return;
         e.preventDefault();
         imgs[idx].free.wf = Math.min(2, Math.max(0.1, imgs[idx].free.wf * (e.deltaY < 0 ? 1.08 : 0.92)));
         renderPreview();
       }, { passive: false });
 
+      // ---- 拼成一页导出：PNG / JPG / A4 PDF ----
       function exportW() { return Math.round(A4W / 25.4 * dpi); }
-      function saveBlob(blob, name) {
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement("a"); a.href = url; a.download = name;
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-      }
       expPng.addEventListener("click", function () {
         var c = compose(exportW());
-        c.toBlob(function (b) { saveBlob(b, "A4拼图.png"); setStatus("已导出 PNG（" + c.width + "×" + c.height + "）"); }, "image/png");
+        c.toBlob(function (b) { WBCommon.downloadBlob(b, "A4拼图.png"); setStatus("已导出 PNG（" + c.width + "×" + c.height + "）"); }, "image/png");
       });
       expJpg.addEventListener("click", function () {
         var c = compose(exportW());
-        c.toBlob(function (b) { saveBlob(b, "A4拼图.jpg"); setStatus("已导出 JPG"); }, "image/jpeg", 0.92);
+        c.toBlob(function (b) { WBCommon.downloadBlob(b, "A4拼图.jpg"); setStatus("已导出 JPG"); }, "image/jpeg", 0.92);
       });
       expPdf.addEventListener("click", async function () {
+        busy = true; syncButtons();
         setStatus("正在生成 PDF…");
         try {
           var c = compose(exportW());
@@ -307,12 +443,68 @@
           var page = doc.addPage([595.28, 841.89]);
           page.drawImage(emb, { x: 0, y: 0, width: 595.28, height: 841.89 });
           var out = await doc.save();
-          saveBlob(new Blob([out], { type: "application/pdf" }), "A4拼图.pdf");
+          WBCommon.downloadBlob(new Blob([out], { type: "application/pdf" }), "A4拼图.pdf");
           setStatus("已导出 A4 PDF");
         } catch (err) { console.error(err); setStatus("PDF 生成失败：" + (err && err.message ? err.message : err)); }
+        finally { busy = false; syncButtons(); }
       });
 
-      renderPreview();
+      // ---- 多页 PDF：全部旋转 / 每张一页生成 ----
+      rotAllLeft.addEventListener("click", function () { imgs.forEach(function (it) { it.rot = (it.rot + 270) % 360; }); renderList(); renderPreview(); });
+      rotAllRight.addEventListener("click", function () { imgs.forEach(function (it) { it.rot = (it.rot + 90) % 360; }); renderList(); renderPreview(); });
+
+      // 把图片按 rot 画到 canvas（旋转后宽高交换），输出 jpeg 字节
+      function rotatedJpeg(it) {
+        return new Promise(function (resolve, reject) {
+          var w = it.img.naturalWidth || it.img.width, h = it.img.naturalHeight || it.img.height;
+          var sz = rotatedSize(w, h, it.rot);
+          var cv = document.createElement("canvas"); cv.width = sz.w; cv.height = sz.h;
+          var ctx = cv.getContext("2d");
+          ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, sz.w, sz.h);
+          ctx.translate(sz.w / 2, sz.h / 2);
+          ctx.rotate(it.rot * Math.PI / 180);
+          ctx.drawImage(it.img, -w / 2, -h / 2);
+          cv.toBlob(function (b) {
+            if (!b) { reject(new Error("编码失败")); return; }
+            b.arrayBuffer().then(function (ab) { resolve({ bytes: new Uint8Array(ab), w: sz.w, h: sz.h }); }).catch(reject);
+          }, "image/jpeg", 0.92);
+        });
+      }
+
+      async function generate() {
+        if (!imgs.length || busy) return;
+        busy = true; syncButtons();
+        setStatus("正在生成…");
+        try {
+          var size = pageSizeSel.value;
+          var margin = (parseFloat(pdfMarginInp.value) || 0) * MM2PT;
+          var doc = await PDFLib.PDFDocument.create();
+          for (var k = 0; k < imgs.length; k++) {
+            setStatus("正在生成 " + (k + 1) + " / " + imgs.length + " 页…");
+            var r = await rotatedJpeg(imgs[k]);
+            var emb = await doc.embedJpg(r.bytes);
+            var g = pageGeom(size, r.w * 72 / 96, r.h * 72 / 96, margin);
+            var page = doc.addPage([g.pageW, g.pageH]);
+            page.drawImage(emb, { x: g.x, y: g.y, width: g.dw, height: g.dh });
+          }
+          var bytes = await doc.save();
+          WBCommon.downloadBlob(new Blob([bytes], { type: "application/pdf" }), "图片合并.pdf");
+          setStatus("已生成 " + imgs.length + " 页 PDF，开始下载");
+        } catch (err) {
+          console.error(err);
+          setStatus("生成失败：" + (err && err.message ? err.message : "未知错误"));
+        } finally {
+          busy = false; syncButtons();
+        }
+      }
+      genBtn.addEventListener("click", generate);
+
+      // 初始模式：?mode=pdf 直达多页 PDF（旧图片转 PDF 入口跳转过来）
+      var initMode = "collage";
+      try { if (new URLSearchParams(location.search).get("mode") === "pdf") initMode = "pdf"; } catch (err) { void err; }
+      renderList();
+      syncButtons();
+      setPageMode(initMode, false);
     })();
   </script>
 </body>

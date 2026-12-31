@@ -71,6 +71,7 @@ def main():
     ap.add_argument("--tag", default="", help="卡片标签，如 图片 / PDF / 排版")
     ap.add_argument("--icon", default="", help="卡片图标（单个汉字），默认取名称首字")
     ap.add_argument("--desc", default="", help="一句话描述")
+    ap.add_argument("--group", default="homework", choices=["homework", "study", "life"], help="首页分组：homework 作业文件 / study 学习练习 / life 图片与生活")
     args = ap.parse_args()
 
     tid = args.id.strip()
@@ -103,19 +104,21 @@ def main():
         return json.dumps(value, ensure_ascii=False)
 
     entry = (
-        "\n  {\n"
-        "    id: %s,\n"
-        "    name: %s,\n"
-        "    tag: %s,\n"
-        "    icon: %s,\n"
-        "    desc: %s,\n"
-        "    path: %s\n"
-        "  },"
+        "\n    {\n"
+        "      id: %s,\n"
+        "      name: %s,\n"
+        "      tag: %s,\n"
+        "      icon: %s,\n"
+        "      group: %s,\n"
+        "      desc: %s,\n"
+        "      path: %s\n"
+        "    },"
         % (
             js(tid),
             js(name),
             js(tag),
             js(icon),
+            js(args.group),
             js(desc),
             js("tools/" + tid + "/index.html"),
         )
